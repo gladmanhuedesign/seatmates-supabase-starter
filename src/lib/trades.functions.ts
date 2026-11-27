@@ -5,6 +5,8 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import type { Tables } from "@/integrations/supabase/types";
 import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { postSystemMessage } from "./chat-writer.server";
+import { notify } from "./notifications.server";
+import { requestOrigin } from "./origin.server";
 import { formatMoney, tradeSeatsLocked, tradeTermsError } from "./rules";
 
 const uuid = z.string().uuid();
@@ -325,6 +327,8 @@ export const createTrade = createServerFn({ method: "POST" })
   .inputValidator((d) => termsSchema.extend({ groupId: uuid, recipientId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const id = await createTradeRecord({ ...data, proposerId: context.userId });
+    const names = await profileNames([context.userId]);
+    await notify([data.recipientId], { groupId: data.groupId, kind: "trade", title: `${names.get(context.userId)?.name ?? "Someone"} proposed a trade`, body: "Review it to accept, decline or counter.", link: `/g/${data.groupId}/trades/${id}`, origin: requestOrigin() });
     return { id };
   });
 
@@ -370,6 +374,7 @@ export const respondToTrade = createServerFn({ method: "POST" })
           // The accepted trade is already durable; a chat problem must not undo it.
         }
       }
+      await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "The seats have moved.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
       return { ok: true, status: "accepted" as const };
     }
     if (data.action === "decline" && trade.recipient_id !== context.userId)
@@ -384,6 +389,7 @@ export const respondToTrade = createServerFn({ method: "POST" })
       .eq("status", "pending")
       .select("id");
     if (!updated?.length) throw new Error("This trade was just answered");
+    await notify([status === "declined" ? trade.proposer_id : trade.recipient_id], { groupId: trade.group_id, kind: "trade", title: status === "declined" ? "Your trade was declined" : "A trade offered to you was cancelled", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
     return { ok: true, status: status as "declined" | "cancelled" };
   });
 
@@ -415,6 +421,7 @@ export const counterTrade = createServerFn({ method: "POST" })
       await db.from("trades").delete().eq("id", id);
       throw new Error("This trade was just answered");
     }
+    await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "You got a counter-offer", body: "Your trade was countered with new terms.", link: `/g/${trade.group_id}/trades/${id}`, origin: requestOrigin() });
     return { id };
   });
 

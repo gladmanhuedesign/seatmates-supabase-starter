@@ -5,6 +5,7 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
+import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
 import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, type AssignGame, type Preference, type Sport } from "./rules";
 
@@ -370,6 +371,7 @@ export const applySplit = createServerFn({ method: "POST" })
     );
     const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
     if (error) throw new Error("Couldn't save the split");
+    await notify(roster.map((r) => r.id).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Games have been handed out", body: "See which games are yours.", link: `/g/${data.groupId}`, origin: requestOrigin() });
     const per = new Map<string, number>();
     for (const holderId of Object.values(assignment)) per.set(holderId, (per.get(holderId) ?? 0) + 1);
     return { ok: true, games: Object.keys(assignment).length, per: [...per.entries()].map(([userId, count]) => ({ userId, count })) };
@@ -671,6 +673,7 @@ export const recordDues = createServerFn({ method: "POST" })
       app_used: data.app ?? null,
       note: data.note ?? "",
     });
+    await notify([data.userId], { groupId: data.groupId, kind: "group", title: "Your dues payment was recorded", body: `$${(data.amountCents / 100).toFixed(2)} marked as received.`, link: `/g/${data.groupId}`, origin: requestOrigin() });
     return { ok: true };
   });
 
@@ -952,6 +955,10 @@ export const setPrefDeadline = createServerFn({ method: "POST" })
     if (!prefsEditable(g?.assign_started_at ?? null)) throw new Error("Games have started being handed out, so answers are locked");
     const { error } = await db.from("groups").update({ pref_deadline: data.deadline }).eq("id", data.groupId);
     if (error) throw new Error("Couldn't save the deadline");
+    if (data.deadline) {
+      const when = new Date(data.deadline).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Game preferences are due", body: `Mark the games you can't go to or really want by ${when}.`, link: `/g/${data.groupId}/prefs`, origin: requestOrigin() });
+    }
     return { ok: true };
   });
 
@@ -962,5 +969,6 @@ export const startAssignment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, ["admin", "owner"]);
     await requireAnswersLocked(data.groupId);
+    await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Game assignment has started", body: "Answers are locked while games are handed out.", link: `/g/${data.groupId}`, origin: requestOrigin() });
     return { ok: true };
   });

@@ -17,6 +17,7 @@ import {
 import { requestOrigin } from "./origin.server";
 import { actorFor, forwardAction, nextHandoffStatus, type HandoffAction, type HandoffStatus } from "./rules";
 import { postSystemMessage } from "./chat-writer.server";
+import { notify } from "./notifications.server";
 
 const uuid = z.string().uuid();
 
@@ -253,6 +254,17 @@ export const handoffStep = createServerFn({ method: "POST" })
     } catch {
       // The handoff already advanced; chat must not roll it back.
     }
+    const nextActor = actorFor(next);
+    const nextUser = nextActor === "buyer" ? h.buyer_id : nextActor === "seller" ? h.seller_id : nextActor === "sender" ? h.sender_id : null;
+    const recipients = next === "complete" ? [h.seller_id, h.buyer_id] : nextUser ? [nextUser] : [];
+    await notify(recipients.filter((id) => id !== me), {
+      groupId: h.group_id,
+      kind: "handoff",
+      title: update.actionLabel ? `${update.actionLabel}: your step` : "Handoff complete",
+      body: update.body,
+      link: `/offer/${h.offer_id}`,
+      origin: requestOrigin(),
+    });
     return { status: next };
   });
 

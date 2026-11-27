@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
+import { Bell, Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
 import type { ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -17,10 +19,49 @@ export function Logo({ className = "" }: { className?: string }) {
 const NAV = [
   { to: "/home" as const, label: "Home", icon: Home },
   { to: "/groups" as const, label: "Groups", icon: UsersRound },
-  { to: "/chat" as const, label: "Chat", icon: MessagesSquare },
   { to: "/tickets" as const, label: "My tickets", icon: Ticket },
   { to: "/profile" as const, label: "Profile", icon: UserRound },
 ];
+
+function Badge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-accent-foreground ring-2 ring-background">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+function useUnreadChats() {
+  const { data } = useQuery(chatInboxQuery());
+  return (data ?? []).reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
+}
+
+function useUnreadNotifications() {
+  const { data } = useQuery(notificationsQuery());
+  return data?.unread ?? 0;
+}
+
+const iconBtn = (onHero: boolean) =>
+  `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
+
+/** Bell (every size) plus the Chat icon at the far right (top bar from 700px). */
+function HeaderIcons({ onHero = false }: { onHero?: boolean }) {
+  const notes = useUnreadNotifications();
+  const chats = useUnreadChats();
+  return (
+    <div className="flex items-center gap-1.5">
+      <Link to="/notifications" aria-label={notes ? `Notifications, ${notes} unread` : "Notifications"} className={iconBtn(onHero)} activeProps={{ className: "!text-primary" }}>
+        <Bell className="size-5" />
+        <Badge count={notes} />
+      </Link>
+      <Link to="/chat" aria-label={chats ? `Chat, ${chats} unread` : "Chat"} className={`${iconBtn(onHero)} hidden min-[700px]:grid`} activeProps={{ className: "!text-primary" }}>
+        <MessagesSquare className="size-5" />
+        <Badge count={chats} />
+      </Link>
+    </div>
+  );
+}
 
 /** Main links in the top bar, shown on screens 700px and wider. */
 function TopNav({ onHero = false }: { onHero?: boolean }) {
@@ -37,6 +78,31 @@ function TopNav({ onHero = false }: { onHero?: boolean }) {
           {label}
         </Link>
       ))}
+    </nav>
+  );
+}
+
+function BottomNav() {
+  const chats = useUnreadChats();
+  const items = [...NAV, { to: "/chat" as const, label: "Chat", icon: MessagesSquare }];
+  return (
+    <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card min-[700px]:hidden">
+      <div className="mx-auto grid max-w-2xl grid-cols-5">
+        {items.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-muted-foreground"
+            activeProps={{ className: "text-primary" }}
+          >
+            <span className="relative">
+              <Icon className="size-5" />
+              {to === "/chat" && <Badge count={chats} />}
+            </span>
+            {label}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -68,6 +134,7 @@ export function AppShell({
               <div className="flex shrink-0 items-center gap-2">
                 <TopNav onHero />
                 {action}
+                <HeaderIcons onHero />
               </div>
             </div>
           </div>
@@ -82,6 +149,7 @@ export function AppShell({
           <div className="flex shrink-0 items-center gap-2">
             <TopNav />
             {action}
+            <HeaderIcons />
           </div>
         </div>
       </header>
@@ -97,21 +165,7 @@ export function AppShell({
           children
         )}
       </main>
-      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card min-[700px]:hidden">
-        <div className="mx-auto grid max-w-2xl grid-cols-5">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-muted-foreground"
-              activeProps={{ className: "text-primary" }}
-            >
-              <Icon className="size-5" />
-              {label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <BottomNav />
     </div>
   );
 }

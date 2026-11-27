@@ -4,6 +4,7 @@ import { getMe } from "./profile.functions";
 import { getOffer } from "./offers.functions";
 import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, getGroupChat, getOfferChat } from "./chat.functions";
 import { getTrade, getTrades } from "./trades.functions";
+import { getNotifications } from "./notifications.functions";
 
 export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () => getHome() });
 export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: () => getGroups() });
@@ -38,3 +39,5 @@ export const tradesQuery = (groupId: string) =>
   queryOptions({ queryKey: ["trades", groupId], queryFn: () => getTrades({ data: { groupId } }) });
 export const tradeQuery = (tradeId: string) =>
   queryOptions({ queryKey: ["trade", tradeId], queryFn: () => getTrade({ data: { tradeId } }) });
+export const notificationsQuery = () =>
+  queryOptions({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 30_000 });

@@ -1,0 +1,1 @@
+CREATE INDEX notifications_group_idx ON public.notifications (group_id);

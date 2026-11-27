@@ -29,3 +29,5 @@
 - Auto-draft; push notifications; Help me sell; calendar & CSV export
 
 - [x] Stadium Look Around banner on group page (Apple MapKit JS; needs Apple Team ID, Key ID, private key)
+
+- Notifications: in-app bell + chat badge (in progress); email copies of each notification (needs an email sender)

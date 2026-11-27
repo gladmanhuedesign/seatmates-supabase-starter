@@ -12,6 +12,7 @@ import {
 } from "./rules";
 import { sendText } from "./sms.server";
 import { postSystemMessage } from "./chat-writer.server";
+import { notify } from "./notifications.server";
 
 export type Role = "owner" | "admin" | "member" | "friend";
 export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
@@ -46,10 +47,10 @@ function hoursUntil(iso: string) {
 }
 
 async function textOfferTier(offerId: string, userIds: string[], origin: string | null) {
-  if (!origin || userIds.length === 0) return;
+  if (userIds.length === 0) return;
   const { data: offer } = await db
     .from("offers")
-    .select("price_cents, seats, holder_id, team_games(starts_at, opponent_name)")
+    .select("group_id, price_cents, seats, holder_id, team_games(starts_at, opponent_name)")
     .eq("id", offerId)
     .single();
   if (!offer) return;
@@ -57,6 +58,15 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
   const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
   const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
+  await notify(userIds, {
+    groupId: offer.group_id,
+    kind: "offer",
+    title: `${names.get(offer.holder_id)?.name ?? "A friend"} offered you a game`,
+    body: `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}).`,
+    link: `/offer/${offerId}`,
+    origin,
+  });
+  if (!origin) return;
   const text = `Rowbird: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${offer.seats.length} seat(s) vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
   await Promise.all(
     userIds.map(async (id) => {
@@ -295,6 +305,14 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
   } catch {
     // Chat must never block an award.
   }
+  await notify([buyerId], {
+    groupId: o.group_id,
+    kind: "handoff",
+    title: `You got the game vs ${game?.opponent_name ?? "a home game"}`,
+    body: status === "awaiting_payment" ? "Pay the holder to get your tickets." : "Your tickets are on the way.",
+    link: `/offer/${offerId}`,
+    origin,
+  });
   if (origin) {
     const phone = await phoneOf(buyerId);
     if (phone) {

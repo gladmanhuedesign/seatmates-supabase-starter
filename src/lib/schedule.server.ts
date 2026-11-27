@@ -136,6 +136,20 @@ export async function syncTeamGames(teamId: string) {
     if (upErr) throw upErr;
   }
   await db.from("teams").update({ games_synced_at: now }).eq("id", teamId);
+  if (movedRows.length) {
+    try {
+      const { notify, groupMembers } = await import("./notifications.server");
+      const { data: groups } = await db.from("groups").select("id").eq("team_id", teamId);
+      for (const g of groups ?? []) {
+        const members = await groupMembers(g.id);
+        for (const r of movedRows) {
+          await notify(members, { groupId: g.id, kind: "group", title: `Game moved: vs ${r.opponent_name}`, body: `Now ${new Date(r.starts_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.`, link: `/g/${g.id}` });
+        }
+      }
+    } catch (e) {
+      console.error("[schedule] move notifications failed", e);
+    }
+  }
   return { total: rows.length, moved: movedRows.length };
 }
 
