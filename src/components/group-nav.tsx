@@ -25,11 +25,11 @@ export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isM
     { to: "/g/$groupId" as const, label: "Home", show: true },
     { to: "/g/$groupId/prefs" as const, label: "Game preferences", show: true },
     { to: "/g/$groupId/trades" as const, label: "Trades", show: isMember },
+    { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
     { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isAdmin },
   ].filter((t) => t.show);
   const { data: group } = useQuery(groupQuery(groupId));
   const manage = [
-    { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
     { to: "/g/$groupId/draft" as const, label: "Live draft", show: isMember && !!group?.draftOpen },
     { to: "/g/$groupId/assign" as const, label: "Assign games", show: isAdmin },
     { to: "/g/$groupId/setup" as const, label: "Setup & invites", show: isAdmin },
