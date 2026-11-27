@@ -14,9 +14,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — Rowbird" },
-      { name: "description", content: "Sign in to Rowbird with your phone number." },
+      { name: "description", content: "Sign in to Rowbird." },
       { property: "og:title", content: "Sign in — Rowbird" },
-      { property: "og:description", content: "Sign in to Rowbird with your phone number." },
+      { property: "og:description", content: "Sign in to Rowbird." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -39,6 +39,29 @@ function AuthPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<"email" | "phone">("email");
+  const [emailMode, setEmailMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [checkEmail, setCheckEmail] = useState(false);
+
+  async function emailSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.includes("@")) { toast.error("Enter your email"); return; }
+    if (password.length < 8) { toast.error("Password must be at least 8 characters"); return; }
+    setBusy(true);
+    if (emailMode === "signup") {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + (search.redirect ?? "/home") } });
+      setBusy(false);
+      if (error) { toast.error(error.message); return; }
+      if (!data.session) { setCheckEmail(true); return; }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setBusy(false);
+      if (error) { toast.error(error.message === "Email not confirmed" ? "Confirm your email first — check your inbox." : "Wrong email or password."); return; }
+    }
+    router.history.replace(search.redirect ?? "/home");
+  }
 
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +90,40 @@ function AuthPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5">
       <div className="w-full max-w-sm">
         <Logo className="mb-8" />
-        {!sentTo ? (
+        <div className="mb-6 grid grid-cols-2 rounded-lg border p-1 text-sm" role="tablist">
+          {(["email", "phone"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => setMethod(m)} className={`rounded-md py-2 font-medium ${method === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+              {m === "email" ? "Email" : "Phone"}
+            </button>
+          ))}
+        </div>
+        {method === "email" ? (
+          checkEmail ? (
+            <div className="space-y-4">
+              <h1 className="font-display text-4xl font-extrabold leading-none">Check your email</h1>
+              <p className="text-muted-foreground">We sent a confirmation link to {email}. Tap it to finish signing up.</p>
+              <Button variant="ghost" onClick={() => { setCheckEmail(false); setEmailMode("signin"); }}>Back to sign in</Button>
+            </div>
+          ) : (
+            <form onSubmit={emailSubmit} className="space-y-4">
+              <h1 className="font-display text-4xl font-extrabold leading-none">{emailMode === "signin" ? "Welcome back" : "Create your account"}</h1>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 text-lg" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <Input id="password" type="password" autoComplete={emailMode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 text-lg" />
+              </div>
+              <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
+                {busy ? "One sec…" : emailMode === "signin" ? "Sign in" : "Sign up"}
+              </Button>
+              <Button type="button" variant="link" className="w-full" onClick={() => setEmailMode(emailMode === "signin" ? "signup" : "signin")}>
+                {emailMode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
+              </Button>
+            </form>
+          )
+        ) : !sentTo ? (
           <form onSubmit={sendCode} className="space-y-4">
             <h1 className="font-display text-4xl font-extrabold leading-none">What's your number?</h1>
             <p className="text-muted-foreground">We'll text you a code. No password needed. Your number stays hidden from everyone else.</p>
