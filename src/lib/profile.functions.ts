@@ -16,7 +16,8 @@ export const getMe = createServerFn({ method: "GET" })
 
 const handle = z.string().trim().max(80).optional().transform((v) => (v ? v : null));
 const profileSchema = z.object({
-  display_name: z.string().trim().min(1, "Add your name").max(60),
+  first_name: z.string().trim().min(1, "Add your first name").max(40),
+  last_name: z.string().trim().min(1, "Add your last name").max(40),
   avatar_url: z.string().trim().url().max(500).or(z.literal("")).optional().transform((v) => (v ? v : null)),
   transfer_email: z.string().trim().email().max(200).or(z.literal("")).optional().transform((v) => (v ? v : null)),
   venmo: handle,
@@ -29,7 +30,7 @@ export const updateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => profileSchema.parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await db.from("profiles").upsert({ id: context.userId, ...data });
+    const { error } = await db.from("profiles").upsert({ id: context.userId, ...data, display_name: `${data.first_name} ${data.last_name}` });
     if (error) throw new Error("Couldn't save your profile");
     return { ok: true };
   });

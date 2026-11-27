@@ -33,7 +33,8 @@ function ProfilePage() {
   const navigate = useNavigate();
   const save = useServerFn(updateProfile);
   const [f, setF] = useState({
-    display_name: me.display_name ?? "",
+    first_name: me.first_name ?? "",
+    last_name: me.last_name ?? "",
     avatar_url: me.avatar_url ?? "",
     transfer_email: me.transfer_email ?? "",
     venmo: me.venmo ?? "",
@@ -76,7 +77,10 @@ function ProfilePage() {
       <form onSubmit={onSave}>
         <Section title="About you">
           <Card className="space-y-4 p-4">
-            {field("display_name", "Name", { required: true, maxLength: 60 })}
+            <div className="grid grid-cols-2 gap-3">
+              {field("first_name", "First name", { required: true, maxLength: 40, autoComplete: "given-name" })}
+              {field("last_name", "Last name", { required: true, maxLength: 40, autoComplete: "family-name" })}
+            </div>
             {field("avatar_url", "Photo link (optional)", { type: "url", placeholder: "https://…" })}
             {field("transfer_email", "Email for ticket transfers", { type: "email", placeholder: "the email on your Ticketmaster account" })}
           </Card>

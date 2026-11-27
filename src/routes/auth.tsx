@@ -43,15 +43,18 @@ function AuthPage() {
   const [emailMode, setEmailMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [checkEmail, setCheckEmail] = useState(false);
 
   async function emailSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.includes("@")) { toast.error("Enter your email"); return; }
     if (password.length < 8) { toast.error("Password must be at least 8 characters"); return; }
+    if (emailMode === "signup" && (!firstName.trim() || !lastName.trim())) { toast.error("Add your first and last name"); return; }
     setBusy(true);
     if (emailMode === "signup") {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + (search.redirect ?? "/home") } });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + (search.redirect ?? "/home"), data: { first_name: firstName.trim().slice(0, 40), last_name: lastName.trim().slice(0, 40) } } });
       setBusy(false);
       if (error) { toast.error(error.message); return; }
       if (!data.session) { setCheckEmail(true); return; }
@@ -107,6 +110,18 @@ function AuthPage() {
           ) : (
             <form onSubmit={emailSubmit} className="space-y-4">
               <h1 className="font-display text-4xl font-extrabold leading-none">{emailMode === "signin" ? "Welcome back" : "Create your account"}</h1>
+              {emailMode === "signup" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="first-name">First name</Label>
+                    <Input id="first-name" autoComplete="given-name" maxLength={40} value={firstName} onChange={(e) => setFirstName(e.target.value)} className="h-12 text-lg" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="last-name">Last name</Label>
+                    <Input id="last-name" autoComplete="family-name" maxLength={40} value={lastName} onChange={(e) => setLastName(e.target.value)} className="h-12 text-lg" />
+                  </div>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 text-lg" />

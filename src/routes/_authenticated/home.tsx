@@ -28,7 +28,7 @@ function HomePage() {
 
   return (
     <AppShell>
-      {!me.display_name && (
+      {(!me.first_name || !me.last_name) && (
         <Card className="mb-6 border-accent/40 p-4">
           <p className="font-semibold">Add your name and payment handles</p>
           <p className="text-sm text-muted-foreground">So people know who's offering, and buyers can pay you in one tap.</p>

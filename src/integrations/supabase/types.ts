@@ -575,7 +575,9 @@ export type Database = {
           cashapp: string | null
           created_at: string
           display_name: string
+          first_name: string
           id: string
+          last_name: string
           paypal: string | null
           transfer_email: string | null
           updated_at: string
@@ -587,7 +589,9 @@ export type Database = {
           cashapp?: string | null
           created_at?: string
           display_name?: string
+          first_name?: string
           id: string
+          last_name?: string
           paypal?: string | null
           transfer_email?: string | null
           updated_at?: string
@@ -599,7 +603,9 @@ export type Database = {
           cashapp?: string | null
           created_at?: string
           display_name?: string
+          first_name?: string
           id?: string
+          last_name?: string
           paypal?: string | null
           transfer_email?: string | null
           updated_at?: string
