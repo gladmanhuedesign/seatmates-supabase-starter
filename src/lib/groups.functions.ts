@@ -3,9 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
-import { ensureFreshSchedule, syncTeamGames, syncTeams, MLB_LEAGUE } from "./schedule.server";
+import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
-import { splitDues } from "./rules";
+import { splitDues, currentSeason, SPORTS, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 
@@ -17,6 +17,7 @@ function code() {
 function scheduleError(e: unknown): string {
   const m = e instanceof Error ? e.message : "";
   if (m === "SCHEDULE_NOT_CONFIGURED") return "The schedule service isn't connected yet.";
+  if (m === "SCHEDULE_PLAN") return "This season's teams aren't available on the current schedule plan yet.";
   return "Couldn't reach the schedule service. Try again in a bit.";
 }
 
@@ -117,27 +118,33 @@ export const getHome = createServerFn({ method: "GET" })
 
 export const listTeams = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ season: z.string().regex(/^\d{4}$/) }).parse(d))
+  .inputValidator((d) => z.object({ sport: z.enum(["mlb", "nba", "nhl"]) }).parse(d))
   .handler(async ({ data }) => {
-    let { data: teams } = await db.from("teams").select("id, name, logo").eq("season", data.season).eq("league_id", MLB_LEAGUE).order("name");
+    const sport = data.sport as Sport;
+    const season = currentSeason(sport);
+    const league = SPORTS[sport].league;
+    const read = () => db.from("teams").select("id, name, logo").eq("season", season).eq("league_id", league).order("name");
+    let { data: teams } = await read();
     if (!teams?.length) {
       try {
-        await syncTeams(data.season);
+        await syncTeams(sport, season);
       } catch (e) {
-        return { teams: [], error: scheduleError(e) };
+        return { season, teams: [], error: scheduleError(e) };
       }
-      ({ data: teams } = await db.from("teams").select("id, name, logo").eq("season", data.season).eq("league_id", MLB_LEAGUE).order("name"));
+      ({ data: teams } = await read());
     }
-    return { teams: teams ?? [], error: null as string | null };
+    return { season, teams: teams ?? [], error: null as string | null };
   });
 
 export const createGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ name: z.string().trim().min(1).max(60), teamId: uuid, season: z.string().regex(/^\d{4}$/) }).parse(d))
+  .inputValidator((d) => z.object({ name: z.string().trim().min(1).max(60), teamId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
+    const { data: team } = await db.from("teams").select("season").eq("id", data.teamId).single();
+    if (!team) throw new Error("Pick a team from the list");
     const { data: g, error } = await db
       .from("groups")
-      .insert({ name: data.name, team_id: data.teamId, season: data.season, member_code: code(), friend_code: code(), created_by: context.userId })
+      .insert({ name: data.name, team_id: data.teamId, season: team.season, member_code: code(), friend_code: code(), created_by: context.userId })
       .select("id")
       .single();
     if (error || !g) throw new Error("Couldn't create the group");

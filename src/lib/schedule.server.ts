@@ -1,8 +1,8 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
-// API-Sports baseball. MLB is league 1.
-const BASE = "https://v1.baseball.api-sports.io";
-export const MLB_LEAGUE = 1;
+import { SPORTS, sportForLeague, type Sport } from "./rules";
+
+// API-Sports: one host per sport (baseball, basketball, hockey).
 
 type ApiTeam = { id: number; name: string; logo?: string | null };
 type ApiGame = {
@@ -13,10 +13,10 @@ type ApiGame = {
   teams: { home: ApiTeam; away: ApiTeam };
 };
 
-async function api<T>(path: string): Promise<T[]> {
+async function api<T>(sport: Sport, path: string): Promise<T[]> {
   const key = process.env["APISPORTS_KEY"];
   if (!key) throw new Error("SCHEDULE_NOT_CONFIGURED");
-  const res = await fetch(`${BASE}${path}`, { headers: { "x-apisports-key": key } });
+  const res = await fetch(`https://v1.${SPORTS[sport].host}.api-sports.io${path}`, { headers: { "x-apisports-key": key } });
   if (!res.ok) {
     console.error(`[schedule] API-Sports failed [${res.status}]: ${await res.text()}`);
     throw new Error("SCHEDULE_UNAVAILABLE");
@@ -24,16 +24,18 @@ async function api<T>(path: string): Promise<T[]> {
   const body = (await res.json()) as { response?: T[]; errors?: unknown };
   if (body.errors && !Array.isArray(body.errors) && Object.keys(body.errors).length > 0) {
     console.error("[schedule] API-Sports errors", body.errors);
+    if ("plan" in (body.errors as object)) throw new Error("SCHEDULE_PLAN");
     throw new Error("SCHEDULE_UNAVAILABLE");
   }
   return body.response ?? [];
 }
 
-export async function syncTeams(season: string) {
-  const teams = await api<ApiTeam>(`/teams?league=${MLB_LEAGUE}&season=${season}`);
+export async function syncTeams(sport: Sport, season: string) {
+  const league = SPORTS[sport].league;
+  const teams = await api<ApiTeam>(sport, `/teams?league=${league}&season=${season}`);
   const rows = teams
-    .filter((t) => !/league|all.?stars?/i.test(t.name))
-    .map((t) => ({ external_id: t.id, league_id: MLB_LEAGUE, season, name: t.name, logo: t.logo ?? null }));
+    .filter((t) => !/league|all.?stars?|conference|team (usa|world)|eastern|western/i.test(t.name))
+    .map((t) => ({ external_id: t.id, league_id: league, season, name: t.name, logo: t.logo ?? null }));
   if (rows.length) {
     const { error } = await db.from("teams").upsert(rows, { onConflict: "external_id,league_id,season" });
     if (error) throw error;
@@ -45,7 +47,7 @@ function gameStatus(short: string | undefined): string {
   if (!short) return "scheduled";
   if (short === "POST") return "postponed";
   if (short === "CANC") return "cancelled";
-  if (short === "FT") return "final";
+  if (short === "FT" || short === "AOT" || short === "AP") return "final";
   return "scheduled";
 }
 
@@ -53,7 +55,7 @@ function gameStatus(short: string | undefined): string {
 export async function syncTeamGames(teamId: string) {
   const { data: team, error } = await db.from("teams").select("*").eq("id", teamId).single();
   if (error || !team) throw new Error("Team not found");
-  const games = await api<ApiGame>(`/games?league=${team.league_id}&season=${team.season}&team=${team.external_id}`);
+  const games = await api<ApiGame>(sportForLeague(team.league_id), `/games?league=${team.league_id}&season=${team.season}&team=${team.external_id}`);
   const home = games.filter((g) => g.teams.home.id === team.external_id);
 
   const { data: existing } = await db

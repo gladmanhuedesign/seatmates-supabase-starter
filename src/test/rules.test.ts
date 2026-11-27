@@ -97,3 +97,19 @@ describe("unclaimed warning", () => {
     expect(needsUnclaimedWarning("open", 0, 100)).toBe(false);
   });
 });
+
+import { currentSeason } from "@/lib/rules";
+describe("currentSeason", () => {
+  it("MLB uses this year until November, then next year", () => {
+    expect(currentSeason("mlb", new Date("2026-06-01T00:00:00Z"))).toBe("2026");
+    expect(currentSeason("mlb", new Date("2026-11-27T00:00:00Z"))).toBe("2027");
+  });
+  it("NBA spans two years and rolls over in July", () => {
+    expect(currentSeason("nba", new Date("2026-11-27T00:00:00Z"))).toBe("2026-2027");
+    expect(currentSeason("nba", new Date("2026-03-01T00:00:00Z"))).toBe("2025-2026");
+  });
+  it("NHL uses the start year", () => {
+    expect(currentSeason("nhl", new Date("2026-11-27T00:00:00Z"))).toBe("2026");
+    expect(currentSeason("nhl", new Date("2027-02-01T00:00:00Z"))).toBe("2026");
+  });
+});

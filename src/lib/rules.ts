@@ -159,3 +159,22 @@ export function paypalLink(handle: string, amountCents: number) {
 export function formatMoney(cents: number): string {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
+
+export type Sport = "mlb" | "nba" | "nhl";
+export const SPORTS: Record<Sport, { label: string; host: string; league: number }> = {
+  mlb: { label: "MLB", host: "baseball", league: 1 },
+  nba: { label: "NBA", host: "basketball", league: 12 },
+  nhl: { label: "NHL", host: "hockey", league: 57 },
+};
+export function sportForLeague(league: number): Sport {
+  return (Object.keys(SPORTS) as Sport[]).find((k) => SPORTS[k].league === league) ?? "mlb";
+}
+/** The current-or-upcoming season in API-Sports format. MLB rolls to next year from November;
+ *  NBA ("2026-2027") and NHL ("2026") roll over in July, before the fall start. */
+export function currentSeason(sport: Sport, now = new Date()): string {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth() + 1;
+  if (sport === "mlb") return String(m >= 11 ? y + 1 : y);
+  const start = m >= 7 ? y : y - 1;
+  return sport === "nba" ? `${start}-${start + 1}` : String(start);
+}

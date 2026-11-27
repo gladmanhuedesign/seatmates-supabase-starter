@@ -29,18 +29,19 @@ function NewGroup() {
   const navigate = useNavigate();
   const fetchTeams = useServerFn(listTeams);
   const create = useServerFn(createGroup);
-  const [season, setSeason] = useState("2027");
+  const [sport, setSport] = useState<"mlb" | "nba" | "nhl">("mlb");
   const [name, setName] = useState("");
   const [teamId, setTeamId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
-  const teams = useQuery({ queryKey: ["teams", season], queryFn: () => fetchTeams({ data: { season } }), enabled: /^\d{4}$/.test(season) });
+  const teams = useQuery({ queryKey: ["teams", sport], queryFn: () => fetchTeams({ data: { sport } }) });
+  const season = teams.data?.season;
 
   async function onCreate() {
     if (!name.trim() || !teamId) { toast.error("Add a name and pick a team"); return; }
     setBusy(true);
     try {
-      const r = await create({ data: { name: name.trim(), teamId, season } });
+      const r = await create({ data: { name: name.trim(), teamId } });
       if (r.scheduleWarning) toast.warning(`Group created. ${r.scheduleWarning}`);
       navigate({ to: "/g/$groupId/setup", params: { groupId: r.id } });
     } catch (e) {
@@ -62,18 +63,24 @@ function NewGroup() {
           <Input id="gname" value={name} onChange={(e) => setName(e.target.value)} placeholder="The Section 112 crew" maxLength={60} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="season">Season</Label>
-          <Input id="season" inputMode="numeric" value={season} onChange={(e) => setSeason(e.target.value)} className="w-28" />
+          <Label>League</Label>
+          <div className="grid grid-cols-3 rounded-lg border p-1 text-sm" role="tablist">
+            {(["mlb", "nba", "nhl"] as const).map((s) => (
+              <button key={s} type="button" role="tab" aria-selected={sport === s} onClick={() => { setSport(s); setTeamId(null); }} className={`rounded-md py-2 font-medium ${sport === s ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                {s.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="teamfilter">Team (MLB)</Label>
+          <Label htmlFor="teamfilter">Team{season ? ` · ${season} season` : ""}</Label>
           <Input id="teamfilter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search teams" />
           {teams.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading teams…</p>
           ) : teams.data?.error ? (
             <Empty>{teams.data.error}</Empty>
           ) : list.length === 0 ? (
-            <Empty>No teams found for {season}.</Empty>
+            <Empty>No teams found for this season yet.</Empty>
           ) : (
             <Card className="max-h-80 overflow-y-auto p-1">
               {list.map((t) => (
