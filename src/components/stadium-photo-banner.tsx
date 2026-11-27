@@ -1,0 +1,38 @@
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getStadiumPhoto } from "@/lib/stadium-photo.functions";
+import { StadiumBanner } from "@/components/stadium-banner";
+
+type Props = Parameters<typeof StadiumBanner>[0];
+
+/** Wikimedia Commons stadium photo header. Falls back to the Apple Look Around banner when no photo is found. */
+export function StadiumPhotoBanner(props: Props) {
+  const fetchPhoto = useServerFn(getStadiumPhoto);
+  const { data, isPending } = useQuery({
+    queryKey: ["stadium-photo", props.teamName],
+    queryFn: () => fetchPhoto({ data: { teamName: props.teamName! } }),
+    enabled: !!props.teamName,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const photo = data?.photo;
+
+  if (!props.teamName || (!isPending && !photo)) return <StadiumBanner {...props} />;
+
+  return (
+    <div className="absolute inset-0 bg-linear-to-br from-field to-background">
+      {photo && (
+        <img src={photo.url} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+      )}
+      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
+      <div className="absolute inset-x-0 bottom-4 z-20 mx-auto max-w-2xl px-4">
+        <p className="truncate text-sm font-semibold text-chalk/90 drop-shadow">{props.title}</p>
+        {photo && (
+          <a href={photo.source} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-chalk/60 drop-shadow">
+            {photo.venue} · Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}

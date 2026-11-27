@@ -7,6 +7,10 @@ import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
 import { StadiumBanner } from "@/components/stadium-banner";
+import { StadiumPhotoBanner } from "@/components/stadium-photo-banner";
+
+// Header style: "photo" (Wikimedia Commons) or "lookaround" (Apple Look Around). Flip to roll back.
+const HEADER_STYLE: "photo" | "lookaround" = "photo";
 import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -59,6 +63,7 @@ function SeasonPage() {
     return (holdingsByGame.get(g.id) ?? []).some((h) => h.holder_id === search.holder);
   });
   const upcoming = games.filter((g) => new Date(g.starts_at).getTime() > Date.now() - 4 * 3600_000);
+  const Banner = HEADER_STYLE === "photo" ? StadiumPhotoBanner : StadiumBanner;
   const selected = data.games.find((g) => g.id === search.game) ?? null;
 
   return (
@@ -66,7 +71,7 @@ function SeasonPage() {
       title={data.group.name}
       back={<GroupBack />}
       hero={
-        <StadiumBanner
+        <Banner
         groupId={groupId}
         title={data.group.team?.name ?? data.group.name}
         teamName={data.group.team?.name ?? null}
