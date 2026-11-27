@@ -15,9 +15,9 @@ import { errMsg, formatMoneySafe } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/g/$groupId_/ledger")({
   head: () => ({
     meta: [
-      { title: "Ledger — Seatmates" },
+      { title: "Ledger — Rowbird" },
       { name: "description", content: "Season dues and every game payment." },
-      { property: "og:title", content: "Ledger — Seatmates" },
+      { property: "og:title", content: "Ledger — Rowbird" },
       { property: "og:description", content: "Season dues and every game payment." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -56,7 +56,7 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
   const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
   const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
-  const text = `Seatmates: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${offer.seats.length} seat(s) vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
+  const text = `Rowbird: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${offer.seats.length} seat(s) vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
   await Promise.all(
     userIds.map(async (id) => {
       const phone = await phoneOf(id);
@@ -272,8 +272,8 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
     const phone = await phoneOf(buyerId);
     if (phone) {
       const msg = o.price_cents > 0
-        ? `Seatmates: you got the game vs ${game?.opponent_name ?? ""}! Pay within ${paymentWindowHours(game ? hoursUntil(game.starts_at) : 99, group?.payment_hours ?? 4)}h: ${origin}/offer/${offerId}`
-        : `Seatmates: you got the game vs ${game?.opponent_name ?? ""}! Tickets are on the way: ${origin}/offer/${offerId}`;
+        ? `Rowbird: you got the game vs ${game?.opponent_name ?? ""}! Pay within ${paymentWindowHours(game ? hoursUntil(game.starts_at) : 99, group?.payment_hours ?? 4)}h: ${origin}/offer/${offerId}`
+        : `Rowbird: you got the game vs ${game?.opponent_name ?? ""}! Tickets are on the way: ${origin}/offer/${offerId}`;
       await sendText(phone, msg);
     }
   }

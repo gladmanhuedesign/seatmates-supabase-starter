@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Seatmates — run your shared season tickets" },
+      { title: "Rowbird — run your shared season tickets" },
       { name: "description", content: "For friends and family who share a season-ticket package: split games, offer the ones you can't use, get paid and send tickets." },
-      { property: "og:title", content: "Seatmates — run your shared season tickets" },
+      { property: "og:title", content: "Rowbird — run your shared season tickets" },
       { property: "og:description", content: "Split games, offer the ones you can't use, get paid and send tickets — one tap at a time." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -43,7 +43,7 @@ function Landing() {
         </h1>
         <div className="stitch mt-6 max-w-xs" />
         <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-          Seatmates keeps track of who has every game, sends the ones you can't use to the right friends in order,
+          Rowbird keeps track of who has every game, sends the ones you can't use to the right friends in order,
           and walks each handoff from "I want it" to tickets in hand.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -73,7 +73,7 @@ function Landing() {
       </section>
 
       <footer className="mx-auto max-w-5xl px-5 py-8 text-sm text-muted-foreground">
-        Seatmates never asks for your Ticketmaster login and never moves money.
+        Rowbird never asks for your Ticketmaster login and never moves money.
       </footer>
     </div>
   );

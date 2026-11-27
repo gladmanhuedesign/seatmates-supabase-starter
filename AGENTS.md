@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Seatmates architecture rules
+## Rowbird architecture rules
 - Web-only app (mobile-first). Native app is built separately by the user; don't add native tooling here.
 - Database access goes through server functions (`src/lib/*.functions.ts`) using the admin client after explicit membership/role checks in `src/lib/access.server.ts`. Group tables have RLS on with no client policies on purpose; only `profiles` (own row) and `teams`/`team_games` (signed-in read) are client-readable. Why: per-group privacy rules (handles, emails, phones) are easier to enforce in one place.
 - Group roles live in `group_roles` (one row per role per group), never on profiles. Why: one person can hold several roles per group.

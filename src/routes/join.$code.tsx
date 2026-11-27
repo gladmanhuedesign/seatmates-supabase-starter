@@ -12,10 +12,10 @@ import { errMsg } from "@/lib/format";
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
     meta: [
-      { title: "You're invited — Seatmates" },
-      { name: "description", content: "Join your group's season tickets on Seatmates." },
-      { property: "og:title", content: "You're invited — Seatmates" },
-      { property: "og:description", content: "Join your group's season tickets on Seatmates." },
+      { title: "You're invited — Rowbird" },
+      { name: "description", content: "Join your group's season tickets on Rowbird." },
+      { property: "og:title", content: "You're invited — Rowbird" },
+      { property: "og:description", content: "Join your group's season tickets on Rowbird." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/public/sms-hook")({
         }
         const parsed = payload.safeParse(JSON.parse(body));
         if (!parsed.success) return Response.json({ error: { http_code: 400, message: "Bad payload" } }, { status: 400 });
-        const ok = await sendText(parsed.data.user.phone, `Your Seatmates code is ${parsed.data.sms.otp}`);
+        const ok = await sendText(parsed.data.user.phone, `Your Rowbird code is ${parsed.data.sms.otp}`);
         if (!ok) return Response.json({ error: { http_code: 502, message: "Couldn't send the text" } }, { status: 502 });
         return Response.json({});
       },

@@ -9,9 +9,9 @@ import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
     meta: [
-      { title: "Home — Seatmates" },
+      { title: "Home — Rowbird" },
       { name: "description", content: "Your games, offers and steps waiting on you." },
-      { property: "og:title", content: "Home — Seatmates" },
+      { property: "og:title", content: "Home — Rowbird" },
       { property: "og:description", content: "Your games, offers and steps waiting on you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

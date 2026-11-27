@@ -18,9 +18,9 @@ import { errMsg, formatMoneySafe, memberBg } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/g/$groupId_/setup")({
   head: () => ({
     meta: [
-      { title: "Season setup — Seatmates" },
+      { title: "Season setup — Rowbird" },
       { name: "description", content: "Package, members, shares and dues." },
-      { property: "og:title", content: "Season setup — Seatmates" },
+      { property: "og:title", content: "Season setup — Rowbird" },
       { property: "og:description", content: "Package, members, shares and dues." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

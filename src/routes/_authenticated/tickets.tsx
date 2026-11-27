@@ -8,9 +8,9 @@ import { gameTime } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/tickets")({
   head: () => ({
     meta: [
-      { title: "My tickets — Seatmates" },
+      { title: "My tickets — Rowbird" },
       { name: "description", content: "Every game you hold, next game first." },
-      { property: "og:title", content: "My tickets — Seatmates" },
+      { property: "og:title", content: "My tickets — Rowbird" },
       { property: "og:description", content: "Every game you hold, next game first." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -16,9 +16,9 @@ import { errMsg } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
   head: () => ({
     meta: [
-      { title: "Circles — Seatmates" },
+      { title: "Circles — Rowbird" },
       { name: "description", content: "Who hears about your games, and in what order." },
-      { property: "og:title", content: "Circles — Seatmates" },
+      { property: "og:title", content: "Circles — Rowbird" },
       { property: "og:description", content: "Who hears about your games, and in what order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

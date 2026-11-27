@@ -13,10 +13,10 @@ export const Route = createFileRoute("/auth")({
     typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Seatmates" },
-      { name: "description", content: "Sign in to Seatmates with your phone number." },
-      { property: "og:title", content: "Sign in — Seatmates" },
-      { property: "og:description", content: "Sign in to Seatmates with your phone number." },
+      { title: "Sign in — Rowbird" },
+      { name: "description", content: "Sign in to Rowbird with your phone number." },
+      { property: "og:title", content: "Sign in — Rowbird" },
+      { property: "og:description", content: "Sign in to Rowbird with your phone number." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -78,7 +78,7 @@ function AuthPage() {
             <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
               {busy ? "Sending…" : "Text me a code"}
             </Button>
-            <p className="text-xs text-muted-foreground">By continuing you agree to get texts from Seatmates about sign-in and games offered to you. Reply STOP to opt out.</p>
+            <p className="text-xs text-muted-foreground">By continuing you agree to get texts from Rowbird about sign-in and games offered to you. Reply STOP to opt out.</p>
           </form>
         ) : (
           <div className="space-y-4">

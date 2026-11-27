@@ -12,9 +12,9 @@ import { errMsg, gameTime, memberBg } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/g/$groupId_/assign")({
   head: () => ({
     meta: [
-      { title: "Assign games — Seatmates" },
+      { title: "Assign games — Rowbird" },
       { name: "description", content: "Hand out games and seats to members." },
-      { property: "og:title", content: "Assign games — Seatmates" },
+      { property: "og:title", content: "Assign games — Rowbird" },
       { property: "og:description", content: "Hand out games and seats to members." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

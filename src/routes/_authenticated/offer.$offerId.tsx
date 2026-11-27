@@ -14,10 +14,10 @@ import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/for
 export const Route = createFileRoute("/_authenticated/offer/$offerId")({
   head: () => ({
     meta: [
-      { title: "Game offer — Seatmates" },
-      { name: "description", content: "A game offered through Seatmates." },
-      { property: "og:title", content: "Game offer — Seatmates" },
-      { property: "og:description", content: "A game offered through Seatmates." },
+      { title: "Game offer — Rowbird" },
+      { name: "description", content: "A game offered through Rowbird." },
+      { property: "og:title", content: "Game offer — Rowbird" },
+      { property: "og:description", content: "A game offered through Rowbird." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -215,7 +215,7 @@ function HandoffPanel({ offerId, h, gameLabel }: { offerId: string; h: Handoff; 
     setBusy(false);
   };
   const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
-  const note = `Seatmates ${gameLabel}`;
+  const note = `Rowbird ${gameLabel}`;
 
   if (h.status === "lapsed") return null;
 

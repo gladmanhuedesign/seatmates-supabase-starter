@@ -1,4 +1,4 @@
-// Pure business rules for Seatmates. Shared by server code and tests.
+// Pure business rules for Rowbird. Shared by server code and tests.
 
 export const HOUR = 60 * 60 * 1000;
 

@@ -15,9 +15,9 @@ import { errMsg } from "@/lib/format";
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
-      { title: "Profile — Seatmates" },
+      { title: "Profile — Rowbird" },
       { name: "description", content: "Your name, ticket email and payment handles." },
-      { property: "og:title", content: "Profile — Seatmates" },
+      { property: "og:title", content: "Profile — Rowbird" },
       { property: "og:description", content: "Your name, ticket email and payment handles." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

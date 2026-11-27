@@ -20,9 +20,9 @@ export const Route = createFileRoute("/_authenticated/g/$groupId")({
   }),
   head: () => ({
     meta: [
-      { title: "Season — Seatmates" },
+      { title: "Season — Rowbird" },
       { name: "description", content: "Your group's season: every home game and who holds it." },
-      { property: "og:title", content: "Season — Seatmates" },
+      { property: "og:title", content: "Season — Rowbird" },
       { property: "og:description", content: "Your group's season: every home game and who holds it." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
