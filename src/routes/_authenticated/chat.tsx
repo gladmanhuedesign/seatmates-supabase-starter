@@ -112,7 +112,7 @@ function ChatInboxPage() {
           No conversations yet. Open <Link to="/groups" className="font-semibold text-primary underline">Groups</Link> to create or join one.
         </Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2.5">
           {conversations.map((conversation) => (
             <Link
               key={conversation.conversationId}

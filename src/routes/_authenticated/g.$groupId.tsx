@@ -182,7 +182,7 @@ function SeasonPage() {
       ) : upcoming.length === 0 ? (
         <Empty>No upcoming games{search.holder ? " for this person" : ""}.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2.5">
           {upcoming.map((g) => {
             const hs = holdingsByGame.get(g.id) ?? [];
             const holders = [...new Set(hs.map((h) => h.holder_id))];

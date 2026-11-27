@@ -41,7 +41,7 @@ function NotificationsPage() {
         {data.items.length === 0 ? (
           <Empty>No notifications yet. Offers, handoffs, trades and group news will show up here.</Empty>
         ) : (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.items.map((n) => {
               const Icon = ICONS[n.kind] ?? Bell;
               const body = (

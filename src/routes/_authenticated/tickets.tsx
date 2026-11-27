@@ -44,7 +44,7 @@ function TicketsPage() {
     <AppShell title="My tickets">
       {inProgress.length > 0 && (
         <Section title="Handoffs in progress">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {inProgress.map((t) => (
               <Link key={t.id} to="/offer/$offerId" params={{ offerId: t.offerId }}>
                 <Card className="flex items-center gap-3 p-3">
@@ -89,7 +89,7 @@ function TicketsPage() {
             )}
           />
         ) : (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.myGames.map((g, i) => (
               <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
                 <Card className={`flex items-center gap-3 border-l-4 p-3 ${i === 0 ? "border-primary" : ""}`} style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}>

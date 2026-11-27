@@ -37,7 +37,7 @@ function GroupsPage() {
       {groups.length === 0 ? (
         <Empty>Create a group for your season tickets, or open an invite link someone sent you.</Empty>
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2.5">
           {groups.map((group) => (
             <Link key={group.id} to="/g/$groupId" params={{ groupId: group.id }}>
               <Card className="flex items-center gap-3 p-3">

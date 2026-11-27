@@ -255,7 +255,7 @@ function PrefsPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2.5">
             {upcoming.map((g) => {
               const current = mine[g.id];
               return (
@@ -377,7 +377,7 @@ function PrefsPage() {
                 {nobodyCanGo.size} game{nobodyCanGo.size > 1 ? "s" : ""} nobody can go to — {nobodyCanGo.size === 1 ? "it still" : "they still"} get handed out.
               </p>
             )}
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2.5">
               {upcoming.map((g) => {
                 const answers = roster
                   .map((m) => ({ m, p: data.memberPrefs?.[m.userId]?.[g.id] }))

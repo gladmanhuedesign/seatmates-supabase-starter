@@ -61,7 +61,7 @@ function HomePage() {
 
       {data.duesDue.length > 0 && (
         <Section title="Dues to pay">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.duesDue.map((d) => (
               <Link key={d.groupId} to="/g/$groupId" params={{ groupId: d.groupId }}>
                 <Card className="flex items-center gap-3 border-accent/50 p-3">
@@ -80,7 +80,7 @@ function HomePage() {
 
       {tasks.length > 0 && (
         <Section title="Waiting on you">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {tasks.map((t) => (
               <Link key={t.id} to="/offer/$offerId" params={{ offerId: t.offerId }}>
                 <Card className="flex items-center gap-3 border-accent/50 p-3">
@@ -99,7 +99,7 @@ function HomePage() {
 
       {data.tradeTasks.length > 0 && (
         <Section title="Trades to review">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.tradeTasks.map((trade) => (
               <Link key={trade.id} to="/g/$groupId/trades/$tradeId" params={{ groupId: trade.groupId, tradeId: trade.id }}>
                 <Card className="flex items-center gap-3 p-3">
@@ -117,7 +117,7 @@ function HomePage() {
         {data.offersToMe.length === 0 ? (
           <Empty>Nothing offered to you right now.</Empty>
         ) : (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.offersToMe.map((o) => (
               <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
                 <Card className="flex items-center gap-3 p-3">
@@ -141,7 +141,7 @@ function HomePage() {
           {data.myGames.length === 0 ? (
             <Empty>No games assigned to you yet.</Empty>
           ) : (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2.5">
               {data.myGames.slice(0, 3).map((g) => (
                 <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
                   <Card
@@ -173,7 +173,7 @@ function HomePage() {
 
       {data.myOffers.length > 0 && (
         <Section title="Your offers">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2.5">
             {data.myOffers.map((o) => (
               <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
                 <Card className="flex items-center gap-3 p-3">

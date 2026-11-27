@@ -187,7 +187,7 @@ function TradesPage() {
 
 function TradeList({ trades, me }: { trades: TradeView[]; me: string }) {
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2.5">
       {trades.map((trade) => {
         const mine = trade.items.filter((i) => i.holderId === trade.proposerId).length;
         const theirs = trade.items.filter((i) => i.holderId === trade.recipientId).length;
