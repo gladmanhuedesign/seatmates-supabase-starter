@@ -4,9 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { groupQuery } from "@/lib/queries";
-import { assignSeats } from "@/lib/groups.functions";
+import { applySplit, assignSeats } from "@/lib/groups.functions";
 import { errMsg, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/assign")({
@@ -29,6 +30,8 @@ function AssignPage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(groupQuery(groupId));
   const assign = useServerFn(assignSeats);
+  const split = useServerFn(applySplit);
+  const [splitting, setSplitting] = useState(false);
   const members = data.members.filter((m) => m.roles.some((r) => r !== "friend"));
   const [holder, setHolder] = useState<string | null>(members[0]?.userId ?? null);
   const [clearMode, setClearMode] = useState(false);
@@ -61,6 +64,19 @@ function AssignPage() {
     setPending(null);
   }
 
+  async function runSplit(method: "auto" | "random") {
+    if (!confirm("This replaces the current split for every game. Continue?")) return;
+    setSplitting(true);
+    try {
+      const r = await split({ data: { groupId, method } });
+      await qc.invalidateQueries({ queryKey: ["group", groupId] });
+      toast.success(`${r.games} games handed out`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    setSplitting(false);
+  }
+
   const upcoming = data.games.filter((g) => new Date(g.starts_at).getTime() > Date.now() - 4 * 3600_000);
 
   return (
@@ -70,6 +86,25 @@ function AssignPage() {
         <Empty>Add your seats first in <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Setup</Link>.</Empty>
       ) : (
         <>
+          {data.group.assignMethod !== "manual" && (
+            <Card className="mb-3 flex items-center gap-3 p-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">
+                  {data.group.assignMethod === "auto" ? "Auto — fair split" : data.group.assignMethod === "random" ? "Random by share" : "Live draft"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {data.group.assignMethod === "draft"
+                    ? "Everyone picks together, taking turns. Use the Draft tab."
+                    : "Hands out whole games to everyone with a share."}
+                </p>
+              </div>
+              {data.group.assignMethod !== "draft" && (
+                <Button size="sm" onClick={() => runSplit(data.group.assignMethod === "auto" ? "auto" : "random")} disabled={splitting}>
+                  {splitting ? "Splitting…" : data.group.assignMethod === "auto" ? "Split now" : "Deal now"}
+                </Button>
+              )}
+            </Card>
+          )}
           <p className="mb-2 text-sm text-muted-foreground">Pick a person, then tap a game to give them every seat — or tap a single seat.</p>
           <div className="sticky top-[57px] z-10 -mx-4 mb-4 overflow-x-auto bg-background px-4 py-2">
             <div className="flex w-max gap-1.5">

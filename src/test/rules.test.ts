@@ -113,3 +113,126 @@ describe("currentSeason", () => {
     expect(currentSeason("nhl", new Date("2027-02-01T00:00:00Z"))).toBe("2026");
   });
 });
+
+import {
+  balancedAssign,
+  draftOrder,
+  isMarqueeOpponent,
+  isWeekendGame,
+  quotaCounts,
+  randomAssign,
+  type AssignGame,
+  type AssignMember,
+} from "@/lib/rules";
+
+const game = (id: string, startsAt: string, opponentName = "Royals"): AssignGame => ({ id, startsAt, opponentName });
+const equalPair: AssignMember[] = [
+  { id: "a", shareWeight: 1 },
+  { id: "b", shareWeight: 1 },
+];
+// Fri + Sat are weekend; Tue + Wed are not. Yankees and Rangers are big draws.
+const fourGames: AssignGame[] = [
+  game("apr-fri", "2027-04-02T23:05:00Z", "Yankees"),
+  game("apr-tue", "2027-04-06T23:05:00Z", "Rangers"),
+  game("may-sat", "2027-05-01T23:05:00Z", "Royals"),
+  game("may-tue", "2027-05-04T23:05:00Z", "Royals"),
+];
+const heldBy = (assign: Record<string, string>, who: string, games: AssignGame[]) =>
+  games.filter((g) => assign[g.id] === who);
+
+describe("game counts by share", () => {
+  it("splits the game count by share weight", () => {
+    expect(quotaCounts([{ id: "a", shareWeight: 1 }, { id: "b", shareWeight: 1 }, { id: "c", shareWeight: 2 }], 8)).toEqual([2, 2, 4]);
+  });
+  it("hands the leftover game to the biggest share and adds up exactly", () => {
+    const counts = quotaCounts([{ id: "a", shareWeight: 1 }, { id: "b", shareWeight: 1 }], 3);
+    expect(counts).toEqual([2, 1]);
+    expect(counts.reduce((x, y) => x + y, 0)).toBe(3);
+  });
+  it("gives nobody games when nobody has a share", () => {
+    expect(quotaCounts([{ id: "a", shareWeight: 0 }], 5)).toEqual([0]);
+  });
+});
+
+describe("auto assign", () => {
+  it("splits games evenly when shares are equal", () => {
+    const assign = balancedAssign(fourGames, equalPair);
+    expect(heldBy(assign, "a", fourGames).length).toBe(2);
+    expect(heldBy(assign, "b", fourGames).length).toBe(2);
+  });
+  it("gives each person one weekend game and one weekday game", () => {
+    const assign = balancedAssign(fourGames, equalPair);
+    for (const who of ["a", "b"]) {
+      const mine = heldBy(assign, who, fourGames);
+      expect(mine.filter((g) => isWeekendGame(g.startsAt)).length).toBe(1);
+      expect(mine.filter((g) => !isWeekendGame(g.startsAt)).length).toBe(1);
+    }
+  });
+  it("gives each person one big opponent", () => {
+    const assign = balancedAssign(fourGames, equalPair);
+    for (const who of ["a", "b"]) {
+      expect(heldBy(assign, who, fourGames).filter((g) => isMarqueeOpponent(g.opponentName)).length).toBe(1);
+    }
+  });
+  it("spreads games across the months", () => {
+    const assign = balancedAssign(fourGames, equalPair);
+    for (const who of ["a", "b"]) {
+      const mine = heldBy(assign, who, fourGames);
+      expect(mine.filter((g) => g.startsAt.startsWith("2027-04")).length).toBe(1);
+      expect(mine.filter((g) => g.startsAt.startsWith("2027-05")).length).toBe(1);
+    }
+  });
+  it("gives the bigger share more games", () => {
+    const assign = balancedAssign(fourGames, [{ id: "a", shareWeight: 3 }, { id: "b", shareWeight: 1 }]);
+    expect(heldBy(assign, "a", fourGames).length).toBe(3);
+    expect(heldBy(assign, "b", fourGames).length).toBe(1);
+  });
+  it("is the same split every time", () => {
+    expect(balancedAssign(fourGames, equalPair)).toEqual(balancedAssign(fourGames, equalPair));
+  });
+});
+
+describe("random assign", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => game(`g${i}`, `2027-04-${String(i + 1).padStart(2, "0")}T23:05:00Z`));
+  const members: AssignMember[] = [
+    { id: "a", shareWeight: 1 },
+    { id: "b", shareWeight: 3 },
+  ];
+  it("gives everyone their proportional count", () => {
+    const assign = randomAssign(twelve, members, 7);
+    expect(heldBy(assign, "a", twelve).length).toBe(3);
+    expect(heldBy(assign, "b", twelve).length).toBe(9);
+  });
+  it("assigns every game", () => {
+    const assign = randomAssign(twelve, members, 7);
+    expect(Object.keys(assign).length).toBe(12);
+  });
+  it("repeats with the same seed and changes with a different one", () => {
+    expect(randomAssign(twelve, members, 7)).toEqual(randomAssign(twelve, members, 7));
+    expect(randomAssign(twelve, members, 7)).not.toEqual(randomAssign(twelve, members, 8));
+  });
+});
+
+describe("live draft order", () => {
+  it("snakes back and forth with equal shares", () => {
+    const members: AssignMember[] = [
+      { id: "a", shareWeight: 1 },
+      { id: "b", shareWeight: 1 },
+      { id: "c", shareWeight: 1 },
+    ];
+    expect(draftOrder(members, 9)).toEqual(["a", "b", "c", "c", "b", "a", "a", "b", "c"]);
+  });
+  it("lets the bigger share pick more often", () => {
+    const members: AssignMember[] = [
+      { id: "a", shareWeight: 3 },
+      { id: "b", shareWeight: 1 },
+    ];
+    const order = draftOrder(members, 8);
+    expect(order.length).toBe(8);
+    expect(order.filter((x) => x === "a").length).toBe(6);
+    expect(order.filter((x) => x === "b").length).toBe(2);
+  });
+  it("picks nothing when there are no games", () => {
+    expect(draftOrder([{ id: "a", shareWeight: 1 }], 0)).toEqual([]);
+  });
+});

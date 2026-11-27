@@ -5,9 +5,11 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
-import { splitDues, currentSeason, SPORTS, type Sport } from "./rules";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, type AssignGame, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
+export type PlanType = "full" | "subset";
+export type AssignMethod = "manual" | "auto" | "draft" | "random";
 
 function code() {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
@@ -136,28 +138,156 @@ export const listTeams = createServerFn({ method: "POST" })
     return { season, teams: teams ?? [], error: null as string | null };
   });
 
+/** The home games a group's plan covers: all of them, or the ones it ticked. */
+async function planGameRows(groupId: string): Promise<AssignGame[]> {
+  const { data: g } = await db.from("groups").select("team_id, plan_type").eq("id", groupId).single();
+  if (!g?.team_id) return [];
+  const { data: games } = await db
+    .from("team_games")
+    .select("id, starts_at, opponent_name")
+    .eq("team_id", g.team_id)
+    .order("starts_at");
+  const shape = (rows: { id: string; starts_at: string; opponent_name: string }[]) =>
+    rows.map((r) => ({ id: r.id, startsAt: r.starts_at, opponentName: r.opponent_name }));
+  if (g.plan_type !== "subset") return shape(games ?? []);
+  const { data: sel } = await db.from("group_games").select("team_game_id").eq("group_id", groupId);
+  const keep = new Set((sel ?? []).map((s) => s.team_game_id));
+  return shape((games ?? []).filter((x) => keep.has(x.id)));
+}
+
+/** Home games for a team, for the game picker before a group exists. */
+export const listTeamGames = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ teamId: uuid }).parse(d))
+  .handler(async ({ data }) => {
+    await ensureFreshSchedule(data.teamId);
+    const { data: games } = await db
+      .from("team_games")
+      .select("id, starts_at, opponent_name, opponent_logo, status, game_type")
+      .eq("team_id", data.teamId)
+      .order("starts_at");
+    return { games: games ?? [] };
+  });
+
 export const createGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ name: z.string().trim().min(1).max(60), teamId: uuid }).parse(d))
+  .inputValidator((d) =>
+    z
+      .object({
+        name: z.string().trim().min(1).max(60),
+        teamId: uuid,
+        planType: z.enum(["full", "subset"]).default("full"),
+        assignMethod: z.enum(["manual", "auto", "draft", "random"]).default("manual"),
+        selectedGameIds: z.array(uuid).max(300).default([]),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { data: team } = await db.from("teams").select("season").eq("id", data.teamId).single();
     if (!team) throw new Error("Pick a team from the list");
-    const { data: g, error } = await db
-      .from("groups")
-      .insert({ name: data.name, team_id: data.teamId, season: team.season, member_code: code(), friend_code: code(), created_by: context.userId })
-      .select("id")
-      .single();
-    if (error || !g) throw new Error("Couldn't create the group");
-    await db.from("group_members").insert({ group_id: g.id, user_id: context.userId, share_weight: 1, color: 0 });
-    await db.from("group_roles").insert(["owner", "admin", "member"].map((role) => ({ group_id: g.id, user_id: context.userId, role: role as Role })));
-    await db.from("packages").insert({ group_id: g.id });
     let scheduleWarning: string | null = null;
     try {
       await syncTeamGames(data.teamId);
     } catch (e) {
       scheduleWarning = scheduleError(e);
     }
+    let chosen: string[] = [];
+    if (data.planType === "subset") {
+      const { data: own } = await db
+        .from("team_games")
+        .select("id")
+        .eq("team_id", data.teamId)
+        .in("id", data.selectedGameIds.length ? data.selectedGameIds : ["00000000-0000-0000-0000-000000000000"]);
+      chosen = (own ?? []).map((x) => x.id);
+      if (!chosen.length) throw new Error("Tick at least one game for your plan");
+    }
+    const { data: g, error } = await db
+      .from("groups")
+      .insert({
+        name: data.name,
+        team_id: data.teamId,
+        season: team.season,
+        member_code: code(),
+        friend_code: code(),
+        created_by: context.userId,
+        plan_type: data.planType,
+        assign_method: data.assignMethod,
+      })
+      .select("id")
+      .single();
+    if (error || !g) throw new Error("Couldn't create the group");
+    await db.from("group_members").insert({ group_id: g.id, user_id: context.userId, share_weight: 1, color: 0 });
+    await db.from("group_roles").insert(["owner", "admin", "member"].map((role) => ({ group_id: g.id, user_id: context.userId, role: role as Role })));
+    await db.from("packages").insert({ group_id: g.id });
+    if (chosen.length) await db.from("group_games").insert(chosen.map((id) => ({ group_id: g.id, team_game_id: id })));
     return { id: g.id, scheduleWarning };
+  });
+
+/** Change the plan (full season vs ticked games) and how games get handed out. */
+export const savePlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        groupId: uuid,
+        planType: z.enum(["full", "subset"]),
+        assignMethod: z.enum(["manual", "auto", "draft", "random"]),
+        selectedGameIds: z.array(uuid).max(300),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const { data: g } = await db.from("groups").select("team_id").eq("id", data.groupId).single();
+    if (!g?.team_id) throw new Error("Pick a team first");
+    let chosen: string[] = [];
+    if (data.planType === "subset") {
+      const { data: own } = await db
+        .from("team_games")
+        .select("id")
+        .eq("team_id", g.team_id)
+        .in("id", data.selectedGameIds.length ? data.selectedGameIds : ["00000000-0000-0000-0000-000000000000"]);
+      chosen = (own ?? []).map((x) => x.id);
+      if (!chosen.length) throw new Error("Tick at least one game for your plan");
+    }
+    await db.from("groups").update({ plan_type: data.planType, assign_method: data.assignMethod }).eq("id", data.groupId);
+    await db.from("group_games").delete().eq("group_id", data.groupId);
+    if (chosen.length) await db.from("group_games").insert(chosen.map((id) => ({ group_id: data.groupId, team_game_id: id })));
+    return { ok: true, count: chosen.length };
+  });
+
+/** Hands out whole games (every seat together) by the chosen method. Re-running replaces the split. */
+export const applySplit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ groupId: uuid, method: z.enum(["auto", "random"]), seed: z.number().int().optional() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const [{ data: pkg }, { data: members }, games] = await Promise.all([
+      db.from("packages").select("seats").eq("group_id", data.groupId).single(),
+      db.from("group_members").select("user_id, share_weight").eq("group_id", data.groupId),
+      planGameRows(data.groupId),
+    ]);
+    const seats = pkg?.seats ?? [];
+    if (!seats.length) throw new Error("Add your seats in Setup first");
+    const roster = (members ?? [])
+      .filter((m) => Number(m.share_weight) > 0)
+      .map((m) => ({ id: m.user_id, shareWeight: Number(m.share_weight) }));
+    if (!roster.length) throw new Error("Give at least one member a share first");
+    if (!games.length) throw new Error("No games in this plan yet");
+    const assignment =
+      data.method === "auto"
+        ? balancedAssign(games, roster)
+        : randomAssign(games, roster, data.seed ?? Math.floor(Math.random() * 2_147_483_647));
+    const rows = Object.entries(assignment).flatMap(([gameId, holderId]) =>
+      seats.map((seat) => ({ group_id: data.groupId, team_game_id: gameId, seat, holder_id: holderId })),
+    );
+    const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
+    if (error) throw new Error("Couldn't save the split");
+    const per = new Map<string, number>();
+    for (const holderId of Object.values(assignment)) per.set(holderId, (per.get(holderId) ?? 0) + 1);
+    return { ok: true, games: Object.keys(assignment).length, per: [...per.entries()].map(([userId, count]) => ({ userId, count })) };
   });
 
 export const previewInvite = createServerFn({ method: "POST" })
@@ -202,7 +332,7 @@ export const getGroup = createServerFn({ method: "POST" })
     await ensureFreshSchedule(group.team_id);
     await tickGroupOffers([data.groupId], requestOrigin());
 
-    const [{ data: pkg }, { data: members }, { data: roles }, { data: games }, { data: holdings }, { data: offers }] = await Promise.all([
+    const [{ data: pkg }, { data: members }, { data: roles }, { data: games }, { data: holdings }, { data: offers }, { data: picked }] = await Promise.all([
       db.from("packages").select("*").eq("group_id", data.groupId).maybeSingle(),
       db.from("group_members").select("user_id, share_weight, dues_cents, color").eq("group_id", data.groupId),
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
@@ -211,7 +341,10 @@ export const getGroup = createServerFn({ method: "POST" })
         : Promise.resolve({ data: [] as never[] }),
       db.from("seat_holdings").select("team_game_id, seat, holder_id").eq("group_id", data.groupId),
       db.from("offers").select("id, team_game_id, holder_id, seats, status").eq("group_id", data.groupId).in("status", ["open", "awarded"]),
+      db.from("group_games").select("team_game_id").eq("group_id", data.groupId),
     ]);
+    const selectedGameIds = (picked ?? []).map((p) => p.team_game_id);
+    const planGames = group.plan_type === "subset" ? (games ?? []).filter((g) => selectedGameIds.includes(g.id)) : games ?? [];
     const names = await profileNames((members ?? []).map((m) => m.user_id));
     const memberList = (members ?? []).map((m) => ({
       userId: m.user_id,
@@ -232,6 +365,8 @@ export const getGroup = createServerFn({ method: "POST" })
         tierHours: group.tier_hours,
         paymentHours: group.payment_hours,
         transfersBy: group.transfers_by,
+        planType: group.plan_type as PlanType,
+        assignMethod: group.assign_method as AssignMethod,
         team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null } | null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
@@ -242,7 +377,8 @@ export const getGroup = createServerFn({ method: "POST" })
       isMember,
       isAdmin,
       me: context.userId,
-      games: games ?? [],
+      games: planGames,
+      selectedGameIds,
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
     };
@@ -417,6 +553,130 @@ export const recordDues = createServerFn({ method: "POST" })
       note: data.note ?? "",
     });
     return { ok: true };
+  });
+
+// Live draft: everyone picks together, taking turns in a snake order.
+type DraftPick = { gameId: string; userId: string; at: string };
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+export const startDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const [{ data: pkg }, { data: members }, games] = await Promise.all([
+      db.from("packages").select("seats").eq("group_id", data.groupId).single(),
+      db.from("group_members").select("user_id, share_weight").eq("group_id", data.groupId),
+      planGameRows(data.groupId),
+    ]);
+    if (!(pkg?.seats ?? []).length) throw new Error("Add your seats in Setup first");
+    const roster = (members ?? [])
+      .filter((m) => Number(m.share_weight) > 0)
+      .map((m) => ({ id: m.user_id, shareWeight: Number(m.share_weight) }));
+    if (!roster.length) throw new Error("Give at least one member a share first");
+    if (!games.length) throw new Error("No games in this plan yet");
+    const order = draftOrder(roster, games.length);
+    if (!order.length) throw new Error("Nobody has a share to draft with");
+    await db.from("seat_holdings").delete().eq("group_id", data.groupId).in("team_game_id", games.map((g) => g.id));
+    const { error } = await db.from("drafts").upsert(
+      {
+        group_id: data.groupId,
+        status: "open",
+        pick_order: order,
+        current_idx: 0,
+        game_ids: games.map((g) => g.id),
+        picks: [],
+        finished_at: null,
+      },
+      { onConflict: "group_id" },
+    );
+    if (error) throw new Error("Couldn't start the draft");
+    return { ok: true, picks: order.length };
+  });
+
+export const getDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const roles = await requireRole(data.groupId, context.userId);
+    const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
+    if (!draft) return { draft: null as null | DraftView };
+    const gameIds = (draft.game_ids ?? []) as string[];
+    const { data: games } = await db
+      .from("team_games")
+      .select("id, starts_at, opponent_name, opponent_logo, status")
+      .in("id", gameIds.length ? gameIds : [NIL_UUID]);
+    const picks = (draft.picks ?? []) as DraftPick[];
+    const picked = new Set(picks.map((p) => p.gameId));
+    const currentIdx = Number(draft.current_idx ?? 0);
+    const currentUserId = draft.status === "open" ? ((draft.pick_order ?? [])[currentIdx] as string | undefined) ?? null : null;
+    const names = await profileNames([...(draft.pick_order ?? []), ...picks.map((p) => p.userId)]);
+    return {
+      draft: {
+        status: draft.status as "open" | "complete",
+        currentIdx,
+        currentUserId,
+        isMyTurn: currentUserId === context.userId,
+        isAdmin: roles.includes("admin") || roles.includes("owner"),
+        me: context.userId,
+        remaining: (games ?? [])
+          .filter((g) => !picked.has(g.id))
+          .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+          .map((g) => ({ id: g.id, startsAt: g.starts_at, opponent: g.opponent_name, logo: g.opponent_logo })),
+        picks: picks.map((p) => ({
+          gameId: p.gameId,
+          userId: p.userId,
+          name: names.get(p.userId)?.name ?? "",
+          at: p.at,
+        })),
+        order: ((draft.pick_order ?? []) as string[]).map((id) => ({ userId: id, name: names.get(id)?.name ?? "" })),
+      } as DraftView,
+    };
+  });
+
+type DraftView = {
+  status: "open" | "complete";
+  currentIdx: number;
+  currentUserId: string | null;
+  isMyTurn: boolean;
+  isAdmin: boolean;
+  me: string;
+  remaining: { id: string; startsAt: string; opponent: string; logo: string | null }[];
+  picks: { gameId: string; userId: string; name: string; at: string }[];
+  order: { userId: string; name: string }[];
+};
+
+export const pickGame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const roles = await requireRole(data.groupId, context.userId);
+    const isAdmin = roles.includes("admin") || roles.includes("owner");
+    const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
+    if (!draft || draft.status !== "open") throw new Error("No draft is running");
+    const order = (draft.pick_order ?? []) as string[];
+    const currentIdx = Number(draft.current_idx ?? 0);
+    const holderId = order[currentIdx] as string | undefined;
+    if (!holderId) throw new Error("This draft is over");
+    if (holderId !== context.userId && !isAdmin) throw new Error("It's not your turn");
+    const gameIds = (draft.game_ids ?? []) as string[];
+    if (!gameIds.includes(data.gameId)) throw new Error("That game isn't in this draft");
+    const picks = (draft.picks ?? []) as DraftPick[];
+    if (picks.some((p) => p.gameId === data.gameId)) throw new Error("That game is already picked");
+    const { data: pkg } = await db.from("packages").select("seats").eq("group_id", data.groupId).single();
+    const seats = pkg?.seats ?? [];
+    if (!seats.length) throw new Error("Add your seats in Setup first");
+    const rows = seats.map((seat) => ({ group_id: data.groupId, team_game_id: data.gameId, seat, holder_id: holderId }));
+    const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
+    if (error) throw new Error("Couldn't record the pick");
+    const next = [...picks, { gameId: data.gameId, userId: holderId, at: new Date().toISOString() }];
+    const nextIdx = currentIdx + 1;
+    const done = nextIdx >= order.length;
+    await db
+      .from("drafts")
+      .update({ picks: next, current_idx: nextIdx, status: done ? "complete" : "open", finished_at: done ? new Date().toISOString() : null })
+      .eq("id", draft.id);
+    return { ok: true, done };
   });
 
 // Circles

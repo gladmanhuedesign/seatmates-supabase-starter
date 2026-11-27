@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { groupQuery } from "@/lib/queries";
+import { PlanEditor } from "@/components/plan-editor";
 import { applyDuesSplit, removeMember, resyncSchedule, saveSetup, updateMember } from "@/lib/groups.functions";
 import { errMsg, formatMoneySafe, memberBg } from "@/lib/format";
 
@@ -118,6 +119,17 @@ function SetupPage() {
             <InviteRow label="Friends (get offers)" url={`${origin}/join/${data.group.friendCode}`} onCopy={copy} />
           )}
         </Card>
+      </Section>
+
+      <Section title="Plan & handout">
+        <PlanEditor
+          groupId={groupId}
+          teamId={data.group.team?.id ?? null}
+          planType={data.group.planType}
+          assignMethod={data.group.assignMethod}
+          selectedGameIds={data.selectedGameIds}
+          onSaved={refresh}
+        />
       </Section>
 
       <form onSubmit={onSave}>

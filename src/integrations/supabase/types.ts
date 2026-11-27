@@ -125,6 +125,92 @@ export type Database = {
           },
         ]
       }
+      drafts: {
+        Row: {
+          created_at: string
+          current_idx: number
+          finished_at: string | null
+          game_ids: string[]
+          group_id: string
+          id: string
+          pick_order: string[]
+          picks: Json
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_idx?: number
+          finished_at?: string | null
+          game_ids?: string[]
+          group_id: string
+          id?: string
+          pick_order?: string[]
+          picks?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_idx?: number
+          finished_at?: string | null
+          game_ids?: string[]
+          group_id?: string
+          id?: string
+          pick_order?: string[]
+          picks?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drafts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_games: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          team_game_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          team_game_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          team_game_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_games_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_games_team_game_id_fkey"
+            columns: ["team_game_id"]
+            isOneToOne: false
+            referencedRelation: "team_games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           color: number
@@ -208,6 +294,7 @@ export type Database = {
       }
       groups: {
         Row: {
+          assign_method: string
           cost_cents: number
           created_at: string
           created_by: string
@@ -216,6 +303,7 @@ export type Database = {
           member_code: string
           name: string
           payment_hours: number
+          plan_type: string
           season: string
           team_id: string | null
           tier_hours: number
@@ -223,6 +311,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assign_method?: string
           cost_cents?: number
           created_at?: string
           created_by: string
@@ -231,6 +320,7 @@ export type Database = {
           member_code: string
           name: string
           payment_hours?: number
+          plan_type?: string
           season: string
           team_id?: string | null
           tier_hours?: number
@@ -238,6 +328,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assign_method?: string
           cost_cents?: number
           created_at?: string
           created_by?: string
@@ -246,6 +337,7 @@ export type Database = {
           member_code?: string
           name?: string
           payment_hours?: number
+          plan_type?: string
           season?: string
           team_id?: string | null
           tier_hours?: number

@@ -178,3 +178,188 @@ export function currentSeason(sport: Sport, now = new Date()): string {
   const start = m >= 7 ? y : y - 1;
   return sport === "nba" ? `${start}-${start + 1}` : String(start);
 }
+
+// ---------------- Handing games out ----------------
+
+export type AssignGame = { id: string; startsAt: string; opponentName: string };
+export type AssignMember = { id: string; shareWeight: number };
+/** Which member holds which game. Whole games: every seat in the package goes together. */
+export type Assignment = Record<string, string>;
+
+/** Friday, Saturday or Sunday. */
+export function isWeekendGame(iso: string): boolean {
+  const day = new Date(iso).getUTCDay();
+  return day === 5 || day === 6 || day === 0;
+}
+
+const MARQUEE = [
+  "yankees", "red sox", "dodgers", "cubs", "mets", "braves", "astros", "phillies",
+  "lakers", "celtics", "warriors", "knicks", "bulls", "76ers", "nuggets", "bucks",
+  "rangers", "bruins", "blackhawks", "maple leafs", "canadiens", "oilers", "panthers", "oilers",
+];
+/** Big-draw opponents. A starting list: balance treats these as the games everybody wants. */
+export function isMarqueeOpponent(name: string): boolean {
+  const n = name.toLowerCase();
+  return MARQUEE.some((m) => n.includes(m));
+}
+
+function monthOf(iso: string): string {
+  return iso.slice(0, 7);
+}
+
+/** Whole game counts per member, proportional to share weight (largest remainder, so the totals add up). */
+export function quotaCounts(members: AssignMember[], gameCount: number): number[] {
+  const weights = members.map((m) => Math.max(0, m.shareWeight));
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0 || gameCount <= 0) return members.map(() => 0);
+  const raw = weights.map((w) => (gameCount * w) / total);
+  const counts = raw.map((r) => Math.floor(r));
+  let left = gameCount - counts.reduce((a, b) => a + b, 0);
+  const byFrac = raw
+    .map((r, i) => ({ i, frac: r - Math.floor(r) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (const o of byFrac) {
+    if (left <= 0) break;
+    counts[o.i] = (counts[o.i] ?? 0) + 1;
+    left--;
+  }
+  return counts;
+}
+
+function cmp(a: number[], b: number[]): number {
+  for (let i = 0; i < a.length; i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * Fair balanced split. The most wanted games go out first, and each one goes to the member
+ * who still needs the most of that kind of game: first their proportional game count, then
+ * weekend games, then big-opponent games, then an even spread across the months.
+ * Deterministic: the same inputs always give the same split.
+ */
+export function balancedAssign(games: AssignGame[], members: AssignMember[]): Assignment {
+  const result: Assignment = {};
+  if (!games.length || !members.length) return result;
+
+  const counts = quotaCounts(members, games.length);
+  const weekendGames = games.filter((g) => isWeekendGame(g.startsAt));
+  const marqueeGames = games.filter((g) => isMarqueeOpponent(g.opponentName));
+  const weekendCounts = quotaCounts(members, weekendGames.length);
+  const marqueeCounts = quotaCounts(members, marqueeGames.length);
+
+  const months = [...new Set(games.map((g) => monthOf(g.startsAt)))].sort();
+  const monthCounts = new Map<string, number[]>();
+  for (const m of months) {
+    monthCounts.set(m, quotaCounts(members, games.filter((g) => monthOf(g.startsAt) === m).length));
+  }
+
+  const assigned = members.map(() => 0);
+  const weekendTaken = members.map(() => 0);
+  const marqueeTaken = members.map(() => 0);
+  const monthTaken = new Map<string, number[]>(months.map((m) => [m, members.map(() => 0)]));
+
+  // Most wanted first: weekend, then big opponent, then earliest date.
+  const order = [...games].sort((a, b) => {
+    const w = Number(isWeekendGame(b.startsAt)) - Number(isWeekendGame(a.startsAt));
+    if (w !== 0) return w;
+    const q = Number(isMarqueeOpponent(b.opponentName)) - Number(isMarqueeOpponent(a.opponentName));
+    if (q !== 0) return q;
+    return a.startsAt.localeCompare(b.startsAt);
+  });
+
+  for (const g of order) {
+    const month = monthOf(g.startsAt);
+    const weekend = isWeekendGame(g.startsAt);
+    const marquee = isMarqueeOpponent(g.opponentName);
+    const mCounts = monthCounts.get(month) ?? members.map(() => 0);
+    const mTaken = monthTaken.get(month) ?? members.map(() => 0);
+
+    let best = 0;
+    let bestScore: number[] | null = null;
+    for (let i = 0; i < members.length; i++) {
+      const score = [
+        (counts[i] ?? 0) - (assigned[i] ?? 0),
+        weekend ? (weekendCounts[i] ?? 0) - (weekendTaken[i] ?? 0) : 0,
+        marquee ? (marqueeCounts[i] ?? 0) - (marqueeTaken[i] ?? 0) : 0,
+        (mCounts[i] ?? 0) - (mTaken[i] ?? 0),
+        -(assigned[i] ?? 0),
+      ];
+      if (bestScore === null || cmp(score, bestScore) > 0) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    const holder = members[best];
+    if (!holder) continue;
+    result[g.id] = holder.id;
+    assigned[best] = (assigned[best] ?? 0) + 1;
+    if (weekend) weekendTaken[best] = (weekendTaken[best] ?? 0) + 1;
+    if (marquee) marqueeTaken[best] = (marqueeTaken[best] ?? 0) + 1;
+    if (mTaken) mTaken[best] = (mTaken[best] ?? 0) + 1;
+  }
+  return result;
+}
+
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Random split that still honours shares: each member gets their proportional count of games
+ * (largest remainder), and which games land with whom is shuffled. Same seed, same result.
+ */
+export function randomAssign(games: AssignGame[], members: AssignMember[], seed: number): Assignment {
+  const result: Assignment = {};
+  if (!games.length || !members.length) return result;
+  const counts = quotaCounts(members, games.length);
+  const bag: string[] = [];
+  members.forEach((m, i) => {
+    for (let k = 0; k < (counts[i] ?? 0); k++) bag.push(m.id);
+  });
+  const rand = mulberry32(seed);
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = bag[i] as string;
+    bag[i] = bag[j] as string;
+    bag[j] = tmp;
+  }
+  const inDateOrder = [...games].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  inDateOrder.forEach((g, i) => {
+    const id = bag[i];
+    if (id) result[g.id] = id;
+  });
+  return result;
+}
+
+/**
+ * Pick order for a live draft: a snake over the members, with bigger shares picking more often.
+ * Round 1 goes one way, round 2 back the other, so the same person isn't first every time.
+ */
+export function draftOrder(members: AssignMember[], gameCount: number): string[] {
+  if (!members.length || gameCount <= 0) return [];
+  const counts = quotaCounts(members, gameCount);
+  const byShare = members
+    .map((m, i) => ({ id: m.id, i, count: counts[i] ?? 0 }))
+    .filter((m) => m.count > 0)
+    .sort((a, b) => b.count - a.count || a.i - b.i);
+  const rounds = byShare.reduce((a, m) => Math.max(a, m.count), 0);
+  const order: string[] = [];
+  for (let r = 0; r < rounds && order.length < gameCount; r++) {
+    const picks = byShare.filter((m) => m.count > r);
+    const pass = r % 2 === 0 ? picks : [...picks].reverse();
+    for (const p of pass) {
+      if (order.length >= gameCount) break;
+      order.push(p.id);
+    }
+  }
+  return order;
+}

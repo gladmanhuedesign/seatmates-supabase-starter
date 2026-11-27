@@ -22,6 +22,7 @@ import { Route as AuthenticatedOfferOfferIdRouteImport } from './routes/_authent
 import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-hook'
 import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authenticated/g.$groupId_.assign'
 import { Route as AuthenticatedGGroupIdCirclesRouteImport } from './routes/_authenticated/g.$groupId_.circles'
+import { Route as AuthenticatedGGroupIdDraftRouteImport } from './routes/_authenticated/g.$groupId_.draft'
 import { Route as AuthenticatedGGroupIdLedgerRouteImport } from './routes/_authenticated/g.$groupId_.ledger'
 import { Route as AuthenticatedGGroupIdSetupRouteImport } from './routes/_authenticated/g.$groupId_.setup'
 
@@ -92,6 +93,12 @@ const AuthenticatedGGroupIdCirclesRoute =
     path: '/g/$groupId/circles',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGGroupIdDraftRoute =
+  AuthenticatedGGroupIdDraftRouteImport.update({
+    id: '/g/$groupId_/draft',
+    path: '/g/$groupId/draft',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdLedgerRoute =
   AuthenticatedGGroupIdLedgerRouteImport.update({
     id: '/g/$groupId_/ledger',
@@ -118,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
+  '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
@@ -134,6 +142,7 @@ export interface FileRoutesByTo {
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
+  '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
@@ -152,6 +161,7 @@ export interface FileRoutesById {
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/_authenticated/g/$groupId_/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/_authenticated/g/$groupId_/circles': typeof AuthenticatedGGroupIdCirclesRoute
+  '/_authenticated/g/$groupId_/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/_authenticated/g/$groupId_/ledger': typeof AuthenticatedGGroupIdLedgerRoute
   '/_authenticated/g/$groupId_/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/api/public/sms-hook'
     | '/g/$groupId/assign'
     | '/g/$groupId/circles'
+    | '/g/$groupId/draft'
     | '/g/$groupId/ledger'
     | '/g/$groupId/setup'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/api/public/sms-hook'
     | '/g/$groupId/assign'
     | '/g/$groupId/circles'
+    | '/g/$groupId/draft'
     | '/g/$groupId/ledger'
     | '/g/$groupId/setup'
   id:
@@ -203,6 +215,7 @@ export interface FileRouteTypes {
     | '/api/public/sms-hook'
     | '/_authenticated/g/$groupId_/assign'
     | '/_authenticated/g/$groupId_/circles'
+    | '/_authenticated/g/$groupId_/draft'
     | '/_authenticated/g/$groupId_/ledger'
     | '/_authenticated/g/$groupId_/setup'
   fileRoutesById: FileRoutesById
@@ -308,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGGroupIdCirclesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/g/$groupId_/draft': {
+      id: '/_authenticated/g/$groupId_/draft'
+      path: '/g/$groupId/draft'
+      fullPath: '/g/$groupId/draft'
+      preLoaderRoute: typeof AuthenticatedGGroupIdDraftRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/g/$groupId_/ledger': {
       id: '/_authenticated/g/$groupId_/ledger'
       path: '/g/$groupId/ledger'
@@ -334,6 +354,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
   AuthenticatedGGroupIdAssignRoute: typeof AuthenticatedGGroupIdAssignRoute
   AuthenticatedGGroupIdCirclesRoute: typeof AuthenticatedGGroupIdCirclesRoute
+  AuthenticatedGGroupIdDraftRoute: typeof AuthenticatedGGroupIdDraftRoute
   AuthenticatedGGroupIdLedgerRoute: typeof AuthenticatedGGroupIdLedgerRoute
   AuthenticatedGGroupIdSetupRoute: typeof AuthenticatedGGroupIdSetupRoute
 }
@@ -347,6 +368,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,
   AuthenticatedGGroupIdAssignRoute: AuthenticatedGGroupIdAssignRoute,
   AuthenticatedGGroupIdCirclesRoute: AuthenticatedGGroupIdCirclesRoute,
+  AuthenticatedGGroupIdDraftRoute: AuthenticatedGGroupIdDraftRoute,
   AuthenticatedGGroupIdLedgerRoute: AuthenticatedGGroupIdLedgerRoute,
   AuthenticatedGGroupIdSetupRoute: AuthenticatedGGroupIdSetupRoute,
 }

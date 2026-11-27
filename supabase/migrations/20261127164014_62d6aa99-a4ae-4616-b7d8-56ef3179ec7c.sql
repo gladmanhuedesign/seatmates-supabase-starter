@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS group_games_team_game_id_idx ON public.group_games (team_game_id);
