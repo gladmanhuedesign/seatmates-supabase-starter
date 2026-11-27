@@ -54,6 +54,19 @@ function AssignPage() {
   if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can assign games.</p></AppShell>;
 
   async function apply(gameId: string, seats: string[] | null) {
+    if (pending) return;
+    const selectedSeats = seats ?? data.pkg.seats;
+    const targetId = clearMode ? null : holder;
+    if (!clearMode && !targetId) return;
+    const current = data.holdings.filter((h) => h.team_game_id === gameId && selectedSeats.includes(h.seat));
+    const changed = current.filter((h) => h.holder_id !== targetId);
+    const previousHolders = [...new Set(changed.map((h) => h.holder_id).filter((id): id is string => !!id))];
+    if (previousHolders.length) {
+      const from = previousHolders.map((id) => id === data.me ? "You" : memberById.get(id)?.name || "Member").join(", ");
+      const to = targetId === data.me ? "You" : targetId ? memberById.get(targetId)?.name || "Member" : "Unassigned";
+      const game = data.games.find((g) => g.id === gameId);
+      if (!confirm(`${clearMode ? "Unassign" : "Reassign"} ${seats ? `seat${seats.length > 1 ? "s" : ""} ${seats.join(", ")}` : "all seats"} vs ${game?.opponent_name ?? "this opponent"}?\n${from} → ${to}\nOnly this game's selected seats will change.`)) return;
+    }
     if (!clearMode && holder) {
       const answer = data.memberPrefs?.[holder]?.[gameId];
       const name = holder === data.me ? "You" : memberById.get(holder)?.name || "This member";
@@ -62,7 +75,8 @@ function AssignPage() {
     setPending(gameId + (seats?.join() ?? ""));
     try {
       await assign({ data: { groupId, gameIds: [gameId], seats, holderId: clearMode ? null : holder } });
-      await qc.invalidateQueries({ queryKey: ["group", groupId] });
+      await Promise.all([qc.invalidateQueries({ queryKey: ["group", groupId] }), qc.invalidateQueries({ queryKey: ["home"] }), qc.invalidateQueries({ queryKey: ["trades", groupId] })]);
+      toast.success(clearMode ? "Seats unassigned" : previousHolders.length ? "Game reassigned" : "Game assigned");
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -154,10 +168,13 @@ function AssignPage() {
           <div className="space-y-2">
             {data.games.map((g) => {
               const hs = data.holdings.filter((h) => h.team_game_id === g.id);
+              const currentHolders = [...new Set(hs.map((h) => h.holder_id))];
+              const assigned = currentHolders.some(Boolean);
+              const selectedName = holder === data.me ? "You" : (holder && memberById.get(holder)?.name) || "Member";
               return (
                 <Card key={g.id} className="p-3">
                   <div className="flex items-center gap-3">
-                  <Button variant="ghost" type="button" onClick={() => apply(g.id, null)} disabled={!!pending} aria-label={`Assign all seats vs ${g.opponent_name} on ${new Date(g.starts_at).toDateString()}`} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent">
+                  <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <DateStub iso={g.starts_at} />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">vs {g.opponent_name}</p>
@@ -169,7 +186,7 @@ function AssignPage() {
                         <p className="text-xs font-bold text-primary">really wants this one</p>
                       )}
                     </div>
-                  </Button>
+                  </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-1">
                     {data.pkg.seats.map((seat) => {
                       const h = hs.find((x) => x.seat === seat);
@@ -190,6 +207,17 @@ function AssignPage() {
                       );
                     })}
                   </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label="Current holders">
+                      {currentHolders.length ? currentHolders.map((id) => {
+                        const member = id ? memberById.get(id) : undefined;
+                        return <span key={id ?? "unassigned"} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${id ? `${memberBg(member?.color)} text-background` : "bg-secondary text-muted-foreground"}`}>{id === data.me ? "You" : member?.name || "Unassigned"}</span>;
+                      }) : <span className="text-xs text-muted-foreground">Unassigned</span>}
+                    </div>
+                    <Button size="sm" variant="outline" disabled={!!pending || (!clearMode && !holder) || !data.group.assignStartedAt} onClick={() => apply(g.id, null)} aria-label={`${clearMode ? "Unassign" : assigned ? "Reassign" : "Assign"} all seats vs ${g.opponent_name} on ${new Date(g.starts_at).toDateString()}`}>
+                      {pending === g.id ? "Saving…" : clearMode ? "Unassign game" : assigned ? `Reassign to ${selectedName}` : `Assign to ${selectedName}`}
+                    </Button>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2 border-t pt-3" aria-label="Member game preferences">
                     {members.map((m) => {
