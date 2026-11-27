@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { MonthCalendar } from "@/components/month-calendar";
+import { MonthCalendar, type CalGame } from "@/components/month-calendar";
 
 const GAMES = [
   { id: "g1", starts_at: "2027-04-10T18:05:00Z", opponent_name: "Boston Red Sox" },
@@ -23,7 +23,7 @@ describe("MonthCalendar", () => {
     const picked = screen.getByRole("button", { name: /^10: vs Boston Red Sox, vs Boston Red Sox$/ });
     fireEvent.click(picked);
     expect(onPick).toHaveBeenCalledTimes(1);
-    const [day, games] = onPick.mock.calls[0] ?? [];
+    const [day, games] = (onPick.mock.calls[0] ?? []) as [number, CalGame[]];
     expect(day).toBe(10);
     expect(games.map((g) => g.id)).toEqual(["g1", "g2"]);
 
