@@ -7,6 +7,7 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## Done this round
+- [x] Remove Chat from group tabs; open inbox conversations full-screen with a back button, no bottom navigation and a pinned message box; inbox unchanged (7 relevant tests pass; signed-in visual check unavailable)
 - [x] Main navigation: Home, Groups, Chat, My tickets, Profile; Groups directory and unified Chat inbox with group chats, group-scoped one-to-one/custom multi-person conversations, and offer/handoff threads
 - [x] Group chat, offer threads and private buyer–seller messages; automatic handoff updates; report/admin review, direct-message block and thread mute
 - [x] Private trade proposals with any games/cash terms, accept/decline/counter, atomic seat moves, accepted-trade chat updates and an open group trade board

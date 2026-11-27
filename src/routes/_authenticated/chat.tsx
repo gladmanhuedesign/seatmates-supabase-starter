@@ -233,27 +233,26 @@ function ConversationPage({ conversationId, item }: { conversationId: string; it
   const { data: thread } = useSuspenseQuery(chatThreadQuery(conversationId));
   const offerId = item?.offerId ?? thread.offerId;
   return (
-    <AppShell
+    <ChatPanel
+      fullScreen
+      thread={thread}
+      groupId={thread.groupId}
+      queryKey={["chat-thread", conversationId]}
       title={item?.title ?? thread.otherName ?? "Conversation"}
+      {...(item ? { subtitle: item.subtitle } : {})}
       back={
-        <Link to="/chat" search={{}} aria-label="Back to all chats" className="-ml-1 p-1">
-          <ArrowLeft className="size-5" />
-        </Link>
+        <Button asChild size="icon" variant="ghost" className="shrink-0">
+          <Link to="/chat" search={{}} aria-label="Back to all chats" title="Back to all chats">
+            <ArrowLeft className="size-5" />
+          </Link>
+        </Button>
       }
       action={offerId ? (
         <Button asChild size="sm" variant="outline">
           <Link to="/offer/$offerId" params={{ offerId }}>View offer</Link>
         </Button>
       ) : undefined}
-    >
-      {item && <p className="mb-3 text-sm text-muted-foreground">{item.subtitle}</p>}
-      <ChatPanel
-        thread={thread}
-        groupId={thread.groupId}
-        queryKey={["chat-thread", conversationId]}
-        title={item?.title ?? thread.otherName ?? "Conversation"}
-      />
-    </AppShell>
+    />
   );
 }
 
