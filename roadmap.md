@@ -30,4 +30,4 @@
 
 - [x] Stadium Look Around banner on group page (Apple MapKit JS; needs Apple Team ID, Key ID, private key)
 
-- Notifications: in-app bell + chat badge (in progress); email copies of each notification (needs an email sender)
+- Notifications: in-app bell + chat badge (in progress); email copies of each notification (waits on the rowbird.app email domain setup)
