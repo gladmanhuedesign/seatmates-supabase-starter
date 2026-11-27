@@ -14,9 +14,23 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function AppShell({ title, back, action, children }: { title?: ReactNode; back?: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function AppShell({ title, back, action, hero, children }: { title?: ReactNode; back?: ReactNode; action?: ReactNode; hero?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background pb-24">
+      {hero ? (
+        <header className="relative h-56 w-full overflow-hidden sm:h-72">
+          {hero}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+            <div className="pointer-events-auto mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-chalk">
+              <div className="flex min-w-0 items-center gap-2 drop-shadow">
+                {back}
+                {title ? <h1 className="truncate font-display text-2xl font-extrabold">{title}</h1> : <Logo />}
+              </div>
+              <div className="shrink-0">{action}</div>
+            </div>
+          </div>
+        </header>
+      ) : (
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -26,6 +40,7 @@ export function AppShell({ title, back, action, children }: { title?: ReactNode;
           <div className="shrink-0">{action}</div>
         </div>
       </header>
+      )}
       <main className="mx-auto max-w-2xl px-4 py-5">{children}</main>
       <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card">
         <div className="mx-auto grid max-w-2xl grid-cols-5">

@@ -62,8 +62,11 @@ function SeasonPage() {
   const selected = data.games.find((g) => g.id === search.game) ?? null;
 
   return (
-    <AppShell title={data.group.name} back={<GroupBack />}>
-      <StadiumBanner
+    <AppShell
+      title={data.group.name}
+      back={<GroupBack />}
+      hero={
+        <StadiumBanner
         groupId={groupId}
         title={data.group.team?.name ?? data.group.name}
         teamName={data.group.team?.name ?? null}
@@ -71,6 +74,8 @@ function SeasonPage() {
         view={data.group.view}
         isAdmin={data.isAdmin}
       />
+      }
+    >
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
       {data.myDuesOwedCents > 0 && (

@@ -51,13 +51,13 @@ export function StadiumBanner({
   }, [mk, spot]);
 
   return (
-    <div className="relative -mx-4 -mt-4 mb-4 h-40 overflow-hidden bg-linear-to-br from-primary to-primary/70 sm:mx-0 sm:mt-0 sm:rounded-2xl">
+    <div className="absolute inset-0 bg-linear-to-br from-field to-background">
       {!failed && (
         <div ref={host} aria-hidden className="pointer-events-none absolute inset-0 scale-110 blur-[3px] [&_*]:pointer-events-none" />
       )}
-      <div className="absolute inset-0 bg-linear-to-t from-foreground/70 via-foreground/15 to-transparent" />
-      <div className="absolute inset-x-4 bottom-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-        <p className="truncate font-display text-2xl font-bold text-chalk drop-shadow">{title}</p>
+      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
+      <div className="absolute inset-x-0 bottom-4 z-20 mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-end gap-2 px-4">
+        <p className="truncate text-sm font-semibold text-chalk/90 drop-shadow">{title}</p>
         {isAdmin && mk && (
           <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => setEditing(true)}>
             <Camera /> Change view
