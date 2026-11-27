@@ -21,7 +21,7 @@ export function loadMapkit(getToken: () => Promise<string>): Promise<MapkitGloba
     s.crossOrigin = "anonymous";
     s.async = true;
     s.dataset["callback"] = "initRowbirdMapKit";
-    s.dataset["libraries"] = "map,services,look-around";
+    s.dataset["libraries"] = "map,annotations,services,look-around";
     s.onerror = () => { ready = null; reject(new Error("Couldn't load Apple Maps")); };
     document.head.appendChild(s);
   });
