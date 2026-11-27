@@ -82,8 +82,6 @@ function AssignPage() {
     setSplitting(false);
   }
 
-  const upcoming = data.games.filter((g) => new Date(g.starts_at).getTime() > Date.now() - 4 * 3600_000);
-
   return (
     <AppShell title={data.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
@@ -122,13 +120,17 @@ function AssignPage() {
               </p>
             </Card>
           )}
-          <p className="mb-2 text-sm text-muted-foreground">Pick a person, then tap a game to give them every seat — or tap a single seat.</p>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">Season assignment</h2>
+            <span className="font-mono text-xs text-muted-foreground">{data.games.length} games · {data.group.season}</span>
+          </div>
           <div className="sticky top-[57px] z-10 -mx-4 mb-4 overflow-x-auto bg-background px-4 py-2">
             <div className="flex w-max gap-1.5">
               {members.map((m) => (
-                <button
+                <Button
                   key={m.userId}
                   type="button"
+                  variant="outline"
                   aria-pressed={!clearMode && holder === m.userId}
                   onClick={() => { setHolder(m.userId); setClearMode(false); }}
                   className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${!clearMode && holder === m.userId ? "border-foreground bg-foreground text-background" : "bg-card"}`}
@@ -136,24 +138,26 @@ function AssignPage() {
                   <span className={`size-2.5 rounded-full ${memberBg(m.color)}`} />
                   {m.userId === data.me ? "Me" : m.name || "Member"}
                   <span className="font-mono text-xs opacity-70">{counts.get(m.userId) ?? 0}</span>
-                </button>
+                </Button>
               ))}
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 aria-pressed={clearMode}
                 onClick={() => setClearMode(true)}
                 className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${clearMode ? "border-destructive bg-destructive text-destructive-foreground" : "bg-card"}`}
               >
                 Unassign
-              </button>
+              </Button>
             </div>
           </div>
           <div className="space-y-2">
-            {upcoming.map((g) => {
+            {data.games.map((g) => {
               const hs = data.holdings.filter((h) => h.team_game_id === g.id);
               return (
-                <Card key={g.id} className="flex items-center gap-3 p-2.5">
-                  <button type="button" onClick={() => apply(g.id, null)} disabled={!!pending} aria-label={`Assign all seats vs ${g.opponent_name} on ${new Date(g.starts_at).toDateString()}`} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <Card key={g.id} className="p-3">
+                  <div className="flex items-center gap-3">
+                  <Button variant="ghost" type="button" onClick={() => apply(g.id, null)} disabled={!!pending} aria-label={`Assign all seats vs ${g.opponent_name} on ${new Date(g.starts_at).toDateString()}`} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent">
                     <DateStub iso={g.starts_at} />
                     <div className="min-w-0">
                       <p className="truncate font-semibold">vs {g.opponent_name}</p>
@@ -165,23 +169,38 @@ function AssignPage() {
                         <p className="text-xs font-bold text-primary">really wants this one</p>
                       )}
                     </div>
-                  </button>
+                  </Button>
                   <div className="flex shrink-0 flex-wrap justify-end gap-1">
                     {data.pkg.seats.map((seat) => {
                       const h = hs.find((x) => x.seat === seat);
                       const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
                       return (
-                        <button
+                        <Button
                           key={seat}
                           type="button"
+                          variant="ghost"
                           disabled={!!pending}
                           onClick={() => apply(g.id, [seat])}
                           title={m?.name ?? "Unassigned"}
                           aria-label={`Seat ${seat}: ${m?.name ?? "unassigned"}`}
-                          className={`size-8 rounded-md font-mono text-xs font-bold ${h?.holder_id ? `${memberBg(m?.color)} text-chalk` : "border border-dashed bg-card text-muted-foreground"}`}
+                          className={`size-8 rounded-md p-0 font-mono text-xs font-bold ${h?.holder_id ? `${memberBg(m?.color)} text-chalk` : "border border-dashed bg-card text-muted-foreground"}`}
                         >
                           {seat}
-                        </button>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 border-t pt-3" aria-label="Member game preferences">
+                    {members.map((m) => {
+                      const answer = data.memberPrefs?.[m.userId]?.[g.id];
+                      const label = answer === "cant" ? "Can't go" : answer === "want" ? "Really want" : "Neutral";
+                      return (
+                        <div key={m.userId} className={`flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${answer === "cant" ? "border-destructive/40 bg-destructive/10 text-destructive" : answer === "want" ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}>
+                          <span className={`size-2 shrink-0 rounded-full ${memberBg(m.color)}`} />
+                          <span className="break-words font-semibold">{m.userId === data.me ? "You" : m.name || "Member"}</span>
+                          <span>· {label}{!m.submittedAt ? " · Not done" : ""}</span>
+                        </div>
                       );
                     })}
                   </div>
