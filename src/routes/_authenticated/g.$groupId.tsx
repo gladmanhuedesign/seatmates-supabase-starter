@@ -5,6 +5,7 @@ import { CalendarDays, List } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
+import { GroupOverview } from "@/components/group-overview";
 import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -63,23 +64,25 @@ function SeasonPage() {
     <AppShell title={data.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
-      {data.isMember && !data.group.assignStartedAt && !data.members.find((m) => m.userId === data.me)?.submittedAt && (
-        <Card className="mb-4 p-3">
-          <p className="font-semibold">Which games can you make it to?</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
-              Say which you can't go to and which you really want
-            </Link>{" "}
-            before games get handed out.
-          </p>
-        </Card>
+      {data.isMember && (
+        <GroupOverview
+          groupId={groupId}
+          isAdmin={data.isAdmin}
+          me={data.me}
+          team={data.group.team?.name ?? null}
+          season={data.group.season}
+          pkg={data.pkg}
+          members={data.members}
+          peopleCount={data.group.peopleCount}
+          prefDeadline={data.group.prefDeadline}
+          assignStartedAt={data.group.assignStartedAt}
+          hasAssignments={data.holdings.some((h) => h.holder_id)}
+          gameCount={data.games.length}
+        />
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-sm text-muted-foreground">
-          {data.group.team?.name ?? "No team"} · {data.group.season}
-          {data.pkg.section ? ` · Sec ${data.pkg.section}, Row ${data.pkg.row}` : ""}
-        </p>
+        <p className="mr-auto font-display text-lg font-bold">Home games</p>
         <Button size="sm" variant={view === "list" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "list" }) })}><List /> List</Button>
         <Button size="sm" variant={view === "calendar" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "calendar" }) })}><CalendarDays /> Calendar</Button>
       </div>

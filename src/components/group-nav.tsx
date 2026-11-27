@@ -1,5 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { ArrowLeft, ChevronDown, Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function GroupBack() {
   return (
@@ -13,29 +15,51 @@ export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isM
   const tabs = [
     { to: "/g/$groupId" as const, label: "Season", show: true },
     { to: "/g/$groupId/prefs" as const, label: "Preferences", show: true },
-    { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
     { to: "/g/$groupId/trades" as const, label: "Trades", show: isMember },
     { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isMember },
-    { to: "/g/$groupId/draft" as const, label: "Draft", show: isMember },
-    { to: "/g/$groupId/assign" as const, label: "Assign", show: isAdmin },
-    { to: "/g/$groupId/setup" as const, label: "Setup", show: isAdmin },
   ].filter((t) => t.show);
+  const manage = [
+    { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
+    { to: "/g/$groupId/draft" as const, label: "Live draft", show: isMember },
+    { to: "/g/$groupId/assign" as const, label: "Assign games", show: isAdmin },
+    { to: "/g/$groupId/setup" as const, label: "Setup & invites", show: isAdmin },
+  ].filter((t) => t.show);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const manageActive = manage.some((m) => pathname.endsWith(m.to.replace("/g/$groupId", "")));
   return (
-    <div className="-mx-4 mb-5 overflow-x-auto px-4">
-      <div className="flex w-max gap-1 rounded-full bg-secondary p-1">
-        {tabs.map((t) => (
-          <Link
-            key={t.to}
-            to={t.to}
-            params={{ groupId }}
-            activeOptions={{ exact: true, includeSearch: false }}
-            className="rounded-full px-4 py-1.5 text-sm font-semibold text-secondary-foreground"
-            activeProps={{ className: "bg-card shadow-card text-foreground" }}
-          >
-            {t.label}
-          </Link>
-        ))}
+    <div className="mb-5 flex items-center gap-2">
+      <div className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4">
+        <div className="flex w-max gap-1 rounded-full bg-secondary p-1">
+          {tabs.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              params={{ groupId }}
+              activeOptions={{ exact: true, includeSearch: false }}
+              className="rounded-full px-4 py-1.5 text-sm font-semibold text-secondary-foreground"
+              activeProps={{ className: "bg-card shadow-card text-foreground" }}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </div>
       </div>
+      {manage.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant={manageActive ? "default" : "outline"} size="sm" className="shrink-0 rounded-full">
+              <Settings2 /> {isAdmin ? "Manage" : "More"} <ChevronDown />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {manage.map((m) => (
+              <DropdownMenuItem key={m.to} asChild>
+                <Link to={m.to} params={{ groupId }}>{m.label}</Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }
