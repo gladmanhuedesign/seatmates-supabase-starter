@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell, Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -186,8 +186,8 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-xl border border-dashed bg-card/50 px-4 py-6 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border bg-card shadow-card ${className}`}>{children}</div>;
+export function Card({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties | undefined }) {
+  return <div className={`rounded-xl border bg-card shadow-card ${className}`} style={style}>{children}</div>;
 }
 
 /** Ticket-stub date block. */

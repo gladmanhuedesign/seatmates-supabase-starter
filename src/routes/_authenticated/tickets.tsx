@@ -9,6 +9,9 @@ import { homeQuery } from "@/lib/queries";
 import { gameDate, gameTime } from "@/lib/format";
 import { useState } from "react";
 import { TeamBadge } from "@/components/team-badge";
+import { badgeInk, type TeamColors } from "@/lib/team-colors";
+
+const teamFill = (c: TeamColors | null) => (c ? { backgroundColor: c.primary, color: badgeInk(c), borderBottom: `3px solid ${c.secondary}` } : undefined);
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 type Search = { view?: "list" | "calendar" };
@@ -69,7 +72,7 @@ function TicketsPage() {
             games={calGames}
             onPick={(_day, gs) => setPicked(gs)}
             renderDay={(day, gs) => (
-              <div className="flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md bg-primary p-1 text-xs font-bold text-primary-foreground">
+              <div className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md p-1 text-xs font-bold ${gs[0]?.homeColors ? "" : "bg-primary text-primary-foreground"}`} style={teamFill(gs[0]?.homeColors ?? null)}>
                 <span>{day}</span>
                 <div className="flex flex-wrap gap-0.5 md:hidden">
                   {gs.map((g) => <TeamBadge key={g.id} leagueId={g.leagueId} colors={g.awayColors ?? g.homeColors} size={16} />)}
@@ -89,7 +92,8 @@ function TicketsPage() {
           <div className="space-y-2">
             {data.myGames.map((g, i) => (
               <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
-                <Card className={`flex items-center gap-3 p-3 ${i === 0 ? "border-primary" : ""}`}>
+                <Card className={`flex items-center gap-3 border-l-4 p-3 ${i === 0 ? "border-primary" : ""}`} style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}>
+                  <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                   <DateStub iso={g.startsAt} />
                   <div className="min-w-0 flex-1">
                     {i === 0 && <p className="text-xs font-bold uppercase tracking-widest text-primary">Next up</p>}
@@ -112,7 +116,7 @@ function TicketsPage() {
           </SheetHeader>
           <div className="space-y-3 px-4 pb-6">
             {picked?.map((g) => (
-              <Card key={g.id} className="space-y-3 p-4">
+              <Card key={g.id} className="space-y-3 border-l-4 p-4" style={g.homeColors ? { borderLeftColor: g.homeColors.primary } : undefined}>
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
                   <TeamBadge leagueId={g.leagueId} colors={g.awayColors} size={32} />
                   <p className="truncate font-semibold">{g.opponent} <span className="text-muted-foreground">· Away</span></p>
