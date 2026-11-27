@@ -41,17 +41,18 @@ export async function fetchTeams(sport: Sport, season: string): Promise<TeamRow[
   return d.sports[0]!.leagues[0]!.teams.map(({ team: t }) => ({ external_id: Number(t.id), code: t.abbreviation, name: t.displayName, logo: t.logos?.[0]?.href ?? null }));
 }
 
-export async function fetchHomeGames(sport: Sport, season: string, team: { external_id: number; code: string | null }): Promise<GameRow[]> {
+/** A team's games on one side. `awayName`/`awayLogo` always describe the opponent. */
+export async function fetchHomeGames(sport: Sport, season: string, team: { external_id: number; code: string | null }, side: "home" | "away" = "home"): Promise<GameRow[]> {
   if (sport === "mlb") {
     type T = { team: { id: number; name: string } };
     const d = await getJson<{ dates: { games: { gamePk: number; gameDate: string; status: { codedGameState: string; detailedState: string }; teams: { home: T; away: T } }[] }[] }>(
       `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${team.external_id}&season=${season}&gameType=R`,
     );
     return d.dates.flatMap((x) => x.games)
-      .filter((g) => g.teams.home.team.id === team.external_id)
+      .filter((g) => (side === "home" ? g.teams.home : g.teams.away).team.id === team.external_id)
       .map((g) => ({
-        id: g.gamePk, startsAt: g.gameDate, awayName: g.teams.away.team.name,
-        awayLogo: `https://www.mlbstatic.com/team-logos/${g.teams.away.team.id}.svg`,
+        id: g.gamePk, startsAt: g.gameDate, awayName: (side === "home" ? g.teams.away : g.teams.home).team.name,
+        awayLogo: `https://www.mlbstatic.com/team-logos/${(side === "home" ? g.teams.away : g.teams.home).team.id}.svg`,
         status: /postponed/i.test(g.status.detailedState) ? "postponed" : /cancel/i.test(g.status.detailedState) ? "cancelled" : g.status.codedGameState === "F" ? "final" : "scheduled",
       }));
   }
@@ -61,13 +62,16 @@ export async function fetchHomeGames(sport: Sport, season: string, team: { exter
       `https://api-web.nhle.com/v1/club-schedule-season/${team.code}/${nhlSeason(season)}`,
     );
     return d.games
-      .filter((g) => g.gameType === 2 && g.homeTeam.id === team.external_id)
-      .map((g) => ({
+      .filter((g) => g.gameType === 2 && (side === "home" ? g.homeTeam : g.awayTeam).id === team.external_id)
+      .map((g) => {
+        const o = side === "home" ? g.awayTeam : g.homeTeam;
+        return {
         id: g.id, startsAt: g.startTimeUTC,
-        awayName: `${g.awayTeam.placeName?.default ?? ""} ${g.awayTeam.commonName?.default ?? ""}`.trim(),
-        awayLogo: g.awayTeam.logo ?? null,
+        awayName: `${o.placeName?.default ?? ""} ${o.commonName?.default ?? ""}`.trim(),
+        awayLogo: o.logo ?? null,
         status: g.gameScheduleState === "PPD" ? "postponed" : g.gameScheduleState === "CNCL" ? "cancelled" : ["OFF", "FINAL"].includes(g.gameState) ? "final" : "scheduled",
-      }));
+        };
+      });
   }
   type C = { homeAway: string; team: { id: string; displayName: string; logos?: { href: string }[] } };
   const espnYear = Number(season.split("-")[1]);
@@ -78,13 +82,33 @@ export async function fetchHomeGames(sport: Sport, season: string, team: { exter
     const c = e.competitions[0];
     const home = c?.competitors.find((x) => x.homeAway === "home");
     const away = c?.competitors.find((x) => x.homeAway === "away");
-    if (!c || !home || !away || Number(home.team.id) !== team.external_id) return [];
+    if (!c || !home || !away || Number((side === "home" ? home : away).team.id) !== team.external_id) return [];
+    const opp = side === "home" ? away : home;
     const st = c.status?.type.name ?? "";
     return [{
-      id: Number(e.id), startsAt: e.date, awayName: away.team.displayName, awayLogo: away.team.logos?.[0]?.href ?? null,
+      id: Number(e.id), startsAt: e.date, awayName: opp.team.displayName, awayLogo: opp.team.logos?.[0]?.href ?? null,
       status: st === "STATUS_POSTPONED" ? "postponed" : st === "STATUS_CANCELED" ? "cancelled" : st === "STATUS_FINAL" ? "final" : "scheduled",
     }];
   });
+}
+
+export type AwayGame = { startsAt: string; homeName: string; status: string };
+const awayCache = new Map<string, { at: number; games: AwayGame[] }>();
+
+/** A team's road games, for calendar context only. Never stored; cached in memory for 6h, empty on feed failure. */
+export async function awayGamesForTeam(teamId: string): Promise<AwayGame[]> {
+  const hit = awayCache.get(teamId);
+  if (hit && Date.now() - hit.at < 6 * 3600 * 1000) return hit.games;
+  const { data: t } = await db.from("teams").select("external_id, code, league_id, season").eq("id", teamId).single();
+  if (!t) return [];
+  try {
+    const rows = await fetchHomeGames(sportForLeague(t.league_id), t.season, t, "away");
+    const games = rows.map((g) => ({ startsAt: g.startsAt, homeName: g.awayName, status: g.status })).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    awayCache.set(teamId, { at: Date.now(), games });
+    return games;
+  } catch {
+    return [];
+  }
 }
 
 export async function syncTeams(sport: Sport, season: string) {

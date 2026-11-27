@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { CalendarDays, List, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
@@ -10,7 +10,7 @@ import { GroupHero } from "@/components/group-hero";
 import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { groupQuery } from "@/lib/queries";
+import { awayGamesQuery, groupQuery } from "@/lib/queries";
 import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
@@ -44,6 +44,8 @@ function SeasonPage() {
   const [offerFor, setOfferFor] = useState<{ game: (typeof data.games)[number]; seats: string[] } | null>(null);
   const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
 
+  const awayQ = useQuery({ ...awayGamesQuery(groupId), enabled: data.isMember && (search.view ?? "list") === "calendar" });
+  const awayCal = (awayQ.data ?? []).map((g) => ({ ...g, starts_at: g.startsAt }));
   const holdingsByGame = useMemo(() => {
     const map = new Map<string, { seat: string; holder_id: string | null }[]>();
     for (const h of data.holdings) {
@@ -143,17 +145,36 @@ function SeasonPage() {
             const g = gs[0];
             if (g) navigate({ search: (p) => ({ ...p, game: g.id }) });
           }}
+          contextGames={search.holder ? [] : awayCal}
+          renderContext={(day, gs) => (
+            <div className="flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md border border-dashed border-border p-1 text-xs text-muted-foreground" title={gs.map((g) => `Away @ ${g.homeName}`).join(", ")}>
+              <span>{day}</span>
+              <span className="text-[9px] font-semibold uppercase md:hidden">Away</span>
+              {gs.map((g) => (
+                <div key={g.starts_at} className="hidden leading-tight md:block">
+                  <p className="font-mono text-[10px]">{gameTime(g.starts_at)}</p>
+                  <p className="truncate text-[11px]">@ {g.homeName}</p>
+                </div>
+              ))}
+            </div>
+          )}
           renderDay={(day, gs) => {
             const g = gs[0];
             if (!g) return null;
             const holders = [...new Set((holdingsByGame.get(g.id) ?? []).map((h) => h.holder_id))];
             const first = holders[0] ? memberById.get(holders[0]) : undefined;
+            const names = holders.map((id) => (id === data.me ? "You" : (id && memberById.get(id)?.name) || "Unassigned"));
             return (
               <div
-                className={`flex h-full w-full flex-col items-start justify-between rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
+                className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
               >
                 <span>{day}</span>
-                <span className="w-full truncate text-[9px] font-semibold opacity-90">{g.opponent_name.split(" ").slice(-1)[0]}</span>
+                <span className="w-full truncate text-[9px] font-semibold opacity-90 md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
+                <div className="hidden min-w-0 leading-tight md:block">
+                  <p className="font-mono text-[10px] opacity-90">{gameTime(g.starts_at)}</p>
+                  <p className="truncate text-[11px]">vs {g.opponent_name}</p>
+                  <p className="truncate text-[10px] font-semibold opacity-90">{names.length ? names.join(", ") : "Unassigned"}</p>
+                </div>
               </div>
             );
           }}

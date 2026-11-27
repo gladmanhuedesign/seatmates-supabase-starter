@@ -6,7 +6,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { homeQuery } from "@/lib/queries";
-import { gameTime } from "@/lib/format";
+import { gameDate, gameTime } from "@/lib/format";
+import { useState } from "react";
+import { TeamBadge } from "@/components/team-badge";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 type Search = { view?: "list" | "calendar" };
 
@@ -33,6 +36,7 @@ function TicketsPage() {
   const navigate = Route.useNavigate();
   const view = search.view ?? "list";
   const calGames = data.myGames.map((g) => ({ ...g, id: `${g.groupId}-${g.gameId}`, starts_at: g.startsAt, opponent_name: g.opponent }));
+  const [picked, setPicked] = useState<typeof calGames | null>(null);
   return (
     <AppShell title="My tickets">
       {inProgress.length > 0 && (
@@ -63,14 +67,21 @@ function TicketsPage() {
         ) : view === "calendar" ? (
           <MonthCalendar
             games={calGames}
-            onPick={(_day, gs) => {
-              const g = gs[0];
-              if (g) navigate({ to: "/g/$groupId", params: { groupId: g.groupId }, search: { game: g.gameId } });
-            }}
+            onPick={(_day, gs) => setPicked(gs)}
             renderDay={(day, gs) => (
-              <div className="flex h-full w-full flex-col items-start justify-between rounded-md bg-primary p-1 text-xs font-bold text-primary-foreground">
+              <div className="flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md bg-primary p-1 text-xs font-bold text-primary-foreground">
                 <span>{day}</span>
-                <span className="w-full truncate text-[9px] font-semibold opacity-90">{gs.map((g) => g.opponent.split(" ").slice(-1)[0]).join(", ")}</span>
+                <div className="flex flex-wrap gap-0.5 md:hidden">
+                  {gs.map((g) => <TeamBadge key={g.id} leagueId={g.leagueId} colors={g.awayColors ?? g.homeColors} size={16} />)}
+                </div>
+                {gs.map((g) => (
+                  <div key={g.id} className="hidden min-w-0 rounded bg-background/15 p-1 leading-tight md:block">
+                    <p className="font-mono text-[10px] opacity-90">{gameTime(g.startsAt)}</p>
+                    <p className="truncate text-[11px]">{g.opponent} @</p>
+                    <p className="truncate text-[11px]">{g.homeName || "Home"}</p>
+                    <p className="truncate text-[10px] font-semibold opacity-80">{g.groupName}</p>
+                  </div>
+                ))}
               </div>
             )}
           />
@@ -93,6 +104,34 @@ function TicketsPage() {
           </div>
         )}
       </Section>
+      <Sheet open={!!picked} onOpenChange={(o) => !o && setPicked(null)}>
+        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>{picked?.[0] ? gameDate(picked[0].startsAt) : ""}</SheetTitle>
+            <SheetDescription>Your tickets for this day</SheetDescription>
+          </SheetHeader>
+          <div className="space-y-3 px-4 pb-6">
+            {picked?.map((g) => (
+              <Card key={g.id} className="space-y-3 p-4">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+                  <TeamBadge leagueId={g.leagueId} colors={g.awayColors} size={32} />
+                  <p className="truncate font-semibold">{g.opponent} <span className="text-muted-foreground">· Away</span></p>
+                  <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={32} />
+                  <p className="truncate font-semibold">{g.homeName || "Home team"} <span className="text-muted-foreground">· Home</span></p>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  <p>{gameTime(g.startsAt)}</p>
+                  <p>{g.groupName} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")}</p>
+                  {g.moved && <p className="font-bold text-accent">Game moved</p>}
+                </div>
+                <Button asChild size="sm" className="w-full">
+                  <Link to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>Open in group</Link>
+                </Button>
+              </Card>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
     </AppShell>
   );
 }

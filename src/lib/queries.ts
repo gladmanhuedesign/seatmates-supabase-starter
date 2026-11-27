@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getHome, getGroups, getGroup, getCircles, getLedger } from "./groups.functions";
+import { getHome, getGroups, getGroup, getCircles, getLedger, getAwayGames } from "./groups.functions";
 import { getMe } from "./profile.functions";
 import { getOffer } from "./offers.functions";
 import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, getGroupChat, getOfferChat } from "./chat.functions";
@@ -11,6 +11,8 @@ export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: (
 export const meQuery = () => queryOptions({ queryKey: ["me"], queryFn: () => getMe() });
 export const groupQuery = (groupId: string) =>
   queryOptions({ queryKey: ["group", groupId], queryFn: () => getGroup({ data: { groupId } }) });
+export const awayGamesQuery = (groupId: string) =>
+  queryOptions({ queryKey: ["away-games", groupId], queryFn: () => getAwayGames({ data: { groupId } }), staleTime: 6 * 3600 * 1000 });
 export const circlesQuery = (groupId: string) =>
   queryOptions({ queryKey: ["circles", groupId], queryFn: () => getCircles({ data: { groupId } }) });
 export const ledgerQuery = (groupId: string) =>

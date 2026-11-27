@@ -9,15 +9,20 @@ export type CalGame = { id: string; starts_at: string; opponent_name: string };
  * Month grid shared by the Season and Preferences pages.
  * `renderDay` draws the inside of a day that has games; `onPick` makes those days tappable.
  */
-export function MonthCalendar<G extends CalGame>({
+export function MonthCalendar<G extends CalGame, C extends { starts_at: string } = { starts_at: string }>({
   games,
   renderDay,
   onPick,
+  contextGames = [],
+  renderContext,
   emptyLabel = "No games this month",
 }: {
   games: G[];
   renderDay: (day: number, games: G[]) => ReactNode;
   onPick?: (day: number, games: G[]) => void;
+  /** Extra, non-tappable games (e.g. road games) drawn on otherwise empty days. */
+  contextGames?: C[];
+  renderContext?: (day: number, games: C[]) => ReactNode;
   emptyLabel?: string;
 }) {
   const first = games.find((g) => new Date(g.starts_at).getTime() > Date.now()) ?? games[0];
@@ -33,7 +38,15 @@ export function MonthCalendar<G extends CalGame>({
       byDay.set(d.getDate(), [...(byDay.get(d.getDate()) ?? []), g]);
     }
   }
+  const ctxByDay = new Map<number, C[]>();
+  for (const g of contextGames) {
+    const d = new Date(g.starts_at);
+    if (d.getFullYear() === cursor.getFullYear() && d.getMonth() === cursor.getMonth()) {
+      ctxByDay.set(d.getDate(), [...(ctxByDay.get(d.getDate()) ?? []), g]);
+    }
+  }
   const hasAny = byDay.size > 0;
+  const cell = "aspect-square md:aspect-auto md:min-h-24 rounded-md";
 
   return (
     <Card className="p-3">
@@ -69,8 +82,16 @@ export function MonthCalendar<G extends CalGame>({
           const day = i + 1;
           const gs = byDay.get(day) ?? [];
           if (gs.length === 0) {
+            const ctx = ctxByDay.get(day);
+            if (ctx && renderContext) {
+              return (
+                <div key={day} className={cell}>
+                  {renderContext(day, ctx)}
+                </div>
+              );
+            }
             return (
-              <div key={day} className="aspect-square rounded-md p-1 text-xs text-muted-foreground">
+              <div key={day} className={`${cell} p-1 text-xs text-muted-foreground`}>
                 {day}
               </div>
             );
@@ -79,7 +100,7 @@ export function MonthCalendar<G extends CalGame>({
           const label = `${day}: ${gs.map((g) => `vs ${g.opponent_name}`).join(", ")}`;
           if (!onPick) {
             return (
-              <div key={day} className="aspect-square rounded-md">
+              <div key={day} className={cell}>
                 {body}
               </div>
             );
@@ -90,7 +111,7 @@ export function MonthCalendar<G extends CalGame>({
               type="button"
               onClick={() => onPick(day, gs)}
               aria-label={label}
-              className="aspect-square rounded-md text-left"
+              className={`${cell} text-left`}
             >
               {body}
             </button>

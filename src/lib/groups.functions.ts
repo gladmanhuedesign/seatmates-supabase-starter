@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
-import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
+import { awayGamesForTeam, ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
@@ -115,7 +115,25 @@ export const getHome = createServerFn({ method: "GET" })
       cur.seats.push(h.seat);
       gamesMap.set(key, cur);
     }
-    const myGames = [...gamesMap.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const byGroup = new Map(groups.map((g) => [g.id, g]));
+    const oppNames = [...new Set([...gamesMap.values()].map((g) => g.opponent))];
+    const { data: oppRows } = oppNames.length
+      ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color").in("name", oppNames)
+      : { data: [] };
+    const oppColors = new Map((oppRows ?? []).map((t) => [`${t.league_id}:${t.name}`, colorsFromRow(t)]));
+    const myGames = [...gamesMap.values()]
+      .map((g) => {
+        const grp = byGroup.get(g.groupId);
+        return {
+          ...g,
+          groupName: grp?.name ?? "",
+          homeName: grp?.team ?? "",
+          leagueId: grp?.leagueId ?? null,
+          homeColors: grp?.colors ?? null,
+          awayColors: oppColors.get(`${grp?.leagueId}:${g.opponent}`) ?? null,
+        };
+      })
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
     const { data: tierRows } = await db.from("offer_tiers").select("offer_id, idx").contains("user_ids", [me]);
     const offerIds = [...new Set((tierRows ?? []).map((t) => t.offer_id))];
@@ -415,6 +433,17 @@ export const joinGroup = createServerFn({ method: "POST" })
       await db.from("group_invites").update({ accepted_by: context.userId, accepted_at: new Date().toISOString() }).eq("id", invitation.id);
     }
     return { id: g.id };
+  });
+
+/** Road games for the group's team, shown greyed on the calendar for context. Members only. */
+export const getAwayGames = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const roles = await requireRole(data.groupId, context.userId);
+    if (!roles.some((r) => MEMBER_ROLES.includes(r))) return [];
+    const { data: g } = await db.from("groups").select("team_id").eq("id", data.groupId).single();
+    return g?.team_id ? awayGamesForTeam(g.team_id) : [];
   });
 
 /** Everything a group screen needs. Friends get the group's name and their own seats only. */
