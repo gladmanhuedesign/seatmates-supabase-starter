@@ -73,6 +73,7 @@
   --color-field: var(--field);
   --color-field-foreground: var(--field-foreground);
   --color-chalk: var(--chalk);
+  --color-tile-scrim: var(--tile-scrim);
   --color-member-0: var(--member-0);
   --color-member-1: var(--member-1);
   --color-member-2: var(--member-2);
@@ -124,6 +125,7 @@
   --field: oklch(0.32 0.06 150);
   --field-foreground: oklch(0.95 0.02 150);
   --chalk: oklch(0.97 0 0);
+  --tile-scrim: oklch(0.12 0 0);
   --member-0: oklch(0.68 0.15 150);
   --member-1: oklch(0.66 0.19 28);
   --member-2: oklch(0.66 0.14 255);

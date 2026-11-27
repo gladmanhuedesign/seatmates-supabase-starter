@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
-import { TeamBadge } from "@/components/team-badge";
+import { HomeGroupTile } from "@/components/home-group-tile";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
@@ -169,20 +169,8 @@ function HomePage() {
         {data.groups.length === 0 ? (
           <Empty>Create a group for your season tickets, or open an invite link someone sent you.</Empty>
         ) : (
-          <div className="space-y-2">
-            {data.groups.map((g) => (
-              <Link key={g.id} to="/g/$groupId" params={{ groupId: g.id }}>
-                <Card className="flex items-center gap-3 p-3">
-                  <TeamBadge leagueId={g.leagueId} colors={g.colors} size={40} className="shrink-0" />
-                  {!g.colors && (g.logo ? <img src={g.logo} alt="" className="size-10 shrink-0 object-contain" /> : <div className="size-10 shrink-0 rounded-lg bg-secondary" />)}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{g.name}</p>
-                    <p className="truncate text-sm text-muted-foreground">{g.team ?? "No team"} · {g.season} · {g.roles.join(", ")}</p>
-                  </div>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Card>
-              </Link>
-            ))}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {data.groups.map((g) => <HomeGroupTile key={g.id} group={g} />)}
           </div>
         )}
       </Section>

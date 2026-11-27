@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Rowbird architecture rules
+- Home group tiles reuse the stadium-photo query/cache and keep Commons attribution outside the group link. Why: reuse venue photos without nested links.
 - Scan lazy routes and shared controls during Vite dependency optimization; explicitly include controls implicated in reloads. Why: discovering dependencies during navigation reloads the preview and aborts in-flight server calls.
 - Save planned split size on groups and pending email invitees separately; invitations grant no access until the recipient joins, and only group admins can read invitee emails. Why: reserve the roster without creating accounts or exposing contact details.
 - Web-only app (mobile-first). Native app is built separately by the user; don't add native tooling here.

@@ -10,6 +10,7 @@
 - (none)
 
 ## Done this round
+- [x] Homepage group tiles with stadium-photo backgrounds, team badges, photo credits and mobile/desktop grid layout
 - [x] Group header hierarchy: group name above a bigger team name, back arrow in a circle, sport-icon badge in the team's two colors; badge also on Groups list and Home group cards; colors for all 92 saved teams stored on `teams`
 - [x] Remove Chat from group tabs; open inbox conversations full-screen with a back button, no bottom navigation and a pinned message box; inbox unchanged (7 relevant tests pass; signed-in visual check unavailable)
 - [x] Main navigation: Home, Groups, Chat, My tickets, Profile; Groups directory and unified Chat inbox with group chats, group-scoped one-to-one/custom multi-person conversations, and offer/handoff threads
