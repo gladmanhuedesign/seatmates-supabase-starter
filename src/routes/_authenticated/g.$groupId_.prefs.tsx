@@ -2,16 +2,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Ban, Check, Heart, Minus } from "lucide-react";
+import { Ban, CalendarDays, Heart, List, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { MonthCalendar } from "@/components/month-calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { groupQuery } from "@/lib/queries";
 import { setPrefDeadline, setPreference, startAssignment, submitPreferences } from "@/lib/groups.functions";
-import { errMsg, gameTime, memberBg } from "@/lib/format";
+import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 import {
   assignmentReady,
   gamesNobodyCanGo,
@@ -21,7 +23,11 @@ import {
   type Preference,
 } from "@/lib/rules";
 
+type Search = { view?: "list" | "calendar" };
+
 export const Route = createFileRoute("/_authenticated/g/$groupId_/prefs")({
+  validateSearch: (s: Record<string, unknown>): Search =>
+    s["view"] === "calendar" || s["view"] === "list" ? { view: s["view"] } : {},
   head: () => ({
     meta: [
       { title: "Games you can go to — Rowbird" },
@@ -63,6 +69,10 @@ function PrefsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [mine, setMine] = useState<Record<string, Preference>>(data.myPrefs);
   const [when, setWhen] = useState(toLocalInput(data.group.prefDeadline));
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const view = search.view ?? "list";
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["group", groupId] });
   const editable = prefsEditable(data.group.assignStartedAt);
@@ -183,8 +193,63 @@ function PrefsPage() {
           )}
         </Empty>
       ) : (
-        <Section title={`Your games (${upcoming.length})`}>
-          <div className="space-y-2">
+        <>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <p className="mr-auto text-sm font-semibold">Your games ({upcoming.length})</p>
+            <Button size="sm" variant={view === "list" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "list" }) })}>
+              <List /> List
+            </Button>
+            <Button size="sm" variant={view === "calendar" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "calendar" }) })}>
+              <CalendarDays /> Calendar
+            </Button>
+          </div>
+
+          {view === "calendar" ? (
+            <div className="space-y-2">
+              <MonthCalendar
+                games={upcoming}
+                onPick={(_day, gs) => setPicked(gs.map((g) => g.id))}
+                renderDay={(day, gs) => {
+                  const g = gs[0];
+                  if (!g) return null;
+                  const p = mine[g.id];
+                  return (
+                    <div
+                      className={`flex h-full w-full flex-col items-start justify-between rounded-md p-1 text-xs font-bold ${
+                        p === "cant"
+                          ? "bg-destructive text-destructive-foreground"
+                          : p === "want"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-secondary-foreground"
+                      }`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-1">
+                        <span>{day}</span>
+                        {p === "cant" && <Ban className="size-3 shrink-0" />}
+                        {p === "want" && <Heart className="size-3 shrink-0" />}
+                      </span>
+                      <span className="w-full truncate text-[9px] font-semibold opacity-90">
+                        {gs.length > 1 ? `${gs.length} games` : g.opponent_name.split(" ").slice(-1)[0]}
+                      </span>
+                    </div>
+                  );
+                }}
+              />
+              <p className="flex flex-wrap items-center gap-3 px-1 text-[11px] font-semibold text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <span className="size-2.5 rounded-full bg-primary" /> Really want
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="size-2.5 rounded-full bg-secondary ring-1 ring-border" /> Neutral
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="size-2.5 rounded-full bg-destructive" /> Can't go
+                </span>
+                <span className="ml-auto">Tap a day to answer</span>
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
             {upcoming.map((g) => {
               const current = mine[g.id];
               return (
@@ -225,8 +290,9 @@ function PrefsPage() {
                 </Card>
               );
             })}
-          </div>
-        </Section>
+            </div>
+          )}
+        </>
       )}
 
       {data.isAdmin && (
@@ -342,6 +408,16 @@ function PrefsPage() {
         </>
       )}
 
+      {picked && picked.length > 0 && (
+        <DaySheet
+          games={upcoming.filter((g) => picked.includes(g.id))}
+          mine={mine}
+          editable={editable}
+          onAnswer={onAnswer}
+          onClose={() => setPicked(null)}
+        />
+      )}
+
       <p className="mb-7 text-xs text-muted-foreground">
         Games are only handed out after an admin starts it.{" "}
         <Link to="/g/$groupId/assign" params={{ groupId }} className="font-semibold text-primary underline">
@@ -354,6 +430,83 @@ function PrefsPage() {
         tab.
       </p>
     </AppShell>
+  );
+}
+
+/** Bottom sheet for answering the games on one calendar day. */
+function DaySheet({
+  games,
+  mine,
+  editable,
+  onAnswer,
+  onClose,
+}: {
+  games: { id: string; starts_at: string; opponent_name: string }[];
+  mine: Record<string, Preference>;
+  editable: boolean;
+  onAnswer: (gameId: string, next: Preference | null) => void;
+  onClose: () => void;
+}) {
+  const first = games[0];
+  if (!first) return null;
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="bottom" className="mx-auto max-w-2xl rounded-t-2xl">
+        <SheetHeader>
+          <SheetTitle className="font-display text-2xl">
+            {games.length === 1 ? `vs ${first.opponent_name}` : `${games.length} games that day`}
+          </SheetTitle>
+          <SheetDescription>
+            {gameDate(first.starts_at)} · {gameTime(first.starts_at)}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="space-y-4 px-4 pb-6">
+          {games.map((g) => {
+            const current = mine[g.id];
+            return (
+              <div key={g.id} className="space-y-2">
+                {games.length > 1 && (
+                  <p className="font-semibold">
+                    vs {g.opponent_name} · {gameTime(g.starts_at)}
+                  </p>
+                )}
+                <div
+                  className="flex gap-1.5"
+                  role="group"
+                  aria-label={`Your answer for ${g.opponent_name} on ${gameDate(g.starts_at)}`}
+                >
+                  <Choice
+                    label="Can't go"
+                    icon={<Ban className="size-4" />}
+                    selected={current === "cant"}
+                    selectedClass="border-destructive bg-destructive text-destructive-foreground"
+                    disabled={!editable}
+                    onClick={() => onAnswer(g.id, current === "cant" ? null : "cant")}
+                  />
+                  <Choice
+                    label="Neutral"
+                    icon={<Minus className="size-4" />}
+                    selected={!current}
+                    selectedClass="border-foreground bg-foreground text-background"
+                    disabled={!editable}
+                    onClick={() => onAnswer(g.id, null)}
+                  />
+                  <Choice
+                    label="Really want"
+                    icon={<Heart className="size-4" />}
+                    selected={current === "want"}
+                    selectedClass="border-primary bg-primary text-primary-foreground"
+                    disabled={!editable}
+                    onClick={() => onAnswer(g.id, current === "want" ? null : "want")}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          {!editable && <p className="text-xs text-muted-foreground">Answers are locked now, so you can't change these.</p>}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 

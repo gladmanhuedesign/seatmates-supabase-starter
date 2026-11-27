@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, List } from "lucide-react";
+import { CalendarDays, List } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { MonthCalendar } from "@/components/month-calendar";
 import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -114,7 +115,27 @@ function SeasonPage() {
           {data.isAdmin ? <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Load the schedule in Setup</Link> : "Ask an admin to load the schedule."}
         </Empty>
       ) : view === "calendar" ? (
-        <MonthCalendar games={games} holdingsByGame={holdingsByGame} memberById={memberById} onPick={(id) => navigate({ search: (p) => ({ ...p, game: id }) })} />
+        <MonthCalendar
+          games={games}
+          onPick={(_day, gs) => {
+            const g = gs[0];
+            if (g) navigate({ search: (p) => ({ ...p, game: g.id }) });
+          }}
+          renderDay={(day, gs) => {
+            const g = gs[0];
+            if (!g) return null;
+            const holders = [...new Set((holdingsByGame.get(g.id) ?? []).map((h) => h.holder_id))];
+            const first = holders[0] ? memberById.get(holders[0]) : undefined;
+            return (
+              <div
+                className={`flex h-full w-full flex-col items-start justify-between rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
+              >
+                <span>{day}</span>
+                <span className="w-full truncate text-[9px] font-semibold opacity-90">{g.opponent_name.split(" ").slice(-1)[0]}</span>
+              </div>
+            );
+          }}
+        />
       ) : upcoming.length === 0 ? (
         <Empty>No upcoming games{search.holder ? " for this person" : ""}.</Empty>
       ) : (
@@ -228,62 +249,5 @@ function GameSheet({
         {offerOpen && <OfferDialog open={offerOpen} onOpenChange={setOfferOpen} groupId={groupId} game={game} mySeats={mySeats} />}
       </SheetContent>
     </Sheet>
-  );
-}
-
-function MonthCalendar({
-  games, holdingsByGame, memberById, onPick,
-}: {
-  games: { id: string; starts_at: string; opponent_name: string }[];
-  holdingsByGame: Map<string, { seat: string; holder_id: string | null }[]>;
-  memberById: Map<string, Member>;
-  onPick: (id: string) => void;
-}) {
-  const firstUpcoming = games.find((g) => new Date(g.starts_at).getTime() > Date.now()) ?? games[0];
-  const start = firstUpcoming ? new Date(firstUpcoming.starts_at) : new Date();
-  const [cursor, setCursor] = useState(new Date(start.getFullYear(), start.getMonth(), 1));
-  const days = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
-  const lead = cursor.getDay();
-  const byDay = new Map<number, typeof games>();
-  for (const g of games) {
-    const d = new Date(g.starts_at);
-    if (d.getFullYear() === cursor.getFullYear() && d.getMonth() === cursor.getMonth()) {
-      byDay.set(d.getDate(), [...(byDay.get(d.getDate()) ?? []), g]);
-    }
-  }
-  return (
-    <Card className="p-3">
-      <div className="mb-3 flex items-center justify-between">
-        <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}><ChevronLeft /></Button>
-        <p className="font-display text-lg font-bold">{cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</p>
-        <Button size="icon" variant="ghost" aria-label="Next month" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}><ChevronRight /></Button>
-      </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-muted-foreground">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i}>{d}</div>)}
-      </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
-        {Array.from({ length: lead }).map((_, i) => <div key={`l${i}`} />)}
-        {Array.from({ length: days }).map((_, i) => {
-          const day = i + 1;
-          const gs = byDay.get(day) ?? [];
-          const g = gs[0];
-          if (!g) return <div key={day} className="aspect-square rounded-md p-1 text-xs text-muted-foreground">{day}</div>;
-          const holders = [...new Set((holdingsByGame.get(g.id) ?? []).map((h) => h.holder_id))];
-          const first = holders[0] ? memberById.get(holders[0]) : undefined;
-          return (
-            <button
-              key={day}
-              type="button"
-              onClick={() => onPick(g.id)}
-              aria-label={`${day}: vs ${g.opponent_name}`}
-              className={`flex aspect-square flex-col items-start justify-between rounded-md p-1 text-left text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
-            >
-              <span>{day}</span>
-              <span className="w-full truncate text-[9px] font-semibold opacity-90">{g.opponent_name.split(" ").slice(-1)[0]}</span>
-            </button>
-          );
-        })}
-      </div>
-    </Card>
   );
 }
