@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Open
+- [ ] Build group, offer and buyer–seller chat with automatic handoff updates, report/block/mute
+- [ ] Build private trade proposals, accept/decline/counter, atomic seat moves and an open group trade board
 - [ ] Click through the new group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
