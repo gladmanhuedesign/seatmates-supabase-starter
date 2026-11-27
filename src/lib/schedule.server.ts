@@ -2,40 +2,93 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 import { SPORTS, sportForLeague, type Sport } from "./rules";
 
-// API-Sports: one host per sport (baseball, basketball, hockey).
+// Free league feeds, no key: MLB Stats API, NHL web API, and ESPN for NBA
+// (cdn.nba.com refuses server requests). One request per team schedule.
 
-type ApiTeam = { id: number; name: string; logo?: string | null };
-type ApiGame = {
-  id: number;
-  date: string;
-  timestamp?: number;
-  status?: { short?: string; long?: string };
-  teams: { home: ApiTeam; away: ApiTeam };
-};
+type TeamRow = { external_id: number; code: string; name: string; logo: string | null };
+type GameRow = { id: number; startsAt: string; awayName: string; awayLogo: string | null; status: string };
 
-async function api<T>(sport: Sport, path: string): Promise<T[]> {
-  const key = process.env["APISPORTS_KEY"];
-  if (!key) throw new Error("SCHEDULE_NOT_CONFIGURED");
-  const res = await fetch(`https://v1.${SPORTS[sport].host}.api-sports.io${path}`, { headers: { "x-apisports-key": key } });
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { accept: "application/json", "user-agent": "Rowbird/1.0" } });
   if (!res.ok) {
-    console.error(`[schedule] API-Sports failed [${res.status}]: ${await res.text()}`);
+    console.error(`[schedule] ${url} failed [${res.status}]`);
     throw new Error("SCHEDULE_UNAVAILABLE");
   }
-  const body = (await res.json()) as { response?: T[]; errors?: unknown };
-  if (body.errors && !Array.isArray(body.errors) && Object.keys(body.errors).length > 0) {
-    console.error("[schedule] API-Sports errors", body.errors);
-    if ("plan" in (body.errors as object)) throw new Error("SCHEDULE_PLAN");
-    throw new Error("SCHEDULE_UNAVAILABLE");
+  return (await res.json()) as T;
+}
+
+const nhlSeason = (season: string) => `${season}${Number(season) + 1}`;
+
+export async function fetchTeams(sport: Sport, season: string): Promise<TeamRow[]> {
+  if (sport === "mlb") {
+    const d = await getJson<{ teams: { id: number; name: string; abbreviation: string }[] }>(`https://statsapi.mlb.com/api/v1/teams?sportId=1&season=${season}`);
+    return d.teams.map((t) => ({ external_id: t.id, code: t.abbreviation, name: t.name, logo: `https://www.mlbstatic.com/team-logos/${t.id}.svg` }));
   }
-  return body.response ?? [];
+  if (sport === "nhl") {
+    const [st, all] = await Promise.all([
+      getJson<{ standings: { teamAbbrev: { default: string }; teamName: { default: string }; teamLogo: string }[] }>("https://api-web.nhle.com/v1/standings/now"),
+      getJson<{ data: { id: number; triCode: string }[] }>("https://api.nhle.com/stats/rest/en/team"),
+    ]);
+    const ids = new Map(all.data.map((t) => [t.triCode, t.id]));
+    return st.standings
+      .filter((t) => ids.has(t.teamAbbrev.default))
+      .map((t) => ({ external_id: ids.get(t.teamAbbrev.default)!, code: t.teamAbbrev.default, name: t.teamName.default, logo: t.teamLogo }));
+  }
+  const d = await getJson<{ sports: { leagues: { teams: { team: { id: string; displayName: string; abbreviation: string; logos?: { href: string }[] } }[] }[] }[] }>(
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams",
+  );
+  return d.sports[0]!.leagues[0]!.teams.map(({ team: t }) => ({ external_id: Number(t.id), code: t.abbreviation, name: t.displayName, logo: t.logos?.[0]?.href ?? null }));
+}
+
+export async function fetchHomeGames(sport: Sport, season: string, team: { external_id: number; code: string | null }): Promise<GameRow[]> {
+  if (sport === "mlb") {
+    type T = { team: { id: number; name: string } };
+    const d = await getJson<{ dates: { games: { gamePk: number; gameDate: string; status: { codedGameState: string; detailedState: string }; teams: { home: T; away: T } }[] }[] }>(
+      `https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${team.external_id}&season=${season}&gameType=R`,
+    );
+    return d.dates.flatMap((x) => x.games)
+      .filter((g) => g.teams.home.team.id === team.external_id)
+      .map((g) => ({
+        id: g.gamePk, startsAt: g.gameDate, awayName: g.teams.away.team.name,
+        awayLogo: `https://www.mlbstatic.com/team-logos/${g.teams.away.team.id}.svg`,
+        status: /postponed/i.test(g.status.detailedState) ? "postponed" : /cancel/i.test(g.status.detailedState) ? "cancelled" : g.status.codedGameState === "F" ? "final" : "scheduled",
+      }));
+  }
+  if (sport === "nhl") {
+    type T = { id: number; placeName?: { default: string }; commonName?: { default: string }; logo?: string };
+    const d = await getJson<{ games: { id: number; gameType: number; startTimeUTC: string; gameState: string; gameScheduleState: string; homeTeam: T; awayTeam: T }[] }>(
+      `https://api-web.nhle.com/v1/club-schedule-season/${team.code}/${nhlSeason(season)}`,
+    );
+    return d.games
+      .filter((g) => g.gameType === 2 && g.homeTeam.id === team.external_id)
+      .map((g) => ({
+        id: g.id, startsAt: g.startTimeUTC,
+        awayName: `${g.awayTeam.placeName?.default ?? ""} ${g.awayTeam.commonName?.default ?? ""}`.trim(),
+        awayLogo: g.awayTeam.logo ?? null,
+        status: g.gameScheduleState === "PPD" ? "postponed" : g.gameScheduleState === "CNCL" ? "cancelled" : ["OFF", "FINAL"].includes(g.gameState) ? "final" : "scheduled",
+      }));
+  }
+  type C = { homeAway: string; team: { id: string; displayName: string; logos?: { href: string }[] } };
+  const espnYear = Number(season.split("-")[1]);
+  const d = await getJson<{ events: { id: string; date: string; competitions: { status?: { type: { name: string } }; competitors: C[] }[] }[] }>(
+    `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${team.external_id}/schedule?season=${espnYear}`,
+  );
+  return d.events.flatMap((e) => {
+    const c = e.competitions[0];
+    const home = c?.competitors.find((x) => x.homeAway === "home");
+    const away = c?.competitors.find((x) => x.homeAway === "away");
+    if (!c || !home || !away || Number(home.team.id) !== team.external_id) return [];
+    const st = c.status?.type.name ?? "";
+    return [{
+      id: Number(e.id), startsAt: e.date, awayName: away.team.displayName, awayLogo: away.team.logos?.[0]?.href ?? null,
+      status: st === "STATUS_POSTPONED" ? "postponed" : st === "STATUS_CANCELED" ? "cancelled" : st === "STATUS_FINAL" ? "final" : "scheduled",
+    }];
+  });
 }
 
 export async function syncTeams(sport: Sport, season: string) {
   const league = SPORTS[sport].league;
-  const teams = await api<ApiTeam>(sport, `/teams?league=${league}&season=${season}`);
-  const rows = teams
-    .filter((t) => !/league|all.?stars?|conference|team (usa|world)|eastern|western/i.test(t.name))
-    .map((t) => ({ external_id: t.id, league_id: league, season, name: t.name, logo: t.logo ?? null }));
+  const rows = (await fetchTeams(sport, season)).map((t) => ({ ...t, league_id: league, season }));
   if (rows.length) {
     const { error } = await db.from("teams").upsert(rows, { onConflict: "external_id,league_id,season" });
     if (error) throw error;
@@ -43,20 +96,11 @@ export async function syncTeams(sport: Sport, season: string) {
   return rows.length;
 }
 
-function gameStatus(short: string | undefined): string {
-  if (!short) return "scheduled";
-  if (short === "POST") return "postponed";
-  if (short === "CANC") return "cancelled";
-  if (short === "FT" || short === "AOT" || short === "AP") return "final";
-  return "scheduled";
-}
-
 /** Loads (or reloads) a team's home games. Moved games keep their holders and get a "moved" marker. */
 export async function syncTeamGames(teamId: string) {
   const { data: team, error } = await db.from("teams").select("*").eq("id", teamId).single();
   if (error || !team) throw new Error("Team not found");
-  const games = await api<ApiGame>(sportForLeague(team.league_id), `/games?league=${team.league_id}&season=${team.season}&team=${team.external_id}`);
-  const home = games.filter((g) => g.teams.home.id === team.external_id);
+  const home = await fetchHomeGames(sportForLeague(team.league_id), team.season, team);
 
   const { data: existing } = await db
     .from("team_games")
@@ -66,16 +110,16 @@ export async function syncTeamGames(teamId: string) {
   const now = new Date().toISOString();
 
   const rows = home.map((g) => {
-    const startsAt = new Date(g.timestamp ? g.timestamp * 1000 : g.date).toISOString();
+    const startsAt = new Date(g.startsAt).toISOString();
     const prev = byExt.get(g.id);
     const moved = prev && new Date(prev.starts_at).getTime() !== new Date(startsAt).getTime();
     return {
       external_id: g.id,
       team_id: teamId,
       starts_at: startsAt,
-      opponent_name: g.teams.away.name,
-      opponent_logo: g.teams.away.logo ?? null,
-      status: gameStatus(g.status?.short),
+      opponent_name: g.awayName,
+      opponent_logo: g.awayLogo,
+      status: g.status,
       ...(moved ? { previous_starts_at: prev.starts_at, moved_at: now } : {}),
     };
   });

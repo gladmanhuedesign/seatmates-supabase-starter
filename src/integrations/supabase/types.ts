@@ -718,6 +718,7 @@ export type Database = {
       }
       teams: {
         Row: {
+          code: string | null
           created_at: string
           external_id: number
           games_synced_at: string | null
@@ -728,6 +729,7 @@ export type Database = {
           season: string
         }
         Insert: {
+          code?: string | null
           created_at?: string
           external_id: number
           games_synced_at?: string | null
@@ -738,6 +740,7 @@ export type Database = {
           season: string
         }
         Update: {
+          code?: string | null
           created_at?: string
           external_id?: number
           games_synced_at?: string | null
