@@ -41,6 +41,7 @@ function SeasonPage() {
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(groupQuery(groupId));
   const view = search.view ?? "list";
+  const [offerFor, setOfferFor] = useState<{ game: (typeof data.games)[number]; seats: string[] } | null>(null);
   const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
 
   const holdingsByGame = useMemo(() => {
@@ -167,8 +168,8 @@ function SeasonPage() {
             const mine = hs.filter((h) => h.holder_id === data.me).length;
             const offered = data.offers.some((o) => o.team_game_id === g.id);
             return (
-              <button key={g.id} type="button" className="block w-full text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
-                <Card className={`flex items-center gap-3 p-3 ${mine ? "border-primary/60" : ""}`}>
+              <Card key={g.id} className={`p-3 ${mine ? "border-primary/60" : ""}`}>
+                <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
                   <DateStub iso={g.starts_at} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">vs {g.opponent_name}</p>
@@ -178,24 +179,51 @@ function SeasonPage() {
                     </p>
                     {g.moved_at && <p className="text-xs font-bold text-accent">Moved{g.previous_starts_at ? ` from ${gameDate(g.previous_starts_at)}` : ""}</p>}
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <div className="flex -space-x-1">
-                      {holders.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">Unassigned</span>
-                      ) : (
-                        holders.map((id) => {
-                          const m = id ? memberById.get(id) : undefined;
-                          return <span key={id ?? "none"} title={m?.name} className={`size-4 rounded-full ring-2 ring-card ${id ? memberBg(m?.color) : "bg-muted"}`} />;
-                        })
-                      )}
-                    </div>
+                  <div className="flex min-w-0 shrink-0 flex-col items-end gap-1">
+                    {holders.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">Unassigned</span>
+                    ) : (
+                      holders.map((id) => {
+                        const m = id ? memberById.get(id) : undefined;
+                        return (
+                          <span key={id ?? "none"} className={`max-w-40 truncate rounded-full px-2.5 py-0.5 text-xs font-bold text-background ${id ? memberBg(m?.color) : "bg-muted text-muted-foreground"}`}>
+                            {id === data.me ? "You" : m?.name ?? "Unassigned"}
+                          </span>
+                        );
+                      })
+                    )}
                     {offered && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span>}
                   </div>
-                </Card>
-              </button>
+                </button>
+                {data.isMember && new Date(g.starts_at).getTime() > Date.now() && (() => {
+                  const offeredSeats = new Set(data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats));
+                  const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
+                  const other = holders.find((id) => id && id !== data.me);
+                  if (myFree.length) {
+                    return (
+                      <div className="mt-2 flex gap-2 border-t pt-2">
+                        <Button size="sm" variant="outline" onClick={() => setOfferFor({ game: g, seats: myFree })}>Offer it up</Button>
+                        <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true } })}>Trade it</Button>
+                      </div>
+                    );
+                  }
+                  if (other) {
+                    return (
+                      <div className="mt-2 flex gap-2 border-t pt-2">
+                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true, to: other, game: g.id } })}>Request to trade</Button>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+              </Card>
             );
           })}
         </div>
+      )}
+
+      {offerFor && (
+        <OfferDialog open onOpenChange={(o) => !o && setOfferFor(null)} groupId={groupId} game={offerFor.game} mySeats={offerFor.seats} />
       )}
 
       {selected && (
