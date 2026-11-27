@@ -7,6 +7,7 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## Done this round
+- [x] Preferences step before assignment: every member marks each planned game "can't go", "really want" or neutral; only they and the admins see it; an admin sets an answer deadline and starts assignment, which locks answers; auto and random respect availability first, then shares, then wanted games; a game nobody can go to still goes to whoever is furthest below their share; manual and draft warn but allow overrides
 - [x] Add group size (including creator), named email invitations, share links/email drafts and equal shares on joining; wait for the planned roster before auto/random/draft
 - [x] Group setup: full season vs subset (tick games off the home list, with all/weekends/weekdays filters)
 - [x] Group setup: choose how games get handed out — by hand, auto fair split, live draft, or random; every method hands out whole games, seats split by hand afterwards

@@ -12,6 +12,7 @@ export function GroupBack() {
 export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isMember: boolean; isAdmin: boolean }) {
   const tabs = [
     { to: "/g/$groupId" as const, label: "Season", show: true },
+    { to: "/g/$groupId/prefs" as const, label: "Preferences", show: true },
     { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
     { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isMember },
     { to: "/g/$groupId/draft" as const, label: "Draft", show: isMember },

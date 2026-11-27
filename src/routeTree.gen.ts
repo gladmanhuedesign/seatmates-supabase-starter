@@ -24,6 +24,7 @@ import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authe
 import { Route as AuthenticatedGGroupIdCirclesRouteImport } from './routes/_authenticated/g.$groupId_.circles'
 import { Route as AuthenticatedGGroupIdDraftRouteImport } from './routes/_authenticated/g.$groupId_.draft'
 import { Route as AuthenticatedGGroupIdLedgerRouteImport } from './routes/_authenticated/g.$groupId_.ledger'
+import { Route as AuthenticatedGGroupIdPrefsRouteImport } from './routes/_authenticated/g.$groupId_.prefs'
 import { Route as AuthenticatedGGroupIdSetupRouteImport } from './routes/_authenticated/g.$groupId_.setup'
 
 const IndexRoute = IndexRouteImport.update({
@@ -105,6 +106,12 @@ const AuthenticatedGGroupIdLedgerRoute =
     path: '/g/$groupId/ledger',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGGroupIdPrefsRoute =
+  AuthenticatedGGroupIdPrefsRouteImport.update({
+    id: '/g/$groupId_/prefs',
+    path: '/g/$groupId/prefs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdSetupRoute =
   AuthenticatedGGroupIdSetupRouteImport.update({
     id: '/g/$groupId_/setup',
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
 export interface FileRoutesByTo {
@@ -144,6 +152,7 @@ export interface FileRoutesByTo {
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
 export interface FileRoutesById {
@@ -163,6 +172,7 @@ export interface FileRoutesById {
   '/_authenticated/g/$groupId_/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/_authenticated/g/$groupId_/draft': typeof AuthenticatedGGroupIdDraftRoute
   '/_authenticated/g/$groupId_/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/_authenticated/g/$groupId_/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/_authenticated/g/$groupId_/setup': typeof AuthenticatedGGroupIdSetupRoute
 }
 export interface FileRouteTypes {
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/circles'
     | '/g/$groupId/draft'
     | '/g/$groupId/ledger'
+    | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/circles'
     | '/g/$groupId/draft'
     | '/g/$groupId/ledger'
+    | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
   id:
     | '__root__'
@@ -217,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authenticated/g/$groupId_/circles'
     | '/_authenticated/g/$groupId_/draft'
     | '/_authenticated/g/$groupId_/ledger'
+    | '/_authenticated/g/$groupId_/prefs'
     | '/_authenticated/g/$groupId_/setup'
   fileRoutesById: FileRoutesById
 }
@@ -335,6 +348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGGroupIdLedgerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/g/$groupId_/prefs': {
+      id: '/_authenticated/g/$groupId_/prefs'
+      path: '/g/$groupId/prefs'
+      fullPath: '/g/$groupId/prefs'
+      preLoaderRoute: typeof AuthenticatedGGroupIdPrefsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/g/$groupId_/setup': {
       id: '/_authenticated/g/$groupId_/setup'
       path: '/g/$groupId/setup'
@@ -356,6 +376,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGGroupIdCirclesRoute: typeof AuthenticatedGGroupIdCirclesRoute
   AuthenticatedGGroupIdDraftRoute: typeof AuthenticatedGGroupIdDraftRoute
   AuthenticatedGGroupIdLedgerRoute: typeof AuthenticatedGGroupIdLedgerRoute
+  AuthenticatedGGroupIdPrefsRoute: typeof AuthenticatedGGroupIdPrefsRoute
   AuthenticatedGGroupIdSetupRoute: typeof AuthenticatedGGroupIdSetupRoute
 }
 
@@ -370,6 +391,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGGroupIdCirclesRoute: AuthenticatedGGroupIdCirclesRoute,
   AuthenticatedGGroupIdDraftRoute: AuthenticatedGGroupIdDraftRoute,
   AuthenticatedGGroupIdLedgerRoute: AuthenticatedGGroupIdLedgerRoute,
+  AuthenticatedGGroupIdPrefsRoute: AuthenticatedGGroupIdPrefsRoute,
   AuthenticatedGGroupIdSetupRoute: AuthenticatedGGroupIdSetupRoute,
 }
 

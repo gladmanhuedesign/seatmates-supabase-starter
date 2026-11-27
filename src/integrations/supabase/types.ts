@@ -175,6 +175,58 @@ export type Database = {
           },
         ]
       }
+      game_preferences: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          preference: string
+          team_game_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          preference: string
+          team_game_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          preference?: string
+          team_game_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_preferences_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_preferences_team_game_id_fkey"
+            columns: ["team_game_id"]
+            isOneToOne: false
+            referencedRelation: "team_games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_games: {
         Row: {
           created_at: string
@@ -269,6 +321,7 @@ export type Database = {
           dues_cents: number
           group_id: string
           id: string
+          prefs_submitted_at: string | null
           share_weight: number
           user_id: string
         }
@@ -278,6 +331,7 @@ export type Database = {
           dues_cents?: number
           group_id: string
           id?: string
+          prefs_submitted_at?: string | null
           share_weight?: number
           user_id: string
         }
@@ -287,6 +341,7 @@ export type Database = {
           dues_cents?: number
           group_id?: string
           id?: string
+          prefs_submitted_at?: string | null
           share_weight?: number
           user_id?: string
         }
@@ -346,6 +401,7 @@ export type Database = {
       groups: {
         Row: {
           assign_method: string
+          assign_started_at: string | null
           cost_cents: number
           created_at: string
           created_by: string
@@ -355,6 +411,7 @@ export type Database = {
           name: string
           payment_hours: number
           plan_type: string
+          pref_deadline: string | null
           season: string
           split_people_count: number
           team_id: string | null
@@ -364,6 +421,7 @@ export type Database = {
         }
         Insert: {
           assign_method?: string
+          assign_started_at?: string | null
           cost_cents?: number
           created_at?: string
           created_by: string
@@ -373,6 +431,7 @@ export type Database = {
           name: string
           payment_hours?: number
           plan_type?: string
+          pref_deadline?: string | null
           season: string
           split_people_count?: number
           team_id?: string | null
@@ -382,6 +441,7 @@ export type Database = {
         }
         Update: {
           assign_method?: string
+          assign_started_at?: string | null
           cost_cents?: number
           created_at?: string
           created_by?: string
@@ -391,6 +451,7 @@ export type Database = {
           name?: string
           payment_hours?: number
           plan_type?: string
+          pref_deadline?: string | null
           season?: string
           split_people_count?: number
           team_id?: string | null

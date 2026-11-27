@@ -5,7 +5,7 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
-import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, type AssignGame, type Sport } from "./rules";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 export type PlanType = "full" | "subset";
@@ -21,6 +21,26 @@ function scheduleError(e: unknown): string {
   if (m === "SCHEDULE_NOT_CONFIGURED") return "The schedule service isn't connected yet.";
   if (m === "SCHEDULE_PLAN") return "This season's teams aren't available on the current schedule plan yet.";
   return "Couldn't reach the schedule service. Try again in a bit.";
+}
+
+/** Answers lock the moment an admin starts handing games out, so the split uses one stable set. */
+async function requireAssignmentStarted(groupId: string) {
+  const { data } = await db.from("groups").select("assign_started_at").eq("id", groupId).single();
+  if (!data?.assign_started_at) throw new Error("Start assignment in the Preferences tab before handing games out");
+}
+
+/** Throws if the admin hasn't opened the split yet, or the members haven't finished answering. */
+async function requireAnswersLocked(groupId: string) {
+  const { data: g } = await db.from("groups").select("assign_started_at, pref_deadline").eq("id", groupId).single();
+  if (!g) throw new Error("Group not found");
+  if (g.assign_started_at) return;
+  const { data: members } = await db.from("group_members").select("share_weight, prefs_submitted_at").eq("group_id", groupId);
+  const submitted = (members ?? []).filter((m) => Number(m.share_weight) > 0).map((m) => !!m.prefs_submitted_at);
+  if (!assignmentReady(submitted, g.pref_deadline)) {
+    throw new Error(submitted.length ? "Wait for everyone to finish answering, or set an answer deadline that has passed" : "Nobody has a share in this group yet");
+  }
+  const { error } = await db.from("groups").update({ assign_started_at: new Date().toISOString() }).eq("id", groupId);
+  if (error) throw new Error("Couldn't start handing games out");
 }
 
 /** Home screen: groups, my upcoming seats, offers to me, and handoff steps waiting on me. */
@@ -277,6 +297,7 @@ export const applySplit = createServerFn({ method: "POST" })
       db.from("group_members").select("user_id, share_weight").eq("group_id", data.groupId),
       planGameRows(data.groupId),
     ]);
+    await requireAnswersLocked(data.groupId);
     const seats = pkg?.seats ?? [];
     if (!seats.length) throw new Error("Add your seats in Setup first");
     const roster = (members ?? [])
@@ -353,9 +374,9 @@ export const getGroup = createServerFn({ method: "POST" })
     await ensureFreshSchedule(group.team_id);
     await tickGroupOffers([data.groupId], requestOrigin());
 
-    const [{ data: pkg }, { data: members }, { data: roles }, { data: games }, { data: holdings }, { data: offers }, { data: picked }] = await Promise.all([
+    const [{ data: pkg }, { data: members }, { data: roles }, { data: games }, { data: holdings }, { data: offers }, { data: picked }, { data: prefRows }] = await Promise.all([
       db.from("packages").select("*").eq("group_id", data.groupId).maybeSingle(),
-      db.from("group_members").select("user_id, share_weight, dues_cents, color").eq("group_id", data.groupId),
+      db.from("group_members").select("user_id, share_weight, dues_cents, color, prefs_submitted_at").eq("group_id", data.groupId),
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
       group.team_id
         ? db.from("team_games").select("id, starts_at, previous_starts_at, moved_at, opponent_name, opponent_logo, status, game_type").eq("team_id", group.team_id).order("starts_at")
@@ -363,6 +384,7 @@ export const getGroup = createServerFn({ method: "POST" })
       db.from("seat_holdings").select("team_game_id, seat, holder_id").eq("group_id", data.groupId),
       db.from("offers").select("id, team_game_id, holder_id, seats, status").eq("group_id", data.groupId).in("status", ["open", "awarded"]),
       db.from("group_games").select("team_game_id").eq("group_id", data.groupId),
+      db.from("game_preferences").select("user_id, team_game_id, preference").eq("group_id", data.groupId),
     ]);
     const selectedGameIds = (picked ?? []).map((p) => p.team_game_id);
     const { data: invitations } = isAdmin
@@ -377,8 +399,15 @@ export const getGroup = createServerFn({ method: "POST" })
       shareWeight: Number(m.share_weight),
       duesCents: isAdmin || m.user_id === context.userId ? m.dues_cents : 0,
       color: m.color,
+      submittedAt: m.prefs_submitted_at,
       roles: (roles ?? []).filter((r) => r.user_id === m.user_id).map((r) => r.role as Role),
     }));
+    /** One member's answers, keyed by game. A game with no entry was left neutral. */
+    const prefOf = (userId: string) => {
+      const map: Record<string, Preference> = {};
+      for (const p of prefRows ?? []) if (p.user_id === userId) map[p.team_game_id] = p.preference as Preference;
+      return map;
+    };
     const visibleHoldings = isMember ? holdings ?? [] : (holdings ?? []).filter((h) => h.holder_id === context.userId);
     return {
       group: {
@@ -392,6 +421,8 @@ export const getGroup = createServerFn({ method: "POST" })
         planType: group.plan_type as PlanType,
         assignMethod: group.assign_method as AssignMethod,
         peopleCount: group.split_people_count,
+        prefDeadline: group.pref_deadline,
+        assignStartedAt: group.assign_started_at,
         team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null } | null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
@@ -407,6 +438,8 @@ export const getGroup = createServerFn({ method: "POST" })
       invitations: invitations ?? [],
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
+      myPrefs: prefOf(context.userId),
+      memberPrefs: isAdmin ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
     };
   });
 
@@ -507,6 +540,7 @@ export const assignSeats = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, ["admin", "owner"]);
     if (data.holderId) await requireRole(data.groupId, data.holderId);
+    await requireAssignmentStarted(data.groupId);
     const { data: pkg } = await db.from("packages").select("seats").eq("group_id", data.groupId).single();
     const seats = (data.seats ?? pkg?.seats ?? []).filter((s) => pkg?.seats.includes(s));
     if (!seats.length) throw new Error("Add your seats in Setup first");
@@ -595,6 +629,7 @@ export const startDraft = createServerFn({ method: "POST" })
       db.from("group_members").select("user_id, share_weight").eq("group_id", data.groupId),
       planGameRows(data.groupId),
     ]);
+    await requireAnswersLocked(data.groupId);
     if (!(pkg?.seats ?? []).length) throw new Error("Add your seats in Setup first");
     const roster = (members ?? [])
       .filter((m) => Number(m.share_weight) > 0)
@@ -795,5 +830,78 @@ export const leaveCircles = createServerFn({ method: "POST" })
     const { data: circles } = await db.from("circles").select("id").eq("group_id", data.groupId);
     const ids = (circles ?? []).map((c) => c.id);
     if (ids.length) await db.from("circle_members").delete().in("circle_id", ids).eq("user_id", context.userId);
+    return { ok: true };
+  });
+
+// ---------------- Answering which games you can go to ----------------
+
+/** One member's answer for one game: "cant", "want", or null to leave it neutral. */
+export const setPreference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ groupId: uuid, gameId: uuid, preference: z.enum(["cant", "want"]).nullable() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    const { data: g } = await db.from("groups").select("assign_started_at").eq("id", data.groupId).single();
+    if (!prefsEditable(g?.assign_started_at ?? null)) throw new Error("Games have started being handed out, so answers are locked");
+    const plan = await planGameRows(data.groupId);
+    if (!plan.some((x) => x.id === data.gameId)) throw new Error("That game isn't in this group's plan");
+    if (data.preference === null) {
+      await db
+        .from("game_preferences")
+        .delete()
+        .eq("group_id", data.groupId)
+        .eq("team_game_id", data.gameId)
+        .eq("user_id", context.userId);
+      return { ok: true, preference: null as Preference | null };
+    }
+    const { error } = await db
+      .from("game_preferences")
+      .upsert(
+        { group_id: data.groupId, team_game_id: data.gameId, user_id: context.userId, preference: data.preference },
+        { onConflict: "group_id,team_game_id,user_id" },
+      );
+    if (error) throw new Error("Couldn't save your answer");
+    return { ok: true, preference: data.preference as Preference | null };
+  });
+
+/** A member says they've finished answering. They can still change their mind until games start going out. */
+export const submitPreferences = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    const { data: g } = await db.from("groups").select("assign_started_at").eq("id", data.groupId).single();
+    if (!prefsEditable(g?.assign_started_at ?? null)) throw new Error("Games have started being handed out, so answers are locked");
+    const { error } = await db
+      .from("group_members")
+      .update({ prefs_submitted_at: new Date().toISOString() })
+      .eq("group_id", data.groupId)
+      .eq("user_id", context.userId);
+    if (error) throw new Error("Couldn't save that");
+    return { ok: true };
+  });
+
+/** An admin sets (or clears) the deadline for answers. */
+export const setPrefDeadline = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, deadline: z.string().datetime({ offset: true }).nullable() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const { data: g } = await db.from("groups").select("assign_started_at").eq("id", data.groupId).single();
+    if (!prefsEditable(g?.assign_started_at ?? null)) throw new Error("Games have started being handed out, so answers are locked");
+    const { error } = await db.from("groups").update({ pref_deadline: data.deadline }).eq("id", data.groupId);
+    if (error) throw new Error("Couldn't save the deadline");
+    return { ok: true };
+  });
+
+/** An admin opens the split: answers lock and games can be handed out. */
+export const startAssignment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    await requireAnswersLocked(data.groupId);
     return { ok: true };
   });

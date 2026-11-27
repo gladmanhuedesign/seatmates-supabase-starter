@@ -134,14 +134,21 @@ describe("currentSeason", () => {
 });
 
 import {
+  allSubmitted,
+  assignmentReady,
   balancedAssign,
+  canAttend,
   draftOrder,
+  gamesNobodyCanGo,
   isMarqueeOpponent,
   isWeekendGame,
+  prefsEditable,
   quotaCounts,
   randomAssign,
+  wantsGame,
   type AssignGame,
   type AssignMember,
+  type Preference,
 } from "@/lib/rules";
 
 const game = (id: string, startsAt: string, opponentName = "Royals"): AssignGame => ({ id, startsAt, opponentName });
@@ -253,5 +260,101 @@ describe("live draft order", () => {
   });
   it("picks nothing when there are no games", () => {
     expect(draftOrder([{ id: "a", shareWeight: 1 }], 0)).toEqual([]);
+  });
+});
+
+const withPrefs = (m: AssignMember, prefs: Record<string, Preference>): AssignMember => ({ ...m, prefs });
+
+describe("leaving a game unmarked", () => {
+  it("means neutral: the member can go and didn't ask for it", () => {
+    const m: AssignMember = { id: "a", shareWeight: 1 };
+    expect(canAttend(m, "apr-fri")).toBe(true);
+    expect(wantsGame(m, "apr-fri")).toBe(false);
+  });
+});
+
+describe("can't go in the auto split", () => {
+  it("keeps a game away from the person who said they can't go", () => {
+    const members = [withPrefs({ id: "a", shareWeight: 1 }, { "apr-fri": "cant" }), { id: "b", shareWeight: 1 }];
+    const assign = balancedAssign(fourGames, members);
+    expect(assign["apr-fri"]).toBe("b");
+    expect(heldBy(assign, "a", fourGames).length).toBe(2);
+  });
+
+  it("gives a wanted game to the person who asked for it, when shares are equal", () => {
+    const members = [{ id: "a", shareWeight: 1 }, withPrefs({ id: "b", shareWeight: 1 }, { "apr-fri": "want" })];
+    expect(balancedAssign(fourGames, members)["apr-fri"]).toBe("b");
+  });
+
+  it("sends a game to someone who can attend even when that breaks their share", () => {
+    const members = [
+      withPrefs({ id: "a", shareWeight: 3 }, { "apr-fri": "cant", "may-sat": "cant" }),
+      { id: "b", shareWeight: 1 },
+    ];
+    const assign = balancedAssign(fourGames, members);
+    const bGames = heldBy(assign, "b", fourGames);
+    expect(bGames.length).toBe(2);
+    expect(bGames.every((g) => isWeekendGame(g.startsAt))).toBe(true);
+    expect(heldBy(assign, "a", fourGames).length).toBe(2);
+  });
+
+  it("still hands over a game nobody can go to, to whoever is furthest below their share", () => {
+    const members = [
+      withPrefs({ id: "a", shareWeight: 1 }, { "may-tue": "cant" }),
+      withPrefs({ id: "b", shareWeight: 1 }, { "may-tue": "cant" }),
+    ];
+    const assign = balancedAssign(fourGames, members);
+    expect(assign["may-tue"]).toBe("a");
+    expect(heldBy(assign, "a", fourGames).length).toBe(2);
+    expect(gamesNobodyCanGo(fourGames, members)).toEqual(["may-tue"]);
+  });
+
+  it("flags only the games everybody turned down", () => {
+    const members = [withPrefs({ id: "a", shareWeight: 1 }, { "apr-fri": "cant" }), { id: "b", shareWeight: 1 }];
+    expect(gamesNobodyCanGo(fourGames, members)).toEqual([]);
+  });
+});
+
+describe("can't go in the random split", () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => game(`g${i}`, `2027-04-${String(i + 1).padStart(2, "0")}T23:05:00Z`));
+  const cantFirstSix = (m: AssignMember): AssignMember =>
+    withPrefs(m, Object.fromEntries(twelve.slice(0, 6).map((g) => [g.id, "cant" as Preference])));
+
+  it("deals around a member's can't-go games and still gives them their share", () => {
+    const members = [cantFirstSix({ id: "a", shareWeight: 1 }), { id: "b", shareWeight: 3 }];
+    const assign = randomAssign(twelve, members, 7);
+    expect(heldBy(assign, "a", twelve).length).toBe(3);
+    expect(heldBy(assign, "a", twelve).some((g) => g.id.startsWith("g0") || Number(g.id.slice(1)) < 6)).toBe(false);
+    expect(Object.keys(assign).length).toBe(12);
+  });
+
+  it("gives a member their only available game when there isn't enough room", () => {
+    const cantAllButLast = withPrefs(
+      { id: "a", shareWeight: 1 },
+      Object.fromEntries(twelve.slice(0, 11).map((g) => [g.id, "cant" as Preference])),
+    );
+    const assign = randomAssign(twelve, [cantAllButLast, { id: "b", shareWeight: 3 }], 7);
+    expect(assign["g11"]).toBe("a");
+    expect(heldBy(assign, "a", twelve).length).toBe(3);
+  });
+});
+
+describe("the answer window", () => {
+  const now = Date.parse("2026-11-27T12:00:00Z");
+  it("stays closed to changes once the admin starts handing games out", () => {
+    expect(prefsEditable(null)).toBe(true);
+    expect(prefsEditable("2026-11-27T12:00:00Z")).toBe(false);
+  });
+  it("won't open for the admin until everyone is done or the deadline passes", () => {
+    expect(assignmentReady([true, false], "2027-01-01T00:00:00Z", now)).toBe(false);
+    expect(assignmentReady([true, false], null, now)).toBe(false);
+    expect(assignmentReady([], null, now)).toBe(false);
+    expect(assignmentReady([true, true], null, now)).toBe(true);
+    expect(assignmentReady([true, false], "2026-11-27T11:00:00Z", now)).toBe(true);
+  });
+  it("counts a member as done only when they say so", () => {
+    expect(allSubmitted([true, true])).toBe(true);
+    expect(allSubmitted([true, false])).toBe(false);
+    expect(allSubmitted([])).toBe(false);
   });
 });

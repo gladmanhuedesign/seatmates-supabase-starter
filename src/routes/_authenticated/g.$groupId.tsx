@@ -62,6 +62,18 @@ function SeasonPage() {
     <AppShell title={data.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
+      {data.isMember && !data.group.assignStartedAt && !data.members.find((m) => m.userId === data.me)?.submittedAt && (
+        <Card className="mb-4 p-3">
+          <p className="font-semibold">Which games can you make it to?</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
+              Say which you can't go to and which you really want
+            </Link>{" "}
+            before games get handed out.
+          </p>
+        </Card>
+      )}
+
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground">
           {data.group.team?.name ?? "No team"} · {data.group.season}

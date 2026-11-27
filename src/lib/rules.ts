@@ -195,7 +195,9 @@ export function currentSeason(sport: Sport, now = new Date()): string {
 // ---------------- Handing games out ----------------
 
 export type AssignGame = { id: string; startsAt: string; opponentName: string };
-export type AssignMember = { id: string; shareWeight: number };
+/** A member's answer for one game. A game missing from the map means they left it neutral. */
+export type Preference = "cant" | "want";
+export type AssignMember = { id: string; shareWeight: number; prefs?: Record<string, Preference> };
 /** Which member holds which game. Whole games: every seat in the package goes together. */
 export type Assignment = Record<string, string>;
 
@@ -218,6 +220,38 @@ export function isMarqueeOpponent(name: string): boolean {
 
 function monthOf(iso: string): string {
   return iso.slice(0, 7);
+}
+
+/** Members may keep changing their answers until an admin starts handing games out. */
+export function prefsEditable(assignStartedAt: string | null): boolean {
+  return assignStartedAt === null;
+}
+
+/** Every member with a share has pressed done. */
+export function allSubmitted(submitted: boolean[]): boolean {
+  return submitted.length > 0 && submitted.every(Boolean);
+}
+
+/** An admin can start handing games out once everyone is done, or once the deadline has passed. */
+export function assignmentReady(submitted: boolean[], deadline: string | null, now = Date.now()): boolean {
+  if (allSubmitted(submitted)) return true;
+  return deadline !== null && new Date(deadline).getTime() <= now;
+}
+
+/** Whether a member can attend: only an explicit "can't go" blocks them. */
+export function canAttend(member: AssignMember, gameId: string): boolean {
+  return member.prefs?.[gameId] !== "cant";
+}
+
+/** Whether a member marked the game as one they really want. */
+export function wantsGame(member: AssignMember, gameId: string): boolean {
+  return member.prefs?.[gameId] === "want";
+}
+
+/** Games where everybody said they can't go. These still get handed out. */
+export function gamesNobodyCanGo(games: AssignGame[], members: AssignMember[]): string[] {
+  if (!members.length) return [];
+  return games.filter((g) => members.every((m) => !canAttend(m, g.id))).map((g) => g.id);
 }
 
 /** Whole game counts per member, proportional to share weight (largest remainder, so the totals add up). */
@@ -290,11 +324,18 @@ export function balancedAssign(games: AssignGame[], members: AssignMember[]): As
     const mCounts = monthCounts.get(month) ?? members.map(() => 0);
     const mTaken = monthTaken.get(month) ?? members.map(() => 0);
 
-    let best = 0;
+    // Availability first: only people who didn't say "can't go" are considered. When nobody
+    // can attend, the game still goes out — to whoever is furthest below their share.
+    const pool: number[] = [];
+    for (let i = 0; i < members.length; i++) if (canAttend(members[i] as AssignMember, g.id)) pool.push(i);
+    if (!pool.length) for (let i = 0; i < members.length; i++) pool.push(i);
+
+    let best = pool[0] ?? 0;
     let bestScore: number[] | null = null;
-    for (let i = 0; i < members.length; i++) {
+    for (const i of pool) {
       const score = [
         (counts[i] ?? 0) - (assigned[i] ?? 0),
+        wantsGame(members[i] as AssignMember, g.id) ? 1 : 0,
         weekend ? (weekendCounts[i] ?? 0) - (weekendTaken[i] ?? 0) : 0,
         marquee ? (marqueeCounts[i] ?? 0) - (marqueeTaken[i] ?? 0) : 0,
         (mCounts[i] ?? 0) - (mTaken[i] ?? 0),
@@ -329,6 +370,7 @@ function mulberry32(seed: number) {
 /**
  * Random split that still honours shares: each member gets their proportional count of games
  * (largest remainder), and which games land with whom is shuffled. Same seed, same result.
+ * Games a member said they can't go to are dealt around them when somebody else can take them.
  */
 export function randomAssign(games: AssignGame[], members: AssignMember[], seed: number): Assignment {
   const result: Assignment = {};
@@ -345,8 +387,21 @@ export function randomAssign(games: AssignGame[], members: AssignMember[], seed:
     bag[i] = bag[j] as string;
     bag[j] = tmp;
   }
+  const byId = new Map(members.map((m) => [m.id, m]));
   const inDateOrder = [...games].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   inDateOrder.forEach((g, i) => {
+    // Pull an able-to-attend member forward when the draw landed on someone who can't go.
+    let k = i;
+    while (k < bag.length) {
+      const m = byId.get(bag[k] as string);
+      if (m && canAttend(m, g.id)) break;
+      k++;
+    }
+    if (k < bag.length) {
+      const tmp = bag[i] as string;
+      bag[i] = bag[k] as string;
+      bag[k] = tmp;
+    }
     const id = bag[i];
     if (id) result[g.id] = id;
   });

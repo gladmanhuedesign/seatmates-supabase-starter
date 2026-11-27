@@ -54,6 +54,11 @@ function AssignPage() {
   if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can assign games.</p></AppShell>;
 
   async function apply(gameId: string, seats: string[] | null) {
+    if (!clearMode && holder) {
+      const answer = data.memberPrefs?.[holder]?.[gameId];
+      const name = holder === data.me ? "You" : memberById.get(holder)?.name || "This member";
+      if (answer === "cant" && !confirm(`${name} marked "can't go" for this game. Hand it to them anyway?`)) return;
+    }
     setPending(gameId + (seats?.join() ?? ""));
     try {
       await assign({ data: { groupId, gameIds: [gameId], seats, holderId: clearMode ? null : holder } });
@@ -105,6 +110,18 @@ function AssignPage() {
               )}
             </Card>
           )}
+          {!data.group.assignStartedAt && (
+            <Card className="mb-3 p-3">
+              <p className="font-semibold">Answers are still open</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                People are still saying which games they can make it to.{" "}
+                <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
+                  Lock answers and start
+                </Link>{" "}
+                before handing games out.
+              </p>
+            </Card>
+          )}
           <p className="mb-2 text-sm text-muted-foreground">Pick a person, then tap a game to give them every seat — or tap a single seat.</p>
           <div className="sticky top-[57px] z-10 -mx-4 mb-4 overflow-x-auto bg-background px-4 py-2">
             <div className="flex w-max gap-1.5">
@@ -141,6 +158,12 @@ function AssignPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold">vs {g.opponent_name}</p>
                       <p className="text-xs text-muted-foreground">{gameTime(g.starts_at)}</p>
+                      {!clearMode && holder && data.memberPrefs?.[holder]?.[g.id] === "cant" && (
+                        <p className="text-xs font-bold text-destructive">said can't go</p>
+                      )}
+                      {!clearMode && holder && data.memberPrefs?.[holder]?.[g.id] === "want" && (
+                        <p className="text-xs font-bold text-primary">really wants this one</p>
+                      )}
                     </div>
                   </button>
                   <div className="flex shrink-0 flex-wrap justify-end gap-1">

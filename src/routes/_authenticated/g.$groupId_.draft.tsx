@@ -60,6 +60,8 @@ function DraftPage() {
   }
 
   async function onPick(gameId: string) {
+    const answer = pickerPrefs[gameId];
+    if (answer === "cant" && !confirm("You marked \"can't go\" for this game. Pick it anyway?")) return;
     setBusy(true);
     try {
       const r = await pick({ data: { groupId, gameId } });
@@ -71,6 +73,9 @@ function DraftPage() {
     }
     setBusy(false);
   }
+
+  const pickerId = d?.currentUserId ?? null;
+  const pickerPrefs = !pickerId ? {} : pickerId === data.me ? data.myPrefs : data.memberPrefs?.[pickerId] ?? {};
 
   return (
     <AppShell title={data.group.name} back={<GroupBack />}>
@@ -87,9 +92,20 @@ function DraftPage() {
             </p>
           </div>
           {data.isAdmin ? (
-            <Button className="w-full" onClick={onStart} disabled={busy}>
-              {busy ? "Starting…" : "Start live draft"}
-            </Button>
+            <>
+              {!data.group.assignStartedAt && (
+                <p className="text-sm text-muted-foreground">
+                  Answers are still open — starting the draft locks them.{" "}
+                  <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
+                    See who's done
+                  </Link>
+                  .
+                </p>
+              )}
+              <Button className="w-full" onClick={onStart} disabled={busy}>
+                {busy ? "Starting…" : "Start live draft"}
+              </Button>
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">An admin needs to start it.</p>
           )}
@@ -138,6 +154,11 @@ function DraftPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">vs {g.opponent}</p>
                         <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
+                        {pickerPrefs[g.id] === "cant" && (
+                          <p className="text-xs font-bold text-destructive">
+                            {d.currentUserId === data.me ? "you said can't go" : "this person said can't go"}
+                          </p>
+                        )}
                       </div>
                       <Button size="sm" variant={canPick ? "default" : "outline"} disabled={!canPick || busy} onClick={() => onPick(g.id)}>
                         {canPick ? "Pick" : "—"}
