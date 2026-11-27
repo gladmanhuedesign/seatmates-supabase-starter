@@ -37,7 +37,7 @@ function NewGroup() {
   const teams = useQuery({ queryKey: ["teams", season], queryFn: () => fetchTeams({ data: { season } }), enabled: /^\d{4}$/.test(season) });
 
   async function onCreate() {
-    if (!name.trim() || !teamId) return toast.error("Add a name and pick a team");
+    if (!name.trim() || !teamId) { toast.error("Add a name and pick a team"); return; }
     setBusy(true);
     try {
       const r = await create({ data: { name: name.trim(), teamId, season } });

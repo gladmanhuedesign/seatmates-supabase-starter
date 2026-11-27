@@ -1,0 +1,343 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+import { offerQuery } from "@/lib/queries";
+import { awardOffer, claimOffer, handoffStep, makeOfferFree, withdrawOffer, type getOffer } from "@/lib/offers.functions";
+import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks } from "@/lib/rules";
+import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/offer/$offerId")({
+  head: () => ({
+    meta: [
+      { title: "Game offer — Seatmates" },
+      { name: "description", content: "A game offered through Seatmates." },
+      { property: "og:title", content: "Game offer — Seatmates" },
+      { property: "og:description", content: "A game offered through Seatmates." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(offerQuery(params.offerId)),
+  component: OfferPage,
+});
+
+const STATUS_LABEL: Record<string, string> = {
+  open: "Open",
+  awarded: "Awarded",
+  completed: "Done",
+  withdrawn: "Pulled back",
+  kept: "Kept",
+  selling: "Selling elsewhere",
+};
+
+function OfferPage() {
+  const { offerId } = Route.useParams();
+  const qc = useQueryClient();
+  const { data: o } = useSuspenseQuery(offerQuery(offerId));
+  const claim = useServerFn(claimOffer);
+  const award = useServerFn(awardOffer);
+  const withdraw = useServerFn(withdrawOffer);
+  const free = useServerFn(makeOfferFree);
+  const [busy, setBusy] = useState(false);
+
+  const back = <Link to="/home" aria-label="Back" className="-ml-1 p-1"><ArrowLeft className="size-5" /></Link>;
+  if (!o) {
+    return (
+      <AppShell title="Offer" back={back}>
+        <Empty>This offer isn't available to you. It may not have reached you yet, or it was pulled back.</Empty>
+      </AppShell>
+    );
+  }
+
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      await qc.invalidateQueries();
+      if (ok) toast.success(ok);
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    setBusy(false);
+  };
+
+  const hoursUntil = (new Date(o.game.starts_at).getTime() - Date.now()) / 3_600_000;
+  const warn = o.canManage && needsUnclaimedWarning(o.status, o.claimCount, hoursUntil);
+
+  return (
+    <AppShell title="Offer" back={back}>
+      <Card className="mb-5 overflow-hidden">
+        <div className="flex items-center gap-4 p-4">
+          <DateStub iso={o.game.starts_at} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{o.groupName}</p>
+            <h2 className="truncate font-display text-2xl font-extrabold">vs {o.game.opponent_name}</h2>
+            <p className="text-sm text-muted-foreground">{gameDate(o.game.starts_at)} · {gameTime(o.game.starts_at)}</p>
+          </div>
+          {o.game.opponent_logo && <img src={o.game.opponent_logo} alt="" className="size-12 shrink-0 object-contain" />}
+        </div>
+        <div className="stitch" />
+        <div className="grid grid-cols-3 divide-x text-center">
+          <Stat label="Seats" value={o.seats.join(", ")} />
+          <Stat label="Price" value={o.priceCents > 0 ? formatMoneySafe(o.priceCents) : "Free"} />
+          <Stat label="Status" value={STATUS_LABEL[o.status] ?? o.status} />
+        </div>
+        <div className="space-y-1 border-t px-4 py-3 text-sm">
+          {o.pkg?.section && <p>Section {o.pkg.section}, Row {o.pkg.row}{o.pkg.extras ? ` · ${o.pkg.extras}` : ""}</p>}
+          <p className="text-muted-foreground">Offered by {o.isHolder ? "you" : o.holderName}{o.claimRule === "first" ? " · first to claim gets it" : ""}</p>
+          {o.note && <p className="italic">"{o.note}"</p>}
+        </div>
+      </Card>
+
+      {warn && (
+        <Card className="mb-5 border-accent p-4">
+          <p className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-5 text-accent" /> Nobody's claimed it and the game is close</p>
+          <p className="mt-1 text-sm text-muted-foreground">Sell, give away, or keep?</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {o.priceCents > 0 && <Button size="sm" disabled={busy} onClick={() => run(() => free({ data: { offerId } }), "It's free now")}>Give it away</Button>}
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => withdraw({ data: { offerId, reason: "selling" } }), "Marked as selling elsewhere")}>I'll sell it</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => withdraw({ data: { offerId, reason: "kept" } }), "Kept")}>Keep it</Button>
+          </div>
+        </Card>
+      )}
+
+      {o.handoff && <HandoffPanel offerId={offerId} h={o.handoff} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} />}
+
+      {o.canClaim && (
+        <div className="mb-5">
+          {o.iClaimed ? (
+            <Card className="flex items-center gap-3 p-4">
+              <Check className="size-5 text-primary" />
+              <p className="flex-1 font-semibold">You asked for it. {o.claimRule === "award" ? "The holder will pick soon." : ""}</p>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => claim({ data: { offerId, want: false } }))}>Never mind</Button>
+            </Card>
+          ) : (
+            <Button
+              className="h-12 w-full text-base"
+              disabled={busy}
+              onClick={() => run(async () => {
+                const r = await claim({ data: { offerId, want: true } });
+                if (r.awarded) toast.success("It's yours!");
+              })}
+            >
+              I want it
+            </Button>
+          )}
+        </div>
+      )}
+
+      {o.canManage && o.status === "open" && (
+        <>
+          <Section title={`Who wants it (${o.claims.length})`}>
+            {o.claims.length === 0 ? (
+              <Empty>No one yet.</Empty>
+            ) : (
+              <div className="space-y-2">
+                {o.claims.map((c) => (
+                  <Card key={c.userId} className="flex items-center gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{c.name || "Someone"}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(c.at).toLocaleString()}</p>
+                    </div>
+                    <Button size="sm" disabled={busy} onClick={() => run(() => award({ data: { offerId, userId: c.userId } }), `Awarded to ${c.name}`)}>Award</Button>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </Section>
+          <Section title="Who's heard">
+            <ol className="space-y-1.5">
+              {o.tiers.map((t) => (
+                <li key={t.idx} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${t.opened ? "bg-card" : "bg-muted text-muted-foreground"}`}>
+                  <span className="font-mono text-xs">{t.idx + 1}</span>
+                  <span className="flex-1 font-semibold">{t.label}</span>
+                  <span>{t.count} {t.count === 1 ? "person" : "people"}</span>
+                  {t.idx === o.currentTier && o.tierDeadline && o.claims.length === 0 && <span className="text-xs text-accent">next in {timeLeft(o.tierDeadline).replace(" left", "")}</span>}
+                  {t.opened && t.idx !== o.currentTier && <Check className="size-4 text-primary" />}
+                </li>
+              ))}
+            </ol>
+          </Section>
+          <Button variant="ghost" className="w-full text-destructive" disabled={busy} onClick={() => confirm("Pull this offer back?") && run(() => withdraw({ data: { offerId, reason: "withdrawn" } }), "Offer pulled back")}>
+            Pull back offer
+          </Button>
+        </>
+      )}
+    </AppShell>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="px-2 py-3">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="truncate font-display text-lg font-bold">{value}</p>
+    </div>
+  );
+}
+
+type OfferData = NonNullable<Awaited<ReturnType<typeof getOffer>>>;
+type Handoff = NonNullable<OfferData["handoff"]>;
+type PayApp = "venmo" | "cashapp" | "paypal" | "zelle" | "cash" | "other";
+const APP_LABELS: Record<PayApp, string> = { venmo: "Venmo", cashapp: "Cash App", paypal: "PayPal", zelle: "Zelle", cash: "Cash", other: "Other" };
+
+const STEPS = [
+  { key: "awaiting_payment", label: "Pay" },
+  { key: "payment_sent", label: "Confirm" },
+  { key: "awaiting_transfer", label: "Transfer" },
+  { key: "transferred", label: "Accept" },
+  { key: "complete", label: "Done" },
+] as const;
+
+function HandoffPanel({ offerId, h, gameLabel }: { offerId: string; h: Handoff; gameLabel: string }) {
+  const qc = useQueryClient();
+  const step = useServerFn(handoffStep);
+  const [busy, setBusy] = useState(false);
+  const [app, setApp] = useState<PayApp | null>(null);
+  const free = h.amountCents === 0;
+  const steps = free ? STEPS.filter((s) => s.key !== "awaiting_payment" && s.key !== "payment_sent") : STEPS;
+  const idx = steps.findIndex((s) => s.key === h.status);
+
+  const act = async (action: "mark_sent" | "confirm_paid" | "deny_paid" | "mark_transferred" | "accept" | "override", app?: PayApp) => {
+    setBusy(true);
+    try {
+      await step({ data: { handoffId: h.id, action, ...(app ? { app } : {}) } });
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    setBusy(false);
+  };
+  const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Copied"));
+  const note = `Seatmates ${gameLabel}`;
+
+  if (h.status === "lapsed") return null;
+
+  return (
+    <Section title={h.status === "complete" ? "Handoff complete" : "Handoff"}>
+      <Card className="p-4">
+        <ol className="mb-4 flex items-center gap-1">
+          {steps.map((s, i) => (
+            <li key={s.key} className="flex flex-1 flex-col items-center gap-1">
+              <span className={`h-1.5 w-full rounded-full ${i <= idx ? "bg-primary" : "bg-muted"}`} />
+              <span className={`text-[10px] font-bold uppercase ${i === idx ? "text-primary" : "text-muted-foreground"}`}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mb-3 text-sm text-muted-foreground">
+          {h.buyerName} gets the tickets{free ? " (free)" : ` for ${formatMoneySafe(h.amountCents)}`}. {h.senderName} sends them in Ticketmaster.
+        </p>
+
+        {h.status === "awaiting_payment" && h.iAm.buyer && (
+          <div className="space-y-3">
+            {h.disputed && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">The seller hasn't received your payment yet. Check it went through.</p>}
+            <p className="font-semibold">Pay {formatMoneySafe(h.amountCents)} <span className="font-normal text-muted-foreground">· {timeLeft(h.payDeadline)}</span></p>
+            <PayButtons handles={h.sellerHandles} amountCents={h.amountCents} note={note} onCopy={copy} />
+            <div>
+              <p className="mb-1.5 text-sm font-semibold">Paid with</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(APP_LABELS) as PayApp[]).map((k) => (
+                  <button key={k} type="button" aria-pressed={app === k} onClick={() => setApp(k)} className={`rounded-full border px-3 py-1 text-sm font-semibold ${app === k ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+                    {APP_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button className="h-11 w-full" disabled={busy || !app} onClick={() => app && act("mark_sent", app)}>I sent it</Button>
+          </div>
+        )}
+        {h.status === "awaiting_payment" && !h.iAm.buyer && <p className="text-sm">Waiting for {h.buyerName} to pay · {timeLeft(h.payDeadline)}. If time runs out, you can pick someone else.</p>}
+
+        {h.status === "payment_sent" && h.iAm.seller && (
+          <div className="space-y-2">
+            <p className="font-semibold">{h.buyerName} says they paid{h.appUsed ? ` with ${h.appUsed}` : ""}. Did you get it?</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button disabled={busy} onClick={() => act("confirm_paid")}>Got it</Button>
+              <Button variant="outline" disabled={busy} onClick={() => act("deny_paid")}>Haven't received it</Button>
+            </div>
+          </div>
+        )}
+        {h.status === "payment_sent" && !h.iAm.seller && <p className="text-sm">Waiting for the seller to confirm the payment.</p>}
+
+        {h.status === "awaiting_transfer" && h.iAm.sender && (
+          <div className="space-y-3">
+            <p className="font-semibold">Send the tickets to {h.buyerName}</p>
+            {h.buyerEmail ? (
+              <div className="flex gap-2">
+                <code className="min-w-0 flex-1 truncate rounded-lg border bg-muted px-3 py-2 text-sm">{h.buyerEmail}</code>
+                <Button variant="outline" size="icon" onClick={() => copy(h.buyerEmail!)} aria-label="Copy buyer email"><Copy /></Button>
+              </div>
+            ) : (
+              <p className="text-sm text-accent">{h.buyerName} hasn't added a transfer email yet. Ask them to add it in their profile.</p>
+            )}
+            <Button asChild variant="outline" className="w-full">
+              <a href="https://www.ticketmaster.com/user/orders" target="_blank" rel="noreferrer"><ExternalLink /> Open Ticketmaster</a>
+            </Button>
+            <Button className="h-11 w-full" disabled={busy} onClick={() => act("mark_transferred")}>Transferred</Button>
+          </div>
+        )}
+        {h.status === "awaiting_transfer" && !h.iAm.sender && <p className="text-sm">Waiting for {h.senderName} to send the tickets.</p>}
+
+        {h.status === "transferred" && h.iAm.buyer && (
+          <div className="space-y-2">
+            <p className="font-semibold">Tickets are on the way. Accept them in Ticketmaster, then tap below.</p>
+            <Button className="h-11 w-full" disabled={busy} onClick={() => act("accept")}>Got them</Button>
+          </div>
+        )}
+        {h.status === "transferred" && !h.iAm.buyer && <p className="text-sm">Waiting for {h.buyerName} to accept the tickets.</p>}
+
+        {h.status === "complete" && <p className="flex items-center gap-2 font-semibold text-primary"><Check className="size-5" /> All done. The calendar and ledger are updated.</p>}
+
+        {h.iAm.owner && h.status !== "complete" && (
+          <Button variant="ghost" size="sm" className="mt-3 w-full text-muted-foreground" disabled={busy} onClick={() => confirm("Mark the current step done for everyone?") && act("override")}>
+            Owner: mark this step done
+          </Button>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+function PayButtons({
+  handles, amountCents, note, onCopy,
+}: {
+  handles: { venmo: string | null; cashapp: string | null; paypal: string | null; zelle: string | null } | null;
+  amountCents: number;
+  note: string;
+  onCopy: (t: string) => void;
+}) {
+  if (!handles || (!handles.venmo && !handles.cashapp && !handles.paypal && !handles.zelle)) {
+    return <p className="text-sm text-accent">The seller hasn't added payment handles yet. Ask them how they'd like to be paid.</p>;
+  }
+  return (
+    <div className="space-y-2">
+      {handles.venmo && (() => {
+        const v = venmoLinks(handles.venmo, amountCents, note);
+        return (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <Button asChild variant="outline"><a href={v.app}>Pay with Venmo</a></Button>
+            <Button asChild variant="ghost" size="sm"><a href={v.web} target="_blank" rel="noreferrer">Web</a></Button>
+          </div>
+        );
+      })()}
+      {handles.cashapp && <Button asChild variant="outline" className="w-full"><a href={cashAppLink(handles.cashapp, amountCents)} target="_blank" rel="noreferrer">Pay with Cash App</a></Button>}
+      {handles.paypal && <Button asChild variant="outline" className="w-full"><a href={paypalLink(handles.paypal, amountCents)} target="_blank" rel="noreferrer">Pay with PayPal</a></Button>}
+      {handles.zelle && (
+        <div className="rounded-lg border bg-muted/50 p-3 text-sm">
+          <p className="font-semibold">Zelle</p>
+          <div className="mt-1 flex gap-2">
+            <code className="min-w-0 flex-1 truncate">{handles.zelle}</code>
+            <Button size="sm" variant="outline" onClick={() => onCopy(handles.zelle!)}><Copy /> Copy</Button>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Open your bank app → Zelle → Send, paste this, enter {formatMoneySafe(amountCents)}.</p>
+        </div>
+      )}
+    </div>
+  );
+}

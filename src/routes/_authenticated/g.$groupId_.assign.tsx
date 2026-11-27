@@ -1,0 +1,138 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
+import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { groupQuery } from "@/lib/queries";
+import { assignSeats } from "@/lib/groups.functions";
+import { errMsg, gameTime, memberBg } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/g/$groupId_/assign")({
+  head: () => ({
+    meta: [
+      { title: "Assign games — Seatmates" },
+      { name: "description", content: "Hand out games and seats to members." },
+      { property: "og:title", content: "Assign games — Seatmates" },
+      { property: "og:description", content: "Hand out games and seats to members." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(groupQuery(params.groupId)),
+  component: AssignPage,
+});
+
+function AssignPage() {
+  const { groupId } = Route.useParams();
+  const qc = useQueryClient();
+  const { data } = useSuspenseQuery(groupQuery(groupId));
+  const assign = useServerFn(assignSeats);
+  const members = data.members.filter((m) => m.roles.some((r) => r !== "friend"));
+  const [holder, setHolder] = useState<string | null>(members[0]?.userId ?? null);
+  const [clearMode, setClearMode] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
+
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    const seen = new Set<string>();
+    for (const h of data.holdings) {
+      if (!h.holder_id) continue;
+      const k = `${h.team_game_id}:${h.holder_id}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      c.set(h.holder_id, (c.get(h.holder_id) ?? 0) + 1);
+    }
+    return c;
+  }, [data.holdings]);
+
+  if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can assign games.</p></AppShell>;
+
+  async function apply(gameId: string, seats: string[] | null) {
+    setPending(gameId + (seats?.join() ?? ""));
+    try {
+      await assign({ data: { groupId, gameIds: [gameId], seats, holderId: clearMode ? null : holder } });
+      await qc.invalidateQueries({ queryKey: ["group", groupId] });
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+    setPending(null);
+  }
+
+  const upcoming = data.games.filter((g) => new Date(g.starts_at).getTime() > Date.now() - 4 * 3600_000);
+
+  return (
+    <AppShell title={data.group.name} back={<GroupBack />}>
+      <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
+      {data.pkg.seats.length === 0 ? (
+        <Empty>Add your seats first in <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Setup</Link>.</Empty>
+      ) : (
+        <>
+          <p className="mb-2 text-sm text-muted-foreground">Pick a person, then tap a game to give them every seat — or tap a single seat.</p>
+          <div className="sticky top-[57px] z-10 -mx-4 mb-4 overflow-x-auto bg-background px-4 py-2">
+            <div className="flex w-max gap-1.5">
+              {members.map((m) => (
+                <button
+                  key={m.userId}
+                  type="button"
+                  aria-pressed={!clearMode && holder === m.userId}
+                  onClick={() => { setHolder(m.userId); setClearMode(false); }}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${!clearMode && holder === m.userId ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+                >
+                  <span className={`size-2.5 rounded-full ${memberBg(m.color)}`} />
+                  {m.userId === data.me ? "Me" : m.name || "Member"}
+                  <span className="font-mono text-xs opacity-70">{counts.get(m.userId) ?? 0}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={clearMode}
+                onClick={() => setClearMode(true)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${clearMode ? "border-destructive bg-destructive text-destructive-foreground" : "bg-card"}`}
+              >
+                Unassign
+              </button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {upcoming.map((g) => {
+              const hs = data.holdings.filter((h) => h.team_game_id === g.id);
+              return (
+                <Card key={g.id} className="flex items-center gap-3 p-2.5">
+                  <button type="button" onClick={() => apply(g.id, null)} disabled={!!pending} aria-label={`Assign all seats vs ${g.opponent_name} on ${new Date(g.starts_at).toDateString()}`} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <DateStub iso={g.starts_at} />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">vs {g.opponent_name}</p>
+                      <p className="text-xs text-muted-foreground">{gameTime(g.starts_at)}</p>
+                    </div>
+                  </button>
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {data.pkg.seats.map((seat) => {
+                      const h = hs.find((x) => x.seat === seat);
+                      const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
+                      return (
+                        <button
+                          key={seat}
+                          type="button"
+                          disabled={!!pending}
+                          onClick={() => apply(g.id, [seat])}
+                          title={m?.name ?? "Unassigned"}
+                          aria-label={`Seat ${seat}: ${m?.name ?? "unassigned"}`}
+                          className={`size-8 rounded-md font-mono text-xs font-bold ${h?.holder_id ? `${memberBg(m?.color)} text-chalk` : "border border-dashed bg-card text-muted-foreground"}`}
+                        >
+                          {seat}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </AppShell>
+  );
+}

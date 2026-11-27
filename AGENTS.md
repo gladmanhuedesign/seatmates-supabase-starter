@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Seatmates architecture rules
+- Web-only app (mobile-first). Native app is built separately by the user; don't add native tooling here.
+- Database access goes through server functions (`src/lib/*.functions.ts`) using the admin client after explicit membership/role checks in `src/lib/access.server.ts`. Group tables have RLS on with no client policies on purpose; only `profiles` (own row) and `teams`/`team_games` (signed-in read) are client-readable. Why: per-group privacy rules (handles, emails, phones) are easier to enforce in one place.
+- Group roles live in `group_roles` (one row per role per group), never on profiles. Why: one person can hold several roles per group.
+- Business rules (tier windows, payment windows, tier ordering, handoff state machine, dues split, seat moves) live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Change both together.
+- Offer tiers and payment deadlines advance lazily (`tickOffers`) whenever offers, groups or home are read; no cron. Why: user-managed Supabase can't run scheduled HTTP callbacks here, and every visible state is re-checked on read.
+- Schedules come from API-Sports (MLB league 1) and resync when a group page loads and the last sync is over 24h old, or on the admin Resync button. Moved games keep holders and set `moved_at`.
+- Sign-in codes: Supabase Send SMS hook → `/api/public/sms-hook` (Standard Webhooks signature) → Telnyx. Offer/award texts use the same Telnyx sender and never block the flow on failure.
+- Design: ballpark scorecard look — cream paper background, field green primary, stitch-red accent, Bricolage Grotesque + JetBrains Mono; member colors are `--member-0..7` tokens.

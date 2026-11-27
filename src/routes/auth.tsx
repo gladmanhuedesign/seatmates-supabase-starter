@@ -43,11 +43,11 @@ function AuthPage() {
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     const e164 = toE164(phone);
-    if (e164.length < 11) return toast.error("Enter a full phone number");
+    if (e164.length < 11) { toast.error("Enter a full phone number"); return; }
     setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setSentTo(e164);
   }
 
@@ -58,7 +58,7 @@ function AuthPage() {
     setBusy(false);
     if (error) {
       setCode("");
-      return toast.error("That code didn't work. Check it and try again.");
+      { toast.error("That code didn't work. Check it and try again."); return; }
     }
     router.history.replace(search.redirect ?? "/home");
   }

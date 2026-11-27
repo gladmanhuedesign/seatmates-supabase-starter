@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import {
   MEMBER_ROLES,
@@ -212,16 +213,16 @@ export const handoffStep = createServerFn({ method: "POST" })
     const next = nextHandoffStatus(status, action);
     if (!next) throw new Error(status === "lapsed" ? "The payment time ran out" : "That step isn't available now");
     const now = new Date().toISOString();
-    const patch: Record<string, unknown> = { status: next };
+    const patch: TablesUpdate<"handoffs"> = { status: next };
     if (action === "mark_sent") {
-      patch["paid_marked_at"] = now;
-      patch["app_used"] = data.app ?? h.app_used ?? "other";
-      patch["pay_deadline"] = null;
+      patch.paid_marked_at = now;
+      patch.app_used = data.app ?? h.app_used ?? "other";
+      patch.pay_deadline = null;
     }
     if (action === "confirm_paid") Object.assign(patch, { confirmed_at: now, payment_disputed: false });
     if (action === "deny_paid") Object.assign(patch, { payment_disputed: true, paid_marked_at: null });
-    if (action === "mark_transferred") patch["transferred_at"] = now;
-    if (action === "accept") patch["accepted_at"] = now;
+    if (action === "mark_transferred") patch.transferred_at = now;
+    if (action === "accept") patch.accepted_at = now;
     const { data: updated } = await db.from("handoffs").update(patch).eq("id", h.id).eq("status", status).select("id");
     if (!updated?.length) throw new Error("Someone just updated this step. Refresh and try again.");
     if (next === "complete") await completeHandoff(h.id);

@@ -4,7 +4,7 @@ import { ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
-import { formatMoney, gameDate, gameTime } from "@/lib/format";
+import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
