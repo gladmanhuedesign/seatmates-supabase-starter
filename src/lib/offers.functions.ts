@@ -1,0 +1,239 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import {
+  MEMBER_ROLES,
+  awardRecord,
+  canSeeOffer,
+  completeHandoff,
+  createOfferRecord,
+  getRoles,
+  profileNames,
+  requireRole,
+  tickOffers,
+} from "./access.server";
+import { requestOrigin } from "./origin.server";
+import { actorFor, forwardAction, nextHandoffStatus, type HandoffAction, type HandoffStatus } from "./rules";
+
+const uuid = z.string().uuid();
+
+export const createOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        groupId: uuid,
+        gameId: uuid,
+        seats: z.array(z.string().min(1).max(10)).min(1).max(12),
+        priceCents: z.number().int().min(0).max(10_000_000),
+        note: z.string().trim().max(300),
+        claimRule: z.enum(["award", "first"]),
+        order: z.array(z.enum(["inner", "group", "outer"])).length(3),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId);
+    const id = await createOfferRecord({ ...data, holderId: context.userId, origin: requestOrigin() });
+    return { id };
+  });
+
+export const getOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const me = context.userId;
+    await tickOffers([data.offerId], requestOrigin());
+    const access = await canSeeOffer(data.offerId, me);
+    if (!access.visible) return null;
+    const { data: o } = await db
+      .from("offers")
+      .select("*, groups(name), team_games(starts_at, opponent_name, opponent_logo, moved_at), offer_tiers(idx, label, user_ids, opened_at), claims(user_id, created_at)")
+      .eq("id", data.offerId)
+      .single();
+    if (!o) return null;
+    const { data: pkg } = await db.from("packages").select("section, row_label, extras").eq("group_id", o.group_id).maybeSingle();
+    const isHolder = o.holder_id === me;
+    const canManage = isHolder || !!access.isManager;
+    const claims = o.claims as { user_id: string; created_at: string }[];
+    const { data: handoffs } = await db.from("handoffs").select("*").eq("offer_id", o.id).order("created_at", { ascending: false });
+    const active = (handoffs ?? []).find((h) => h.status !== "lapsed") ?? null;
+    const ids = [o.holder_id, ...claims.map((c) => c.user_id), ...(active ? [active.buyer_id, active.sender_id] : [])];
+    const names = await profileNames(ids);
+    const isOwner = access.roles?.includes("owner") ?? false;
+
+    let handoff = null;
+    if (active && (active.buyer_id === me || active.seller_id === me || active.sender_id === me || canManage || isOwner)) {
+      const live = active.status !== "complete";
+      // Payment handles only to the buyer, the transfer email only to the ticket sender, while the handoff is live.
+      const seller = live && active.buyer_id === me
+        ? (await db.from("profiles").select("venmo, cashapp, paypal, zelle").eq("id", active.seller_id).single()).data
+        : null;
+      const buyerEmail = live && active.sender_id === me
+        ? (await db.from("profiles").select("transfer_email").eq("id", active.buyer_id).single()).data?.transfer_email ?? null
+        : null;
+      handoff = {
+        id: active.id,
+        status: active.status as HandoffStatus,
+        amountCents: active.amount_cents,
+        payDeadline: active.pay_deadline,
+        disputed: active.payment_disputed,
+        appUsed: active.app_used,
+        buyerName: names.get(active.buyer_id)?.name ?? "",
+        senderName: names.get(active.sender_id)?.name ?? "",
+        iAm: {
+          buyer: active.buyer_id === me,
+          seller: active.seller_id === me,
+          sender: active.sender_id === me,
+          owner: isOwner,
+        },
+        sellerHandles: seller,
+        buyerEmail,
+      };
+    }
+    const tiers = (o.offer_tiers as { idx: number; label: string; user_ids: string[]; opened_at: string | null }[]).sort((a, b) => a.idx - b.idx);
+    const game = o.team_games as unknown as { starts_at: string; opponent_name: string; opponent_logo: string | null; moved_at: string | null };
+    return {
+      id: o.id,
+      groupId: o.group_id,
+      groupName: (o.groups as unknown as { name: string }).name,
+      status: o.status,
+      seats: o.seats,
+      priceCents: o.price_cents,
+      note: o.note,
+      claimRule: o.claim_rule,
+      currentTier: o.current_tier,
+      tierDeadline: o.tier_deadline,
+      game,
+      pkg: pkg ? { section: pkg.section, row: pkg.row_label, extras: pkg.extras } : null,
+      holderName: names.get(o.holder_id)?.name ?? "",
+      isHolder,
+      canManage,
+      iClaimed: claims.some((c) => c.user_id === me),
+      canClaim: !!access.reached && !isHolder && o.status === "open",
+      claimCount: claims.length,
+      claims: canManage ? claims.map((c) => ({ userId: c.user_id, name: names.get(c.user_id)?.name ?? "", at: c.created_at })) : [],
+      tiers: canManage ? tiers.map((t) => ({ idx: t.idx, label: t.label, count: t.user_ids.length, opened: !!t.opened_at })) : [],
+      handoff,
+    };
+  });
+
+export const claimOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid, want: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const access = await canSeeOffer(data.offerId, context.userId);
+    if (!access.reached) throw new Error("This offer hasn't reached you");
+    const { data: o } = await db.from("offers").select("status, claim_rule").eq("id", data.offerId).single();
+    if (o?.status !== "open") throw new Error("This offer isn't open anymore");
+    if (!data.want) {
+      await db.from("claims").delete().eq("offer_id", data.offerId).eq("user_id", context.userId);
+      return { awarded: false };
+    }
+    await db.from("claims").upsert({ offer_id: data.offerId, user_id: context.userId }, { onConflict: "offer_id,user_id", ignoreDuplicates: true });
+    if (o.claim_rule === "first") {
+      try {
+        await awardRecord(data.offerId, context.userId, requestOrigin());
+        return { awarded: true };
+      } catch {
+        return { awarded: false };
+      }
+    }
+    return { awarded: false };
+  });
+
+async function requireOfferManager(offerId: string, userId: string) {
+  const access = await canSeeOffer(offerId, userId);
+  if (!(access.holderId === userId || access.isManager)) throw new Error("Only the holder or an admin can do that");
+  return access;
+}
+
+export const awardOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid, userId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireOfferManager(data.offerId, context.userId);
+    await awardRecord(data.offerId, data.userId, requestOrigin());
+    return { ok: true };
+  });
+
+export const withdrawOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid, reason: z.enum(["withdrawn", "kept", "selling"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireOfferManager(data.offerId, context.userId);
+    const { data: done } = await db.from("offers").update({ status: data.reason, tier_deadline: null }).eq("id", data.offerId).eq("status", "open").select("id");
+    if (!done?.length) throw new Error("It can only be pulled back before it's awarded");
+    return { ok: true };
+  });
+
+export const makeOfferFree = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireOfferManager(data.offerId, context.userId);
+    await db.from("offers").update({ price_cents: 0 }).eq("id", data.offerId).eq("status", "open");
+    return { ok: true };
+  });
+
+export const handoffStep = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        handoffId: uuid,
+        action: z.enum(["mark_sent", "confirm_paid", "deny_paid", "mark_transferred", "accept", "override"]),
+        app: z.enum(["venmo", "cashapp", "paypal", "zelle", "cash", "other"]).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const me = context.userId;
+    await tickOffers(
+      [((await db.from("handoffs").select("offer_id").eq("id", data.handoffId).single()).data?.offer_id) ?? ""].filter(Boolean),
+      requestOrigin(),
+    );
+    const { data: h } = await db.from("handoffs").select("*").eq("id", data.handoffId).single();
+    if (!h) throw new Error("Handoff not found");
+    const status = h.status as HandoffStatus;
+    let action: HandoffAction | null;
+    if (data.action === "override") {
+      const roles = await getRoles(h.group_id, me);
+      if (!roles.includes("owner")) throw new Error("Only the owner can override a step");
+      action = forwardAction(status);
+    } else {
+      action = data.action;
+      const actor = actorFor(status);
+      const who = actor === "buyer" ? h.buyer_id : actor === "seller" ? h.seller_id : actor === "sender" ? h.sender_id : null;
+      if (who !== me) throw new Error("This step isn't yours");
+    }
+    if (!action) throw new Error("Nothing to do here");
+    const next = nextHandoffStatus(status, action);
+    if (!next) throw new Error(status === "lapsed" ? "The payment time ran out" : "That step isn't available now");
+    const now = new Date().toISOString();
+    const patch: Record<string, unknown> = { status: next };
+    if (action === "mark_sent") {
+      patch["paid_marked_at"] = now;
+      patch["app_used"] = data.app ?? h.app_used ?? "other";
+      patch["pay_deadline"] = null;
+    }
+    if (action === "confirm_paid") Object.assign(patch, { confirmed_at: now, payment_disputed: false });
+    if (action === "deny_paid") Object.assign(patch, { payment_disputed: true, paid_marked_at: null });
+    if (action === "mark_transferred") patch["transferred_at"] = now;
+    if (action === "accept") patch["accepted_at"] = now;
+    const { data: updated } = await db.from("handoffs").update(patch).eq("id", h.id).eq("status", status).select("id");
+    if (!updated?.length) throw new Error("Someone just updated this step. Refresh and try again.");
+    if (next === "complete") await completeHandoff(h.id);
+    return { status: next };
+  });
+
+/** Holder's open offers for a game, so the offer form can hide seats already offered. */
+export const offeredSeats = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, [...MEMBER_ROLES, "friend"]);
+    const { data: offers } = await db.from("offers").select("seats").eq("group_id", data.groupId).eq("team_game_id", data.gameId).in("status", ["open", "awarded"]);
+    return (offers ?? []).flatMap((o) => o.seats);
+  });

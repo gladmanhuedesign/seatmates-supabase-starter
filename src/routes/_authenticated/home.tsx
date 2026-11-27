@@ -1,0 +1,154 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ChevronRight, Plus, TriangleAlert } from "lucide-react";
+import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+import { homeQuery, meQuery } from "@/lib/queries";
+import { formatMoney, gameDate, gameTime } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/home")({
+  head: () => ({
+    meta: [
+      { title: "Home — Seatmates" },
+      { name: "description", content: "Your games, offers and steps waiting on you." },
+      { property: "og:title", content: "Home — Seatmates" },
+      { property: "og:description", content: "Your games, offers and steps waiting on you." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(homeQuery()), context.queryClient.ensureQueryData(meQuery())]),
+  component: HomePage,
+});
+
+function HomePage() {
+  const { data } = useSuspenseQuery(homeQuery());
+  const { data: me } = useSuspenseQuery(meQuery());
+  const tasks = data.tasks.filter((t) => t.need);
+
+  return (
+    <AppShell>
+      {!me.display_name && (
+        <Card className="mb-6 border-accent/40 p-4">
+          <p className="font-semibold">Add your name and payment handles</p>
+          <p className="text-sm text-muted-foreground">So people know who's offering, and buyers can pay you in one tap.</p>
+          <Button asChild size="sm" className="mt-3"><Link to="/profile">Set up profile</Link></Button>
+        </Card>
+      )}
+
+      {tasks.length > 0 && (
+        <Section title="Waiting on you">
+          <div className="space-y-2">
+            {tasks.map((t) => (
+              <Link key={t.id} to="/offer/$offerId" params={{ offerId: t.offerId }}>
+                <Card className="flex items-center gap-3 border-accent/50 p-3">
+                  <TriangleAlert className="size-5 shrink-0 text-accent" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{t.need}</p>
+                    <p className="truncate text-sm text-muted-foreground">vs {t.opponent} · {gameDate(t.startsAt)}</p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Games offered to you">
+        {data.offersToMe.length === 0 ? (
+          <Empty>Nothing offered to you right now.</Empty>
+        ) : (
+          <div className="space-y-2">
+            {data.offersToMe.map((o) => (
+              <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
+                <Card className="flex items-center gap-3 p-3">
+                  <DateStub iso={o.startsAt} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">vs {o.opponent}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {o.seats} seat{o.seats > 1 ? "s" : ""} · {o.priceCents > 0 ? formatMoney(o.priceCents) : "Free"} · from {o.holder}
+                    </p>
+                  </div>
+                  {o.claimed ? <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">You asked</span> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {!data.isFriendOnly && (
+        <Section title="My next games" action={<Link to="/tickets" className="text-sm font-semibold text-primary">See all</Link>}>
+          {data.myGames.length === 0 ? (
+            <Empty>No games assigned to you yet.</Empty>
+          ) : (
+            <div className="space-y-2">
+              {data.myGames.slice(0, 3).map((g) => (
+                <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
+                  <Card className="flex items-center gap-3 p-3">
+                    <DateStub iso={g.startsAt} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">vs {g.opponent}</p>
+                      <p className="text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")}</p>
+                      {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
+                    </div>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Section>
+      )}
+
+      {data.myOffers.length > 0 && (
+        <Section title="Your offers">
+          <div className="space-y-2">
+            {data.myOffers.map((o) => (
+              <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
+                <Card className="flex items-center gap-3 p-3">
+                  <DateStub iso={o.startsAt} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">vs {o.opponent}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {o.status === "awarded" ? "Awarded — handoff in progress" : `${o.claims} want${o.claims === 1 ? "s" : ""} it`}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section
+        title="Groups"
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/groups/new"><Plus /> New group</Link>
+          </Button>
+        }
+      >
+        {data.groups.length === 0 ? (
+          <Empty>Create a group for your season tickets, or open an invite link someone sent you.</Empty>
+        ) : (
+          <div className="space-y-2">
+            {data.groups.map((g) => (
+              <Link key={g.id} to="/g/$groupId" params={{ groupId: g.id }}>
+                <Card className="flex items-center gap-3 p-3">
+                  {g.logo ? <img src={g.logo} alt="" className="size-10 shrink-0 object-contain" /> : <div className="size-10 shrink-0 rounded-lg bg-secondary" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{g.name}</p>
+                    <p className="truncate text-sm text-muted-foreground">{g.team ?? "No team"} · {g.season} · {g.roles.join(", ")}</p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Section>
+    </AppShell>
+  );
+}

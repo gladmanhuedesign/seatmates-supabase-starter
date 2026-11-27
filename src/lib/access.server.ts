@@ -1,0 +1,310 @@
+import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import {
+  HOUR,
+  buildTiers,
+  initialHandoffStatus,
+  isPaymentLapsed,
+  paymentWindowHours,
+  seatsToMove,
+  tierWindowHours,
+  type HandoffStatus,
+  type TierSource,
+} from "./rules";
+import { sendText } from "./sms.server";
+
+export type Role = "owner" | "admin" | "member" | "friend";
+export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
+
+export async function getRoles(groupId: string, userId: string): Promise<Role[]> {
+  const { data } = await db.from("group_roles").select("role").eq("group_id", groupId).eq("user_id", userId);
+  return (data ?? []).map((r) => r.role as Role);
+}
+
+/** Throws unless the user belongs to the group, and, when roles are given, holds one of them. */
+export async function requireRole(groupId: string, userId: string, roles?: Role[]): Promise<Role[]> {
+  const mine = await getRoles(groupId, userId);
+  if (mine.length === 0) throw new Error("You're not in this group");
+  if (roles && !mine.some((r) => roles.includes(r))) throw new Error("You don't have permission to do that");
+  return mine;
+}
+
+export async function profileNames(ids: string[]) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map<string, { name: string; avatar: string | null }>();
+  const { data } = await db.from("profiles").select("id, display_name, avatar_url").in("id", unique);
+  return new Map((data ?? []).map((p) => [p.id, { name: p.display_name || "New member", avatar: p.avatar_url }]));
+}
+
+export async function phoneOf(userId: string): Promise<string | null> {
+  const { data } = await db.auth.admin.getUserById(userId);
+  return data.user?.phone || null;
+}
+
+function hoursUntil(iso: string) {
+  return (new Date(iso).getTime() - Date.now()) / HOUR;
+}
+
+async function textOfferTier(offerId: string, userIds: string[], origin: string | null) {
+  if (!origin || userIds.length === 0) return;
+  const { data: offer } = await db
+    .from("offers")
+    .select("price_cents, seats, holder_id, team_games(starts_at, opponent_name)")
+    .eq("id", offerId)
+    .single();
+  if (!offer) return;
+  const names = await profileNames([offer.holder_id]);
+  const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
+  const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
+  const text = `Seatmates: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${offer.seats.length} seat(s) vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
+  await Promise.all(
+    userIds.map(async (id) => {
+      const phone = await phoneOf(id);
+      if (phone) await sendText(phone, text);
+    }),
+  );
+}
+
+/** Seats each user holds for a game in a group. */
+export async function holdingsFor(groupId: string, gameId: string) {
+  const { data } = await db
+    .from("seat_holdings")
+    .select("seat, holder_id")
+    .eq("group_id", groupId)
+    .eq("team_game_id", gameId);
+  return data ?? [];
+}
+
+/** Builds tier recipients from circles and membership. */
+export async function tierSources(groupId: string, holderId: string): Promise<Record<TierSource, string[]>> {
+  const [{ data: circles }, { data: roles }] = await Promise.all([
+    db.from("circles").select("id, owner_user_id, kind, rank, circle_members(user_id)").eq("group_id", groupId).order("rank"),
+    db.from("group_roles").select("user_id, role").eq("group_id", groupId),
+  ]);
+  const members = [...new Set((roles ?? []).filter((r) => MEMBER_ROLES.includes(r.role as Role)).map((r) => r.user_id))];
+  const ids = (c: { circle_members: { user_id: string }[] }) => c.circle_members.map((m) => m.user_id);
+  const all = (circles ?? []) as unknown as { owner_user_id: string | null; kind: string; circle_members: { user_id: string }[] }[];
+  const inner = all.filter((c) => c.owner_user_id === holderId && c.kind === "inner").flatMap(ids);
+  const outer = [
+    ...all.filter((c) => c.owner_user_id === holderId && c.kind === "outer").flatMap(ids),
+    ...all.filter((c) => c.owner_user_id === null).flatMap(ids),
+  ];
+  return { inner, group: members, outer };
+}
+
+export async function createOfferRecord(input: {
+  groupId: string;
+  gameId: string;
+  holderId: string;
+  seats: string[];
+  priceCents: number;
+  note: string;
+  claimRule: "award" | "first";
+  order: TierSource[];
+  origin: string | null;
+}) {
+  const held = (await holdingsFor(input.groupId, input.gameId))
+    .filter((h) => h.holder_id === input.holderId)
+    .map((h) => h.seat);
+  const seats = input.seats.filter((s) => held.includes(s));
+  if (seats.length === 0) throw new Error("You don't hold those seats for this game");
+
+  const { data: busy } = await db
+    .from("offers")
+    .select("seats")
+    .eq("team_game_id", input.gameId)
+    .eq("group_id", input.groupId)
+    .in("status", ["open", "awarded"]);
+  const taken = new Set((busy ?? []).flatMap((o) => o.seats));
+  if (seats.some((s) => taken.has(s))) throw new Error("Some of those seats are already offered");
+
+  const { data: game } = await db.from("team_games").select("starts_at").eq("id", input.gameId).single();
+  if (!game) throw new Error("Game not found");
+  const h = hoursUntil(game.starts_at);
+  if (h <= 0) throw new Error("This game has already started");
+
+  const { data: group } = await db.from("groups").select("tier_hours").eq("id", input.groupId).single();
+  const tiers = buildTiers(input.order, await tierSources(input.groupId, input.holderId), input.holderId);
+  if (tiers.length === 0) throw new Error("Nobody to offer it to yet. Invite people or add them to a circle first.");
+
+  const deadline = tiers.length > 1 ? new Date(Date.now() + tierWindowHours(h, group?.tier_hours ?? 24) * HOUR).toISOString() : null;
+  const { data: offer, error } = await db
+    .from("offers")
+    .insert({
+      group_id: input.groupId,
+      team_game_id: input.gameId,
+      holder_id: input.holderId,
+      seats,
+      price_cents: input.priceCents,
+      note: input.note,
+      claim_rule: input.claimRule,
+      tier_deadline: deadline,
+    })
+    .select("id")
+    .single();
+  if (error || !offer) throw error ?? new Error("Couldn't create the offer");
+  const now = new Date().toISOString();
+  await db.from("offer_tiers").insert(
+    tiers.map((t, i) => ({ offer_id: offer.id, idx: i, label: t.label, user_ids: t.userIds, opened_at: i === 0 ? now : null })),
+  );
+  await textOfferTier(offer.id, tiers[0]?.userIds ?? [], input.origin);
+  return offer.id;
+}
+
+/** Advances expired tiers and lapses unpaid awards for a set of offers. Safe to run any time. */
+export async function tickOffers(offerIds: string[], origin: string | null) {
+  if (!offerIds.length) return;
+  const now = Date.now();
+
+  const { data: handoffs } = await db
+    .from("handoffs")
+    .select("id, offer_id, buyer_id, status, pay_deadline")
+    .in("offer_id", offerIds)
+    .eq("status", "awaiting_payment");
+  for (const hnd of handoffs ?? []) {
+    if (!isPaymentLapsed(hnd.status as HandoffStatus, hnd.pay_deadline, now)) continue;
+    const { data: updated } = await db
+      .from("handoffs")
+      .update({ status: "lapsed" })
+      .eq("id", hnd.id)
+      .eq("status", "awaiting_payment")
+      .select("id");
+    if (!updated?.length) continue;
+    await db.from("claims").delete().eq("offer_id", hnd.offer_id).eq("user_id", hnd.buyer_id);
+    await db.from("offers").update({ status: "open" }).eq("id", hnd.offer_id).eq("status", "awarded");
+  }
+
+  const { data: offers } = await db
+    .from("offers")
+    .select("id, group_id, current_tier, tier_deadline, claim_rule, team_games(starts_at), offer_tiers(idx, user_ids), claims(id)")
+    .in("id", offerIds)
+    .eq("status", "open");
+  for (const o of offers ?? []) {
+    if (!o.tier_deadline || new Date(o.tier_deadline).getTime() > now) continue;
+    if (o.claims.length > 0) continue; // someone wants it; the holder decides
+    const tiers = o.offer_tiers as { idx: number; user_ids: string[] }[];
+    const next = o.current_tier + 1;
+    const nextTier = tiers.find((t) => t.idx === next);
+    if (!nextTier) {
+      await db.from("offers").update({ tier_deadline: null }).eq("id", o.id);
+      continue;
+    }
+    const game = o.team_games as unknown as { starts_at: string } | null;
+    const { data: group } = await db.from("groups").select("tier_hours").eq("id", o.group_id).single();
+    const hasMore = tiers.some((t) => t.idx === next + 1);
+    const deadline = hasMore && game
+      ? new Date(now + tierWindowHours(hoursUntil(game.starts_at), group?.tier_hours ?? 24) * HOUR).toISOString()
+      : null;
+    const { data: moved } = await db
+      .from("offers")
+      .update({ current_tier: next, tier_deadline: deadline })
+      .eq("id", o.id)
+      .eq("current_tier", o.current_tier)
+      .select("id");
+    if (!moved?.length) continue;
+    await db.from("offer_tiers").update({ opened_at: new Date(now).toISOString() }).eq("offer_id", o.id).eq("idx", next);
+    await textOfferTier(o.id, nextTier.user_ids, origin);
+  }
+}
+
+export async function tickGroupOffers(groupIds: string[], origin: string | null) {
+  if (!groupIds.length) return;
+  const { data } = await db.from("offers").select("id").in("group_id", groupIds).in("status", ["open", "awarded"]);
+  await tickOffers((data ?? []).map((o) => o.id), origin);
+}
+
+/** Whether a user can see an offer: holder, group owner/admin, someone in an opened tier, or the buyer. */
+export async function canSeeOffer(offerId: string, userId: string) {
+  const { data: o } = await db
+    .from("offers")
+    .select("group_id, holder_id, current_tier, offer_tiers(idx, user_ids)")
+    .eq("id", offerId)
+    .single();
+  if (!o) return { visible: false as const };
+  const roles = await getRoles(o.group_id, userId);
+  const isManager = roles.includes("owner") || roles.includes("admin");
+  const reached = (o.offer_tiers as { idx: number; user_ids: string[] }[]).some(
+    (t) => t.idx <= o.current_tier && t.user_ids.includes(userId),
+  );
+  const { data: hs } = await db.from("handoffs").select("id").eq("offer_id", offerId).eq("buyer_id", userId).limit(1);
+  const visible = o.holder_id === userId || isManager || reached || (hs?.length ?? 0) > 0;
+  return { visible, roles, isManager, reached, groupId: o.group_id, holderId: o.holder_id };
+}
+
+export async function awardRecord(offerId: string, buyerId: string, origin: string | null) {
+  const { data: o } = await db
+    .from("offers")
+    .select("id, group_id, holder_id, price_cents, status, team_games(starts_at, opponent_name)")
+    .eq("id", offerId)
+    .single();
+  if (!o || o.status !== "open") throw new Error("This offer isn't open");
+  const { data: claim } = await db.from("claims").select("id").eq("offer_id", offerId).eq("user_id", buyerId).maybeSingle();
+  if (!claim) throw new Error("That person hasn't asked for this game");
+  const { data: group } = await db.from("groups").select("transfers_by, payment_hours").eq("id", o.group_id).single();
+  let senderId = o.holder_id;
+  if (group?.transfers_by === "owner") {
+    const { data: owner } = await db.from("group_roles").select("user_id").eq("group_id", o.group_id).eq("role", "owner").limit(1);
+    senderId = owner?.[0]?.user_id ?? o.holder_id;
+  }
+  const game = o.team_games as unknown as { starts_at: string; opponent_name: string } | null;
+  const status = initialHandoffStatus(o.price_cents);
+  const payDeadline = status === "awaiting_payment" && game
+    ? new Date(Date.now() + paymentWindowHours(hoursUntil(game.starts_at), group?.payment_hours ?? 4) * HOUR).toISOString()
+    : null;
+  const { data: claimed } = await db.from("offers").update({ status: "awarded", tier_deadline: null }).eq("id", offerId).eq("status", "open").select("id");
+  if (!claimed?.length) throw new Error("This offer was just awarded to someone else");
+  const { data: handoff, error } = await db
+    .from("handoffs")
+    .insert({
+      offer_id: offerId,
+      group_id: o.group_id,
+      buyer_id: buyerId,
+      seller_id: o.holder_id,
+      sender_id: senderId,
+      amount_cents: o.price_cents,
+      status,
+      pay_deadline: payDeadline,
+    })
+    .select("id")
+    .single();
+  if (error || !handoff) throw error ?? new Error("Couldn't start the handoff");
+  if (origin) {
+    const phone = await phoneOf(buyerId);
+    if (phone) {
+      const msg = o.price_cents > 0
+        ? `Seatmates: you got the game vs ${game?.opponent_name ?? ""}! Pay within ${paymentWindowHours(game ? hoursUntil(game.starts_at) : 99, group?.payment_hours ?? 4)}h: ${origin}/offer/${offerId}`
+        : `Seatmates: you got the game vs ${game?.opponent_name ?? ""}! Tickets are on the way: ${origin}/offer/${offerId}`;
+      await sendText(phone, msg);
+    }
+  }
+  return handoff.id;
+}
+
+/** Completes a handoff: seats move to the buyer, the offer closes and the ledger logs the payment. */
+export async function completeHandoff(handoffId: string) {
+  const { data: h } = await db.from("handoffs").select("*, offers(team_game_id, seats)").eq("id", handoffId).single();
+  if (!h) return;
+  const offer = h.offers as unknown as { team_game_id: string; seats: string[] };
+  const held = (await holdingsFor(h.group_id, offer.team_game_id)).filter((x) => x.holder_id === h.seller_id).map((x) => x.seat);
+  const move = seatsToMove(offer.seats, held);
+  if (move.length) {
+    await db
+      .from("seat_holdings")
+      .update({ holder_id: h.buyer_id })
+      .eq("group_id", h.group_id)
+      .eq("team_game_id", offer.team_game_id)
+      .in("seat", move);
+  }
+  await db.from("offers").update({ status: "completed" }).eq("id", h.offer_id);
+  if (h.amount_cents > 0) {
+    await db.from("ledger_entries").insert({
+      group_id: h.group_id,
+      from_user: h.buyer_id,
+      to_user: h.seller_id,
+      amount_cents: h.amount_cents,
+      reason: "game",
+      app_used: h.app_used,
+      handoff_id: h.id,
+    });
+  }
+}
