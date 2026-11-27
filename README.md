@@ -1,6 +1,7 @@
-# Welcome to your Lovable project
+# Rowbird
 
-This project was built with [Lovable](https://lovable.dev).
+Rowbird runs shared season tickets for small groups: who holds every game, which seats are
+going spare, and who picks them up.
 
 ## Build with Lovable
 
@@ -16,7 +17,7 @@ Prefer working locally? You need Node.js and npm — [install with nvm](https://
 
 ```sh
 git clone <this-repository-url>
-cd <repository-name>
+cd rowbird
 npm i
 npm run dev
 ```
@@ -27,3 +28,4 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+- Supabase
