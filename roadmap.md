@@ -23,4 +23,4 @@
 ## Later (not in v1)
 - Auto-draft; push notifications; Help me sell; calendar & CSV export
 
-- [ ] Stadium Look Around banner on group page (Apple MapKit JS; needs Apple Team ID, Key ID, private key)
+- [x] Stadium Look Around banner on group page (Apple MapKit JS; needs Apple Team ID, Key ID, private key)

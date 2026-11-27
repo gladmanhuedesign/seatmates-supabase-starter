@@ -6,6 +6,7 @@ import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
+import { StadiumBanner } from "@/components/stadium-banner";
 import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -62,6 +63,14 @@ function SeasonPage() {
 
   return (
     <AppShell title={data.group.name} back={<GroupBack />}>
+      <StadiumBanner
+        groupId={groupId}
+        title={data.group.team?.name ?? data.group.name}
+        teamName={data.group.team?.name ?? null}
+        venue={data.group.team?.venue_lat != null && data.group.team.venue_lng != null ? { lat: data.group.team.venue_lat, lng: data.group.team.venue_lng } : null}
+        view={data.group.view}
+        isAdmin={data.isAdmin}
+      />
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
       {data.myDuesOwedCents > 0 && (

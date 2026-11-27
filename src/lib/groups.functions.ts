@@ -415,7 +415,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const myRoles = await requireRole(data.groupId, context.userId);
     const isMember = myRoles.some((r) => MEMBER_ROLES.includes(r));
     const isAdmin = myRoles.includes("admin") || myRoles.includes("owner");
-    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, games_synced_at)").eq("id", data.groupId).single();
+    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
     await ensureFreshSchedule(group.team_id);
     await tickGroupOffers([data.groupId], requestOrigin());
@@ -470,7 +470,8 @@ export const getGroup = createServerFn({ method: "POST" })
         peopleCount: group.split_people_count,
         prefDeadline: group.pref_deadline,
         assignStartedAt: group.assign_started_at,
-        team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null } | null,
+        team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
+        view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
       },

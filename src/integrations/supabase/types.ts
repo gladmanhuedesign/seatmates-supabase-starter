@@ -590,6 +590,8 @@ export type Database = {
           tier_hours: number
           transfers_by: string
           updated_at: string
+          view_lat: number | null
+          view_lng: number | null
         }
         Insert: {
           assign_method?: string
@@ -610,6 +612,8 @@ export type Database = {
           tier_hours?: number
           transfers_by?: string
           updated_at?: string
+          view_lat?: number | null
+          view_lng?: number | null
         }
         Update: {
           assign_method?: string
@@ -630,6 +634,8 @@ export type Database = {
           tier_hours?: number
           transfers_by?: string
           updated_at?: string
+          view_lat?: number | null
+          view_lng?: number | null
         }
         Relationships: [
           {
@@ -1164,6 +1170,8 @@ export type Database = {
           logo: string | null
           name: string
           season: string
+          venue_lat: number | null
+          venue_lng: number | null
         }
         Insert: {
           code?: string | null
@@ -1175,6 +1183,8 @@ export type Database = {
           logo?: string | null
           name: string
           season: string
+          venue_lat?: number | null
+          venue_lng?: number | null
         }
         Update: {
           code?: string | null
@@ -1186,6 +1196,8 @@ export type Database = {
           logo?: string | null
           name?: string
           season?: string
+          venue_lat?: number | null
+          venue_lng?: number | null
         }
         Relationships: []
       }

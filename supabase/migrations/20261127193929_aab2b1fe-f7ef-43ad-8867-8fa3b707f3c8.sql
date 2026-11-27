@@ -1,0 +1,2 @@
+ALTER TABLE public.teams ADD COLUMN IF NOT EXISTS venue_lat double precision, ADD COLUMN IF NOT EXISTS venue_lng double precision;
+ALTER TABLE public.groups ADD COLUMN IF NOT EXISTS view_lat double precision, ADD COLUMN IF NOT EXISTS view_lng double precision;
