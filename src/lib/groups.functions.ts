@@ -59,6 +59,26 @@ async function groupListForUser(userId: string) {
   return [...groupsMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Season dues each group still expects from this person (dues minus recorded dues payments). */
+async function duesOwedForUser(userId: string, groupIds?: string[]) {
+  let q = db.from("group_members").select("group_id, dues_cents, groups(name)").eq("user_id", userId).gt("dues_cents", 0);
+  if (groupIds) q = q.in("group_id", groupIds);
+  const { data: rows } = await q;
+  if (!rows?.length) return [];
+  const { data: paid } = await db
+    .from("ledger_entries")
+    .select("group_id, amount_cents")
+    .eq("from_user", userId)
+    .eq("reason", "dues")
+    .in("group_id", rows.map((r) => r.group_id));
+  return rows
+    .map((r) => {
+      const paidCents = (paid ?? []).filter((p) => p.group_id === r.group_id).reduce((a, p) => a + p.amount_cents, 0);
+      return { groupId: r.group_id, groupName: (r.groups as unknown as { name: string } | null)?.name ?? "Group", owedCents: r.dues_cents - paidCents };
+    })
+    .filter((r) => r.owedCents > 0);
+}
+
 export const getGroups = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => groupListForUser(context.userId));
@@ -150,6 +170,7 @@ export const getHome = createServerFn({ method: "GET" })
       myGames,
       offersToMe,
       tasks,
+      duesDue: await duesOwedForUser(me),
       tradeTasks: (pendingTrades ?? []).map((t) => ({
         id: t.id,
         groupId: t.group_id,
@@ -465,6 +486,7 @@ export const getGroup = createServerFn({ method: "POST" })
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
       /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
+      myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
       draftOpen: group.assign_method === "draft" && draftRow?.status === "open",
       myPrefs: prefOf(context.userId),
       memberPrefs: isAdmin ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
@@ -597,7 +619,7 @@ export const getLedger = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
     const [{ data: entries }, { data: members }] = await Promise.all([
       db.from("ledger_entries").select("*").eq("group_id", data.groupId).order("created_at", { ascending: false }).limit(500),
       db.from("group_members").select("user_id, dues_cents").eq("group_id", data.groupId),

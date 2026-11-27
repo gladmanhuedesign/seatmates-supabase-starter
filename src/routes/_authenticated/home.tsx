@@ -36,6 +36,25 @@ function HomePage() {
         </Card>
       )}
 
+      {data.duesDue.length > 0 && (
+        <Section title="Dues to pay">
+          <div className="space-y-2">
+            {data.duesDue.map((d) => (
+              <Link key={d.groupId} to="/g/$groupId" params={{ groupId: d.groupId }}>
+                <Card className="flex items-center gap-3 border-accent/50 p-3">
+                  <TriangleAlert className="size-5 shrink-0 text-accent" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">You owe {formatMoney(d.owedCents)} in season dues</p>
+                    <p className="truncate text-sm text-muted-foreground">{d.groupName} · an admin marks it paid once they get it</p>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
       {tasks.length > 0 && (
         <Section title="Waiting on you">
           <div className="space-y-2">

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { CalendarDays, List } from "lucide-react";
+import { CalendarDays, List, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
@@ -10,7 +10,7 @@ import { OfferDialog } from "@/components/offer-dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { groupQuery } from "@/lib/queries";
-import { gameDate, gameTime, memberBg } from "@/lib/format";
+import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
 
@@ -22,9 +22,9 @@ export const Route = createFileRoute("/_authenticated/g/$groupId")({
   }),
   head: () => ({
     meta: [
-      { title: "Season — Rowbird" },
+      { title: "Home — Rowbird" },
       { name: "description", content: "Your group's season: every home game and who holds it." },
-      { property: "og:title", content: "Season — Rowbird" },
+      { property: "og:title", content: "Home — Rowbird" },
       { property: "og:description", content: "Your group's season: every home game and who holds it." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -63,6 +63,16 @@ function SeasonPage() {
   return (
     <AppShell title={data.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
+
+      {data.myDuesOwedCents > 0 && (
+        <Card className="mb-3 flex items-center gap-3 border-l-4 border-l-accent p-4">
+          <TriangleAlert className="size-5 shrink-0 text-accent" />
+          <div className="min-w-0">
+            <p className="font-semibold">You owe {formatMoneySafe(data.myDuesOwedCents)} in season dues</p>
+            <p className="text-sm text-muted-foreground">Pay your group admin. They'll mark it received here.</p>
+          </div>
+        </Card>
+      )}
 
       {data.isMember && (
         <GroupOverview

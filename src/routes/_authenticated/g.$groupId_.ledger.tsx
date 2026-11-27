@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -23,8 +23,11 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/ledger")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context, params }) =>
-    Promise.all([context.queryClient.ensureQueryData(groupQuery(params.groupId)), context.queryClient.ensureQueryData(ledgerQuery(params.groupId))]),
+  loader: async ({ context, params }) => {
+    const g = await context.queryClient.ensureQueryData(groupQuery(params.groupId));
+    if (!g.isAdmin) throw redirect({ to: "/g/$groupId", params: { groupId: params.groupId } });
+    await context.queryClient.ensureQueryData(ledgerQuery(params.groupId));
+  },
   component: LedgerPage,
 });
 

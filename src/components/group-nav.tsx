@@ -15,10 +15,10 @@ export function GroupBack() {
 
 export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isMember: boolean; isAdmin: boolean }) {
   const tabs = [
-    { to: "/g/$groupId" as const, label: "Season", show: true },
-    { to: "/g/$groupId/prefs" as const, label: "Preferences", show: true },
+    { to: "/g/$groupId" as const, label: "Home", show: true },
+    { to: "/g/$groupId/prefs" as const, label: "Game preferences", show: true },
     { to: "/g/$groupId/trades" as const, label: "Trades", show: isMember },
-    { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isMember },
+    { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isAdmin },
   ].filter((t) => t.show);
   const { data: group } = useQuery(groupQuery(groupId));
   const manage = [
