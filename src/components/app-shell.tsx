@@ -14,11 +14,11 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function AppShell({ title, back, action, hero, children }: { title?: ReactNode; back?: ReactNode; action?: ReactNode; hero?: ReactNode; children: ReactNode }) {
+export function AppShell({ title, back, action, hero, heroSize = "tall", children }: { title?: ReactNode; back?: ReactNode; action?: ReactNode; hero?: ReactNode; heroSize?: "tall" | "short"; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background pb-24">
       {hero ? (
-        <header className="relative h-56 w-full overflow-hidden sm:h-72">
+        <header className={`relative w-full overflow-hidden ${heroSize === "short" ? "h-32 sm:h-40" : "h-56 sm:h-72"}`}>
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
             <div className="pointer-events-auto mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-3 text-chalk">

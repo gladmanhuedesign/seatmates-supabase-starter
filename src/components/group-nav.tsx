@@ -10,9 +10,12 @@ export function GroupBack() {
     <Link
       to="/groups"
       aria-label="Back to groups"
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-black/60"
+      className="group flex shrink-0 items-center gap-2"
     >
-      <ArrowLeft className="size-5" />
+      <span className="grid size-9 place-items-center rounded-full bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm transition group-hover:bg-black/60">
+        <ArrowLeft className="size-5" />
+      </span>
+      <span className="text-sm font-semibold text-chalk drop-shadow-sm">to groups</span>
     </Link>
   );
 }

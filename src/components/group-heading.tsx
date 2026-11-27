@@ -11,17 +11,31 @@ export function GroupHeading({
   teamName,
   leagueId,
   colors,
-  badgeSize = 44,
+  badgeSize,
+  compact = false,
 }: {
   groupName: string;
   teamName: string;
   leagueId: number | null | undefined;
   colors: TeamColors | null | undefined;
   badgeSize?: number;
+  compact?: boolean;
 }) {
+  const badge = badgeSize ?? (compact ? 30 : 44);
+  if (compact) {
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <TeamBadge leagueId={leagueId} colors={colors} size={badge} className="shrink-0 drop-shadow-md" />
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg font-bold leading-tight tracking-tight text-chalk drop-shadow-md sm:text-xl">{groupName}</p>
+          <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-chalk/75 drop-shadow sm:text-xs">{teamName}</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <TeamBadge leagueId={leagueId} colors={colors} size={badgeSize} className="shrink-0 drop-shadow-md" />
+      <TeamBadge leagueId={leagueId} colors={colors} size={badge} className="shrink-0 drop-shadow-md" />
       <div className="min-w-0">
         <p className="truncate font-display text-xl font-bold leading-tight tracking-tight text-chalk drop-shadow-md sm:text-2xl">{groupName}</p>
         <h1 className="min-w-0 truncate font-display text-3xl font-extrabold leading-tight text-chalk drop-shadow-md sm:text-4xl">{teamName}</h1>

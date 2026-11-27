@@ -6,6 +6,7 @@ import { ArrowLeftRight, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupHero } from "@/components/group-hero";
 import { TradeComposer } from "@/components/trade-composer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +85,7 @@ function TradesPage() {
   const closeComposer = () => navigate({ search: {} });
 
   return (
-    <AppShell title={group.group.name} back={<GroupBack />}>
+    <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
       <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} />
       <Button className="mb-6 h-11 w-full" onClick={() => navigate({ search: { new: true } })}>
         <Plus /> Propose a trade
