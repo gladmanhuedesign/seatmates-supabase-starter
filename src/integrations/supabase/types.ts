@@ -211,6 +211,57 @@ export type Database = {
           },
         ]
       }
+      group_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          group_id: string
+          id: string
+          name: string
+          share_weight: number
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          group_id: string
+          id?: string
+          name?: string
+          share_weight?: number
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          group_id?: string
+          id?: string
+          name?: string
+          share_weight?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_invites_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_invites_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           color: number
@@ -305,6 +356,7 @@ export type Database = {
           payment_hours: number
           plan_type: string
           season: string
+          split_people_count: number
           team_id: string | null
           tier_hours: number
           transfers_by: string
@@ -322,6 +374,7 @@ export type Database = {
           payment_hours?: number
           plan_type?: string
           season: string
+          split_people_count?: number
           team_id?: string | null
           tier_hours?: number
           transfers_by?: string
@@ -339,6 +392,7 @@ export type Database = {
           payment_hours?: number
           plan_type?: string
           season?: string
+          split_people_count?: number
           team_id?: string | null
           tier_hours?: number
           transfers_by?: string

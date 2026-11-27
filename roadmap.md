@@ -7,6 +7,7 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## Done this round
+- [x] Add group size (including creator), named email invitations, share links/email drafts and equal shares on joining; wait for the planned roster before auto/random/draft
 - [x] Group setup: full season vs subset (tick games off the home list, with all/weekends/weekdays filters)
 - [x] Group setup: choose how games get handed out — by hand, auto fair split, live draft, or random; every method hands out whole games, seats split by hand afterwards
 - [x] Auto assign: fair balanced split by share, balancing weekends, big opponents and months

@@ -1,6 +1,19 @@
 // Pure business rules for Rowbird. Shared by server code and tests.
+import { z } from "zod";
+
+export const groupPeopleSchema = z.object({
+  peopleCount: z.number().int().min(1).max(12),
+  invitees: z.array(z.object({ name: z.string().trim().max(100), email: z.string().trim().email().max(254).transform((s) => s.toLowerCase()) })).max(11),
+}).superRefine((value, ctx) => {
+  if (value.invitees.length > value.peopleCount - 1) ctx.addIssue({ code: "custom", message: "The people count includes you", path: ["peopleCount"] });
+  if (new Set(value.invitees.map((i) => i.email)).size !== value.invitees.length) ctx.addIssue({ code: "custom", message: "Use a different email for each person", path: ["invitees"] });
+});
 
 export const HOUR = 60 * 60 * 1000;
+
+export function splitRosterReady(plannedPeople: number, joinedShareholders: number): boolean {
+  return joinedShareholders >= plannedPeople;
+}
 
 /** Response window for one offer tier: the group's base (default 24h), shorter near game day, never under 1h. */
 export function tierWindowHours(hoursUntilGame: number, baseHours = 24): number {

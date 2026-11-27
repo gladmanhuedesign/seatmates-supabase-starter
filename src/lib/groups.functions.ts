@@ -5,7 +5,7 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
-import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, type AssignGame, type Sport } from "./rules";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, type AssignGame, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 export type PlanType = "full" | "subset";
@@ -179,10 +179,13 @@ export const createGroup = createServerFn({ method: "POST" })
         planType: z.enum(["full", "subset"]).default("full"),
         assignMethod: z.enum(["manual", "auto", "draft", "random"]).default("manual"),
         selectedGameIds: z.array(uuid).max(300).default([]),
+        people: groupPeopleSchema,
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    const { data: identity } = await context.supabase.auth.getUser();
+    if (data.people.invitees.some((i) => i.email === identity.user?.email?.toLowerCase())) throw new Error("You are already included; invite the other people");
     const { data: team } = await db.from("teams").select("season").eq("id", data.teamId).single();
     if (!team) throw new Error("Pick a team from the list");
     let scheduleWarning: string | null = null;
@@ -212,6 +215,7 @@ export const createGroup = createServerFn({ method: "POST" })
         created_by: context.userId,
         plan_type: data.planType,
         assign_method: data.assignMethod,
+        split_people_count: data.people.peopleCount,
       })
       .select("id")
       .single();
@@ -220,6 +224,10 @@ export const createGroup = createServerFn({ method: "POST" })
     await db.from("group_roles").insert(["owner", "admin", "member"].map((role) => ({ group_id: g.id, user_id: context.userId, role: role as Role })));
     await db.from("packages").insert({ group_id: g.id });
     if (chosen.length) await db.from("group_games").insert(chosen.map((id) => ({ group_id: g.id, team_game_id: id })));
+    if (data.people.invitees.length) {
+      const { error: inviteError } = await db.from("group_invites").insert(data.people.invitees.map((i) => ({ group_id: g.id, name: i.name, email: i.email })));
+      if (inviteError) scheduleWarning = "Your group was created, but invitations couldn't be saved. Share the member link from Setup.";
+    }
     return { id: g.id, scheduleWarning };
   });
 
@@ -275,6 +283,8 @@ export const applySplit = createServerFn({ method: "POST" })
       .filter((m) => Number(m.share_weight) > 0)
       .map((m) => ({ id: m.user_id, shareWeight: Number(m.share_weight) }));
     if (!roster.length) throw new Error("Give at least one member a share first");
+    const { data: plan } = await db.from("groups").select("split_people_count").eq("id", data.groupId).single();
+    if (!splitRosterReady(plan?.split_people_count ?? 1, roster.length)) throw new Error("Wait for the other people to join before handing out games");
     if (!games.length) throw new Error("No games in this plan yet");
     const assignment =
       data.method === "auto"
@@ -313,9 +323,20 @@ export const joinGroup = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!g) throw new Error("This invite link isn't valid anymore");
     const role: Role = g.member_code === data.code ? "member" : "friend";
+    const { data: identity } = await context.supabase.auth.getUser();
+    const email = identity.user?.email?.toLowerCase();
+    const { data: invitation } = email && role === "member"
+      ? await db.from("group_invites").select("id, share_weight").eq("group_id", g.id).eq("email", email).is("accepted_at", null).maybeSingle()
+      : { data: null };
     const { count } = await db.from("group_members").select("id", { count: "exact", head: true }).eq("group_id", g.id);
-    await db.from("group_members").upsert({ group_id: g.id, user_id: context.userId, color: (count ?? 0) % 8 }, { onConflict: "group_id,user_id", ignoreDuplicates: true });
-    await db.from("group_roles").upsert({ group_id: g.id, user_id: context.userId, role }, { onConflict: "group_id,user_id,role", ignoreDuplicates: true });
+    const { error: memberError } = await db.from("group_members").upsert({ group_id: g.id, user_id: context.userId, share_weight: role === "member" ? Number(invitation?.share_weight ?? 1) : 0, color: (count ?? 0) % 8 }, { onConflict: "group_id,user_id", ignoreDuplicates: true });
+    if (memberError) throw new Error("Couldn't join the group. Try again.");
+    const { error: roleError } = await db.from("group_roles").upsert({ group_id: g.id, user_id: context.userId, role }, { onConflict: "group_id,user_id,role", ignoreDuplicates: true });
+    if (roleError) throw new Error("Couldn't join the group. Try again.");
+    if (invitation) {
+      await db.from("group_members").update({ share_weight: Number(invitation.share_weight) }).eq("group_id", g.id).eq("user_id", context.userId);
+      await db.from("group_invites").update({ accepted_by: context.userId, accepted_at: new Date().toISOString() }).eq("id", invitation.id);
+    }
     return { id: g.id };
   });
 
@@ -344,6 +365,9 @@ export const getGroup = createServerFn({ method: "POST" })
       db.from("group_games").select("team_game_id").eq("group_id", data.groupId),
     ]);
     const selectedGameIds = (picked ?? []).map((p) => p.team_game_id);
+    const { data: invitations } = isAdmin
+      ? await db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
+      : { data: [] };
     const planGames = group.plan_type === "subset" ? (games ?? []).filter((g) => selectedGameIds.includes(g.id)) : games ?? [];
     const names = await profileNames((members ?? []).map((m) => m.user_id));
     const memberList = (members ?? []).map((m) => ({
@@ -367,6 +391,7 @@ export const getGroup = createServerFn({ method: "POST" })
         transfersBy: group.transfers_by,
         planType: group.plan_type as PlanType,
         assignMethod: group.assign_method as AssignMethod,
+        peopleCount: group.split_people_count,
         team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null } | null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
@@ -379,6 +404,7 @@ export const getGroup = createServerFn({ method: "POST" })
       me: context.userId,
       games: planGames,
       selectedGameIds,
+      invitations: invitations ?? [],
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
     };
@@ -574,6 +600,8 @@ export const startDraft = createServerFn({ method: "POST" })
       .filter((m) => Number(m.share_weight) > 0)
       .map((m) => ({ id: m.user_id, shareWeight: Number(m.share_weight) }));
     if (!roster.length) throw new Error("Give at least one member a share first");
+    const { data: plan } = await db.from("groups").select("split_people_count").eq("id", data.groupId).single();
+    if (!splitRosterReady(plan?.split_people_count ?? 1, roster.length)) throw new Error("Wait for the other people to join before starting the draft");
     if (!games.length) throw new Error("No games in this plan yet");
     const order = draftOrder(roster, games.length);
     if (!order.length) throw new Error("Nobody has a share to draft with");

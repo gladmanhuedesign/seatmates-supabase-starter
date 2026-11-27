@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createGroup, listTeams, listTeamGames } from "@/lib/groups.functions";
 import { errMsg, gameTime } from "@/lib/format";
-import { isWeekendGame } from "@/lib/rules";
+import { groupPeopleSchema, isWeekendGame } from "@/lib/rules";
 
 export const Route = createFileRoute("/_authenticated/groups/new")({
   head: () => ({
@@ -53,6 +53,8 @@ export function NewGroup() {
   const [gameFilter, setGameFilter] = useState<Filter>("all");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [method, setMethod] = useState<Method>("auto");
+  const [peopleCount, setPeopleCount] = useState(4);
+  const [invitees, setInvitees] = useState(Array.from({ length: 11 }, () => ({ name: "", email: "" })));
   const [busy, setBusy] = useState(false);
 
   const teams = useQuery({ queryKey: ["teams", sport], queryFn: () => fetchTeams({ data: { sport } }) });
@@ -91,10 +93,16 @@ export function NewGroup() {
       toast.error("Tick at least one game for your plan");
       return;
     }
+    const people = groupPeopleSchema.safeParse({ peopleCount, invitees: invitees.slice(0, peopleCount - 1).filter((i) => i.email.trim() || i.name.trim()) });
+    if (!people.success) {
+      toast.error(people.error.issues[0]?.message ?? "Check the people's email addresses");
+      setStep(3);
+      return;
+    }
     setBusy(true);
     try {
       const r = await create({
-        data: { name: name.trim(), teamId, planType, assignMethod: method, selectedGameIds: [...picked] },
+        data: { name: name.trim(), teamId, planType, assignMethod: method, selectedGameIds: [...picked], people: people.data },
       });
       if (r.scheduleWarning) toast.warning(`Group created. ${r.scheduleWarning}`);
       navigate({ to: "/g/$groupId/setup", params: { groupId: r.id } });
@@ -115,15 +123,15 @@ export function NewGroup() {
             <ArrowLeft className="size-5" />
           </Link>
         ) : (
-          <button type="button" aria-label="Back" onClick={() => setStep(step - 1)} className="-ml-1 p-1">
+          <Button variant="ghost" size="icon" type="button" aria-label="Back" onClick={() => setStep(step - 1)}>
             <ArrowLeft className="size-5" />
-          </button>
+          </Button>
         )
       }
     >
       <div className="space-y-5">
-        <div className="flex items-center gap-2" aria-label={`Step ${step} of 3`}>
-          {[1, 2, 3].map((n) => (
+        <div className="flex items-center gap-2" aria-label={`Step ${step} of 4`}>
+          {[1, 2, 3, 4].map((n) => (
             <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-primary" : "bg-border"}`} />
           ))}
         </div>
@@ -258,6 +266,32 @@ export function NewGroup() {
         )}
 
         {step === 3 && (
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="people-count">How many people are splitting the plan?</Label>
+              <Input id="people-count" type="number" min={1} max={12} value={peopleCount} onChange={(e) => setPeopleCount(Number(e.target.value))} />
+              <p className="text-sm text-muted-foreground">Including you · equal shares to start</p>
+            </div>
+            <div className="border-b py-3"><p className="font-semibold">You</p><p className="text-sm text-muted-foreground">Group owner · 1 share</p></div>
+            {invitees.slice(0, Math.max(0, peopleCount - 1)).map((invitee, index) => (
+              <div key={index} className="space-y-2 border-b pb-4">
+                <p className="font-semibold">Person {index + 2} <span className="text-sm font-normal text-muted-foreground">· 1 share</span></p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><Label htmlFor={`invite-name-${index}`}>Name</Label><Input id={`invite-name-${index}`} maxLength={100} value={invitee.name} onChange={(e) => setInvitees((prev) => prev.map((i, n) => n === index ? { ...i, name: e.target.value } : i))} /></div>
+                  <div className="space-y-1.5"><Label htmlFor={`invite-email-${index}`}>Email</Label><Input id={`invite-email-${index}`} type="email" maxLength={254} value={invitee.email} onChange={(e) => setInvitees((prev) => prev.map((i, n) => n === index ? { ...i, email: e.target.value } : i))} /></div>
+                </div>
+              </div>
+            ))}
+            <p className="text-sm text-muted-foreground">Leave a person blank to invite by link later. Invitations are ready to share after creating the group.</p>
+            <Button className="h-11 w-full" disabled={!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 12} onClick={() => {
+              const result = groupPeopleSchema.safeParse({ peopleCount, invitees: invitees.slice(0, peopleCount - 1).filter((i) => i.email.trim() || i.name.trim()) });
+              if (!result.success) { toast.error(result.error.issues[0]?.message ?? "Check the email addresses"); return; }
+              setStep(4);
+            }}>Continue <ArrowRight className="size-4" /></Button>
+          </div>
+        )}
+
+        {step === 4 && (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>How should games get handed out?</Label>

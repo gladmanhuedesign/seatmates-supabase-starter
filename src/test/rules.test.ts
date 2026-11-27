@@ -1,4 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { groupPeopleSchema, splitRosterReady } from "@/lib/rules";
+
+describe("group people", () => {
+  it("waits for all planned people before dealing games", () => {
+    expect(splitRosterReady(4, 1)).toBe(false);
+    expect(splitRosterReady(4, 4)).toBe(true);
+  });
+  it("counts the creator among the people splitting the plan", () => {
+    const invitees = ["a", "b", "c"].map((name) => ({ name, email: `${name}@example.com` }));
+    expect(groupPeopleSchema.safeParse({ peopleCount: 4, invitees }).success).toBe(true);
+    expect(groupPeopleSchema.safeParse({ peopleCount: 3, invitees }).success).toBe(false);
+  });
+  it("keeps unnamed places available for shared-link invitations", () => {
+    expect(groupPeopleSchema.parse({ peopleCount: 4, invitees: [] }).peopleCount).toBe(4);
+  });
+  it("does not invite the same email twice", () => {
+    expect(groupPeopleSchema.safeParse({ peopleCount: 3, invitees: [{ name: "A", email: "A@example.com" }, { name: "B", email: "a@example.com" }] }).success).toBe(false);
+  });
+});
 import {
   buildTiers,
   initialHandoffStatus,

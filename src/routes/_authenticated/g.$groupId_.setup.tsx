@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Copy, RefreshCw } from "lucide-react";
+import { Copy, Mail, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
@@ -111,6 +111,7 @@ function SetupPage() {
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
       <Section title="Invite people">
+        <p className="mb-3 text-sm text-muted-foreground">{data.members.filter((m) => m.roles.some((r) => r !== "friend")).length} of {data.group.peopleCount} people joined to split the plan</p>
         <Card className="space-y-3 p-4">
           {data.group.memberCode && (
             <InviteRow label="Members (share the seats)" url={`${origin}/join/${data.group.memberCode}`} onCopy={copy} />
@@ -119,6 +120,17 @@ function SetupPage() {
             <InviteRow label="Friends (get offers)" url={`${origin}/join/${data.group.friendCode}`} onCopy={copy} />
           )}
         </Card>
+        <div className="mt-3 divide-y">
+          {data.invitations.map((invitation) => {
+            const url = `${origin}/join/${data.group.memberCode}`;
+            const subject = `Join ${data.group.name} on Rowbird`;
+            const body = `Hi${invitation.name ? ` ${invitation.name}` : ""},\n\nJoin our season-ticket group ${data.group.name} on Rowbird:\n${url}\n\nSign in or create an account with this email address, then join the group.`;
+            return <div key={invitation.id} className="flex flex-wrap items-center gap-3 py-3">
+              <div className="min-w-0 flex-1"><p className="break-words font-semibold">{invitation.name || invitation.email}</p><p className="break-all text-sm text-muted-foreground">{invitation.name ? `${invitation.email} · ` : ""}{invitation.accepted_at ? "Joined" : "Ready to invite"}</p></div>
+              {!invitation.accepted_at && <Button variant="outline" size="sm" asChild><a href={`mailto:${encodeURIComponent(invitation.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Mail className="size-4" /> Email draft</a></Button>}
+            </div>;
+          })}
+        </div>
       </Section>
 
       <Section title="Plan & handout">
