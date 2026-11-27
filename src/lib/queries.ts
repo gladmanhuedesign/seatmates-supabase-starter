@@ -1,11 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getHome, getGroup, getCircles, getLedger } from "./groups.functions";
+import { getHome, getGroups, getGroup, getCircles, getLedger } from "./groups.functions";
 import { getMe } from "./profile.functions";
 import { getOffer } from "./offers.functions";
-import { getBlockedUsers, getGroupChat, getOfferChat } from "./chat.functions";
+import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, getGroupChat, getOfferChat } from "./chat.functions";
 import { getTrade, getTrades } from "./trades.functions";
 
 export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () => getHome() });
+export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: () => getGroups() });
 export const meQuery = () => queryOptions({ queryKey: ["me"], queryFn: () => getMe() });
 export const groupQuery = (groupId: string) =>
   queryOptions({ queryKey: ["group", groupId], queryFn: () => getGroup({ data: { groupId } }) });
@@ -19,6 +20,19 @@ export const groupChatQuery = (groupId: string) =>
   queryOptions({ queryKey: ["group-chat", groupId], queryFn: () => getGroupChat({ data: { groupId } }), refetchInterval: 10_000 });
 export const offerChatQuery = (offerId: string) =>
   queryOptions({ queryKey: ["offer-chat", offerId], queryFn: () => getOfferChat({ data: { offerId } }), refetchInterval: 10_000 });
+export const chatInboxQuery = () =>
+  queryOptions({ queryKey: ["chat-inbox"], queryFn: () => getChatInbox(), refetchInterval: 10_000 });
+export const chatThreadQuery = (conversationId: string) =>
+  queryOptions({
+    queryKey: ["chat-thread", conversationId],
+    queryFn: () => getConversationChat({ data: { conversationId } }),
+    refetchInterval: 10_000,
+  });
+export const chatMembersQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: ["chat-members", groupId],
+    queryFn: () => getChatMembers({ data: { groupId } }),
+  });
 export const blockedQuery = () => queryOptions({ queryKey: ["blocked-users"], queryFn: () => getBlockedUsers() });
 export const tradesQuery = (groupId: string) =>
   queryOptions({ queryKey: ["trades", groupId], queryFn: () => getTrades({ data: { groupId } }) });

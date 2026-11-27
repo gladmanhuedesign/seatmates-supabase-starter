@@ -43,20 +43,32 @@ async function requireAnswersLocked(groupId: string) {
   if (error) throw new Error("Couldn't start handing games out");
 }
 
+async function groupListForUser(userId: string) {
+  const { data: roleRows, error } = await db
+    .from("group_roles")
+    .select("group_id, role, groups(id, name, season, teams(name, logo))")
+    .eq("user_id", userId);
+  if (error) throw new Error("Couldn't load your groups");
+  const groupsMap = new Map<string, { id: string; name: string; season: string; team: string | null; logo: string | null; roles: Role[] }>();
+  for (const r of roleRows ?? []) {
+    const g = r.groups as unknown as { id: string; name: string; season: string; teams: { name: string; logo: string | null } | null };
+    const cur = groupsMap.get(r.group_id) ?? { id: g.id, name: g.name, season: g.season, team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, roles: [] };
+    cur.roles.push(r.role as Role);
+    groupsMap.set(r.group_id, cur);
+  }
+  return [...groupsMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export const getGroups = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => groupListForUser(context.userId));
+
 /** Home screen: groups, my upcoming seats, offers to me, and handoff steps waiting on me. */
 export const getHome = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const me = context.userId;
-    const { data: roleRows } = await db.from("group_roles").select("group_id, role, groups(id, name, season, teams(name, logo))").eq("user_id", me);
-    const groupsMap = new Map<string, { id: string; name: string; season: string; team: string | null; logo: string | null; roles: Role[] }>();
-    for (const r of roleRows ?? []) {
-      const g = r.groups as unknown as { id: string; name: string; season: string; teams: { name: string; logo: string | null } | null };
-      const cur = groupsMap.get(r.group_id) ?? { id: g.id, name: g.name, season: g.season, team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, roles: [] };
-      cur.roles.push(r.role as Role);
-      groupsMap.set(r.group_id, cur);
-    }
-    const groups = [...groupsMap.values()];
+    const groups = await groupListForUser(me);
     const groupIds = groups.map((g) => g.id);
     await tickGroupOffers(groupIds, requestOrigin());
 

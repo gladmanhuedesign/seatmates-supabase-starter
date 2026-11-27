@@ -174,6 +174,7 @@ export function ChatPanel({
                 key={message.id}
                 message={message}
                 groupId={groupId}
+                offerId={thread.offerId}
                 onReport={() => setReportMessage(message)}
                 onBlock={() => message.senderId && toggleBlock(message.senderId, true)}
               />
@@ -259,11 +260,13 @@ export function ChatPanel({
 function MessageRow({
   message,
   groupId,
+  offerId,
   onReport,
   onBlock,
 }: {
   message: ChatMessageView;
   groupId: string;
+  offerId: string | null;
   onReport: () => void;
   onBlock: () => void;
 }) {
@@ -274,7 +277,11 @@ function MessageRow({
         <p className="mt-1 text-[10px] text-muted-foreground">{messageTime(message.createdAt)}</p>
         {message.actionLabel && (
           <Button asChild size="sm" variant="outline" className="mt-2">
-            <a href="#handoff">{message.actionLabel}</a>
+            {offerId ? (
+              <Link to="/offer/$offerId" params={{ offerId }}>{message.actionLabel}</Link>
+            ) : (
+              <a href="#handoff">{message.actionLabel}</a>
+            )}
           </Button>
         )}
         {message.tradeId && (

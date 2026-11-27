@@ -1,6 +1,6 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
-type ConversationKind = "group" | "offer" | "direct";
+import type { ConversationKind } from "./chat-types";
 
 export async function ensureConversation(input: {
   groupId: string;

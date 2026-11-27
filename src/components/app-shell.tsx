@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Ticket, UserRound } from "lucide-react";
+import { Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -27,10 +27,12 @@ export function AppShell({ title, back, action, children }: { title?: ReactNode;
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-5">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-card">
-        <div className="mx-auto grid max-w-2xl grid-cols-3">
+      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card">
+        <div className="mx-auto grid max-w-2xl grid-cols-5">
           {[
             { to: "/home" as const, label: "Home", icon: Home },
+            { to: "/groups" as const, label: "Groups", icon: UsersRound },
+            { to: "/chat" as const, label: "Chat", icon: MessagesSquare },
             { to: "/tickets" as const, label: "My tickets", icon: Ticket },
             { to: "/profile" as const, label: "Profile", icon: UserRound },
           ].map(({ to, label, icon: Icon }) => (

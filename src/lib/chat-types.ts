@@ -9,9 +9,13 @@ export type ChatMessageView = {
   tradeId: string | null;
 };
 
+export type ConversationKind = "group" | "offer" | "direct" | "custom";
+
 export type ChatThreadView = {
   conversationId: string;
-  kind: "group" | "offer" | "direct";
+  kind: ConversationKind;
+  groupId: string;
+  offerId: string | null;
   muted: boolean;
   unread: number;
   messages: ChatMessageView[];
@@ -19,6 +23,22 @@ export type ChatThreadView = {
   otherName: string | null;
   blockedByMe: boolean;
   blockedByThem: boolean;
+};
+
+export type ChatInboxItem = {
+  conversationId: string;
+  kind: ConversationKind;
+  groupId: string;
+  groupName: string;
+  title: string;
+  subtitle: string;
+  logo: string | null;
+  offerId: string | null;
+  lastMessage: string | null;
+  lastSender: string | null;
+  lastMessageAt: string | null;
+  createdAt: string;
+  unread: number;
 };
 
 export type ChatReportView = {

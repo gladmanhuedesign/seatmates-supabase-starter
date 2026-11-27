@@ -416,6 +416,18 @@ export function directMessageBlocked(blockedByMe: boolean, blockedByThem: boolea
   return blockedByMe || blockedByThem;
 }
 
+/** One recipient creates a private one-to-one chat; two or more create a custom group chat. */
+export function conversationKindForRecipients(count: number): "direct" | "custom" {
+  if (count < 1) throw new Error("Choose at least one person");
+  return count === 1 ? "direct" : "custom";
+}
+
+/** A stable pair key prevents duplicate standalone direct chats within one group. */
+export function directConversationKey(userA: string, userB: string): string {
+  if (userA === userB) throw new Error("Choose someone else to chat with");
+  return [userA, userB].sort().join(":");
+}
+
 /** An active offer locks only the overlapping seats held by that offer's holder. */
 export function tradeSeatsLocked(heldSeats: string[], offeredSeats: string[]): boolean {
   return heldSeats.some((seat) => offeredSeats.includes(seat));

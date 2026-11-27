@@ -1,0 +1,1 @@
+CREATE POLICY conversation_participants_deny_browser ON public.conversation_participants FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

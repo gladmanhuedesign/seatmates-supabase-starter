@@ -3,9 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { canSeeOffer, MEMBER_ROLES, profileNames, requireRole } from "./access.server";
-import { directBlockState, readThread, reportsForGroup, requireThreadAccess } from "./chat.server";
+import { directBlockState, listChatInbox, readThread, reportsForGroup, requireThreadAccess } from "./chat.server";
 import { ensureConversation } from "./chat-writer.server";
-import { directMessageBlocked } from "./rules";
+import { conversationKindForRecipients, directConversationKey, directMessageBlocked } from "./rules";
 
 const uuid = z.string().uuid();
 
@@ -19,6 +19,123 @@ export const getGroupChat = createServerFn({ method: "POST" })
     const isAdmin = roles.includes("owner") || roles.includes("admin");
     const reports = isAdmin ? await reportsForGroup(data.groupId) : [];
     return { thread, reports, isAdmin };
+  });
+
+export const getChatInbox = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => listChatInbox(context.userId));
+
+export const getConversationChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ conversationId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: conversation } = await db
+      .from("conversations")
+      .select("*")
+      .eq("id", data.conversationId)
+      .single();
+    if (!conversation) throw new Error("Conversation not found");
+    return readThread(conversation, context.userId);
+  });
+
+export const getChatMembers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    const { data: roles } = await db
+      .from("group_roles")
+      .select("user_id")
+      .eq("group_id", data.groupId)
+      .in("role", MEMBER_ROLES);
+    const memberIds = [...new Set((roles ?? []).map((r) => r.user_id))]
+      .filter((id) => id !== context.userId);
+    const names = await profileNames(memberIds);
+    return memberIds
+      .map((userId) => ({
+        userId,
+        name: names.get(userId)?.name ?? "Member",
+        avatar: names.get(userId)?.avatar ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+export const startChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ groupId: uuid, participantIds: z.array(uuid).min(1).max(11) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    const recipients = [...new Set(data.participantIds)].filter((id) => id !== context.userId);
+    if (!recipients.length) throw new Error("Choose at least one other person");
+    const { data: validRoles } = await db
+      .from("group_roles")
+      .select("user_id")
+      .eq("group_id", data.groupId)
+      .in("user_id", recipients)
+      .in("role", MEMBER_ROLES);
+    const validIds = new Set((validRoles ?? []).map((r) => r.user_id));
+    if (recipients.some((id) => !validIds.has(id)))
+      throw new Error("Everyone must be a member of the selected group");
+
+    const kind = conversationKindForRecipients(recipients.length);
+    const directKey = kind === "direct"
+      ? directConversationKey(context.userId, recipients[0]!)
+      : null;
+    if (directKey) {
+      const { data: existing } = await db
+        .from("conversations")
+        .select("id")
+        .eq("group_id", data.groupId)
+        .eq("kind", "direct")
+        .eq("direct_key", directKey)
+        .maybeSingle();
+      if (existing) return { conversationId: existing.id };
+    }
+
+    let { data: conversation, error } = await db
+      .from("conversations")
+      .insert({
+        group_id: data.groupId,
+        kind,
+        direct_key: directKey,
+        offer_id: null,
+        handoff_id: null,
+      })
+      .select("id")
+      .single();
+    if (!conversation && directKey) {
+      const { data: existing } = await db
+        .from("conversations")
+        .select("id")
+        .eq("group_id", data.groupId)
+        .eq("direct_key", directKey)
+        .maybeSingle();
+      if (existing) return { conversationId: existing.id };
+    }
+    if (error || !conversation) throw new Error("Couldn't start the conversation");
+
+    const { error: participantError } = await db
+      .from("conversation_participants")
+      .insert([context.userId, ...recipients].map((userId) => ({
+        conversation_id: conversation.id,
+        user_id: userId,
+      })));
+    if (participantError) {
+      await db.from("conversations").delete().eq("id", conversation.id);
+      if (directKey) {
+        const { data: existing } = await db
+          .from("conversations")
+          .select("id")
+          .eq("group_id", data.groupId)
+          .eq("direct_key", directKey)
+          .maybeSingle();
+        if (existing) return { conversationId: existing.id };
+      }
+      throw new Error("Couldn't add people to the conversation");
+    }
+    return { conversationId: conversation.id };
   });
 
 export const getOfferChat = createServerFn({ method: "POST" })

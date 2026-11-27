@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 export function GroupBack() {
   return (
-    <Link to="/home" aria-label="Back to home" className="-ml-1 p-1">
+    <Link to="/groups" aria-label="Back to groups" className="-ml-1 p-1">
       <ArrowLeft className="size-5" />
     </Link>
   );

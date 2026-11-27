@@ -1,12 +1,13 @@
 # Roadmap
 
 ## Open
-- [ ] Click through chat, trades and the new group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
+- [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## Done this round
+- [x] Main navigation: Home, Groups, Chat, My tickets, Profile; Groups directory and unified Chat inbox with group chats, group-scoped one-to-one/custom multi-person conversations, and offer/handoff threads
 - [x] Group chat, offer threads and private buyer–seller messages; automatic handoff updates; report/admin review, direct-message block and thread mute
 - [x] Private trade proposals with any games/cash terms, accept/decline/counter, atomic seat moves, accepted-trade chat updates and an open group trade board
 - [x] Preferences step before assignment: every member marks each planned game "can't go", "really want" or neutral; only they and the admins see it; an admin sets an answer deadline and starts assignment, which locks answers; auto and random respect availability first, then shares, then wanted games; a game nobody can go to still goes to whoever is furthest below their share; manual and draft warn but allow overrides

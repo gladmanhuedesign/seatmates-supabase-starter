@@ -212,9 +212,43 @@ export type Database = {
           },
         ]
       }
+      conversation_participants: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           created_at: string
+          direct_key: string | null
           group_id: string
           handoff_id: string | null
           id: string
@@ -223,6 +257,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          direct_key?: string | null
           group_id: string
           handoff_id?: string | null
           id?: string
@@ -231,6 +266,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          direct_key?: string | null
           group_id?: string
           handoff_id?: string | null
           id?: string
