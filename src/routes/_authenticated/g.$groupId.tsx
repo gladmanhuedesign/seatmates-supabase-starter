@@ -8,6 +8,7 @@ import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
 import { StadiumBanner } from "@/components/stadium-banner";
 import { StadiumPhotoBanner } from "@/components/stadium-photo-banner";
+import { colorsFromRow } from "@/lib/team-colors";
 
 // Header style: "photo" (Wikimedia Commons) or "lookaround" (Apple Look Around). Flip to roll back.
 const HEADER_STYLE: "photo" | "lookaround" = "photo";
@@ -68,7 +69,6 @@ function SeasonPage() {
 
   return (
     <AppShell
-      title={data.group.name}
       back={<GroupBack />}
       hero={
         <Banner
@@ -78,6 +78,9 @@ function SeasonPage() {
         venue={data.group.team?.venue_lat != null && data.group.team.venue_lng != null ? { lat: data.group.team.venue_lat, lng: data.group.team.venue_lng } : null}
         view={data.group.view}
         isAdmin={data.isAdmin}
+        groupName={data.group.name}
+        leagueId={data.group.team?.league_id ?? null}
+        colors={colorsFromRow(data.group.team)}
       />
       }
     >

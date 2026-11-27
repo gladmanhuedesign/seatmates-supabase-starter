@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
@@ -172,7 +173,8 @@ function HomePage() {
             {data.groups.map((g) => (
               <Link key={g.id} to="/g/$groupId" params={{ groupId: g.id }}>
                 <Card className="flex items-center gap-3 p-3">
-                  {g.logo ? <img src={g.logo} alt="" className="size-10 shrink-0 object-contain" /> : <div className="size-10 shrink-0 rounded-lg bg-secondary" />}
+                  <TeamBadge leagueId={g.leagueId} colors={g.colors} size={40} className="shrink-0" />
+                  {!g.colors && (g.logo ? <img src={g.logo} alt="" className="size-10 shrink-0 object-contain" /> : <div className="size-10 shrink-0 rounded-lg bg-secondary" />)}
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{g.name}</p>
                     <p className="truncate text-sm text-muted-foreground">{g.team ?? "No team"} · {g.season} · {g.roles.join(", ")}</p>

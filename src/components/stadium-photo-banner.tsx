@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getStadiumPhoto } from "@/lib/stadium-photo.functions";
 import { StadiumBanner } from "@/components/stadium-banner";
+import { GroupHeading } from "@/components/group-heading";
 
 type Props = Parameters<typeof StadiumBanner>[0];
 
@@ -26,7 +27,7 @@ export function StadiumPhotoBanner(props: Props) {
       )}
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
       <div className="absolute inset-x-0 bottom-4 z-20 mx-auto max-w-2xl px-4">
-        <p className="truncate text-sm font-semibold text-chalk/90 drop-shadow">{props.title}</p>
+        <GroupHeading groupName={props.groupName} teamName={props.title} leagueId={props.leagueId} colors={props.colors} />
         {photo && (
           <a href={photo.source} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-chalk/60 drop-shadow">
             {photo.venue} · Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons

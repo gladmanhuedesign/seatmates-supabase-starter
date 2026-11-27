@@ -1,6 +1,7 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 import { SPORTS, sportForLeague, type Sport } from "./rules";
+import { colorsFor } from "./team-colors";
 
 // Free league feeds, no key: MLB Stats API, NHL web API, and ESPN for NBA
 // (cdn.nba.com refuses server requests). One request per team schedule.
@@ -88,7 +89,10 @@ export async function fetchHomeGames(sport: Sport, season: string, team: { exter
 
 export async function syncTeams(sport: Sport, season: string) {
   const league = SPORTS[sport].league;
-  const rows = (await fetchTeams(sport, season)).map((t) => ({ ...t, league_id: league, season }));
+  const rows = (await fetchTeams(sport, season)).map((t) => {
+    const c = colorsFor(league, t.code);
+    return { ...t, league_id: league, season, primary_color: c?.primary ?? null, secondary_color: c?.secondary ?? null };
+  });
   if (rows.length) {
     const { error } = await db.from("teams").upsert(rows, { onConflict: "external_id,league_id,season" });
     if (error) throw error;

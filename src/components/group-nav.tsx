@@ -7,7 +7,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 export function GroupBack() {
   return (
-    <Link to="/groups" aria-label="Back to groups" className="-ml-1 p-1">
+    <Link
+      to="/groups"
+      aria-label="Back to groups"
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-black/60"
+    >
       <ArrowLeft className="size-5" />
     </Link>
   );

@@ -6,7 +6,11 @@
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
+## In progress
+- (none)
+
 ## Done this round
+- [x] Group header hierarchy: group name above a bigger team name, back arrow in a circle, sport-icon badge in the team's two colors; badge also on Groups list and Home group cards; colors for all 92 saved teams stored on `teams`
 - [x] Remove Chat from group tabs; open inbox conversations full-screen with a back button, no bottom navigation and a pinned message box; inbox unchanged (7 relevant tests pass; signed-in visual check unavailable)
 - [x] Main navigation: Home, Groups, Chat, My tickets, Profile; Groups directory and unified Chat inbox with group chats, group-scoped one-to-one/custom multi-person conversations, and offer/handoff threads
 - [x] Group chat, offer threads and private buyer–seller messages; automatic handoff updates; report/admin review, direct-message block and thread mute

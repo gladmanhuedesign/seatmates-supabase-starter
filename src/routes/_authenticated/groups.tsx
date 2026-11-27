@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronRight, Plus, UsersRound } from "lucide-react";
 import { AppShell, Card, Empty } from "@/components/app-shell";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { groupsQuery } from "@/lib/queries";
 
@@ -40,13 +41,14 @@ function GroupsPage() {
           {groups.map((group) => (
             <Link key={group.id} to="/g/$groupId" params={{ groupId: group.id }}>
               <Card className="flex items-center gap-3 p-3">
-                {group.logo ? (
+                <TeamBadge leagueId={group.leagueId} colors={group.colors} size={44} className="shrink-0" />
+                {!group.colors && (group.logo ? (
                   <img src={group.logo} alt="" className="size-11 shrink-0 object-contain" />
                 ) : (
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
                     <UsersRound className="size-5" />
                   </div>
-                )}
+                ))}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{group.name}</p>
                   <p className="truncate text-sm text-muted-foreground">

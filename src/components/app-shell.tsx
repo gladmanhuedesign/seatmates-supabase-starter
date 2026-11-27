@@ -21,11 +21,8 @@ export function AppShell({ title, back, action, hero, children }: { title?: Reac
         <header className="relative h-56 w-full overflow-hidden sm:h-72">
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-            <div className="pointer-events-auto mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-chalk">
-              <div className="flex min-w-0 items-center gap-2 drop-shadow">
-                {back}
-                {title ? <h1 className="truncate font-display text-2xl font-extrabold">{title}</h1> : <Logo />}
-              </div>
+            <div className="pointer-events-auto mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-3 text-chalk">
+              {back}
               <div className="shrink-0">{action}</div>
             </div>
           </div>

@@ -1169,7 +1169,9 @@ export type Database = {
           league_id: number
           logo: string | null
           name: string
+          primary_color: string | null
           season: string
+          secondary_color: string | null
           venue_lat: number | null
           venue_lng: number | null
         }
@@ -1182,7 +1184,9 @@ export type Database = {
           league_id: number
           logo?: string | null
           name: string
+          primary_color?: string | null
           season: string
+          secondary_color?: string | null
           venue_lat?: number | null
           venue_lng?: number | null
         }
@@ -1195,7 +1199,9 @@ export type Database = {
           league_id?: number
           logo?: string | null
           name?: string
+          primary_color?: string | null
           season?: string
+          secondary_color?: string | null
           venue_lat?: number | null
           venue_lng?: number | null
         }

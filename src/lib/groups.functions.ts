@@ -5,6 +5,7 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
 import { requestOrigin } from "./origin.server";
+import { colorsFromRow, type TeamColors } from "./team-colors";
 import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
@@ -46,13 +47,20 @@ async function requireAnswersLocked(groupId: string) {
 async function groupListForUser(userId: string) {
   const { data: roleRows, error } = await db
     .from("group_roles")
-    .select("group_id, role, groups(id, name, season, teams(name, logo))")
+    .select("group_id, role, groups(id, name, season, teams(name, logo, code, league_id, primary_color, secondary_color))")
     .eq("user_id", userId);
   if (error) throw new Error("Couldn't load your groups");
-  const groupsMap = new Map<string, { id: string; name: string; season: string; team: string | null; logo: string | null; roles: Role[] }>();
+  type Listed = { id: string; name: string; season: string; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; roles: Role[] };
+  const groupsMap = new Map<string, Listed>();
   for (const r of roleRows ?? []) {
-    const g = r.groups as unknown as { id: string; name: string; season: string; teams: { name: string; logo: string | null } | null };
-    const cur = groupsMap.get(r.group_id) ?? { id: g.id, name: g.name, season: g.season, team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, roles: [] };
+    const g = r.groups as unknown as {
+      id: string; name: string; season: string;
+      teams: { name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null } | null;
+    };
+    const cur = groupsMap.get(r.group_id) ?? {
+      id: g.id, name: g.name, season: g.season, team: g.teams?.name ?? null, logo: g.teams?.logo ?? null,
+      leagueId: g.teams?.league_id ?? null, colors: colorsFromRow(g.teams), roles: [],
+    };
     cur.roles.push(r.role as Role);
     groupsMap.set(r.group_id, cur);
   }
@@ -415,7 +423,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const myRoles = await requireRole(data.groupId, context.userId);
     const isMember = myRoles.some((r) => MEMBER_ROLES.includes(r));
     const isAdmin = myRoles.includes("admin") || myRoles.includes("owner");
-    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
+    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
     await ensureFreshSchedule(group.team_id);
     await tickGroupOffers([data.groupId], requestOrigin());
@@ -470,7 +478,7 @@ export const getGroup = createServerFn({ method: "POST" })
         peopleCount: group.split_people_count,
         prefDeadline: group.pref_deadline,
         assignStartedAt: group.assign_started_at,
-        team: group.teams as unknown as { id: string; name: string; logo: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
+        team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
         view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
