@@ -153,10 +153,13 @@ function PrefsPage() {
   }
 
   return (
-    <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}>
-      <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
-
-      <Card className="mb-5 p-4">
+    <AppShell
+      back={<GroupBack />}
+      heroSize="short"
+      hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}
+      lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />}
+      aside={
+      <Card className="mb-5 p-4 lg:mb-0">
         <p className="font-semibold">
           {editable ? "Tell us which games you can make it to" : "Games have started being handed out"}
         </p>
@@ -181,6 +184,8 @@ function PrefsPage() {
           </Button>
         )}
       </Card>
+      }
+    >
 
       {upcoming.length === 0 ? (
         <Empty>

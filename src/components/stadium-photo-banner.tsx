@@ -27,7 +27,7 @@ export function StadiumPhotoBanner(props: Props) {
         <img src={photo.url} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
       )}
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
-      <div className={`absolute inset-x-0 z-20 mx-auto max-w-2xl px-4 ${compact ? "bottom-2" : "bottom-4"}`}>
+      <div className={`absolute inset-x-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
         <GroupHeading groupName={props.groupName} teamName={props.title} leagueId={props.leagueId} colors={props.colors} compact={compact} />
         {photo && (
           <a href={photo.source} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-chalk/60 drop-shadow">

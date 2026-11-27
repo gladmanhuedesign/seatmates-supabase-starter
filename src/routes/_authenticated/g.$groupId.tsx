@@ -65,8 +65,9 @@ function SeasonPage() {
     <AppShell
       back={<GroupBack />}
       hero={<GroupHero group={data.group} isAdmin={data.isAdmin} />}
-    >
-      <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
+      lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />}
+      aside={
+        <>
 
       {data.myDuesOwedCents > 0 && (
         <Card className="mb-3 flex items-center gap-3 border-l-4 border-l-accent p-4">
@@ -94,6 +95,9 @@ function SeasonPage() {
           gameCount={data.games.length}
         />
       )}
+        </>
+      }
+    >
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <p className="mr-auto font-display text-lg font-bold">Home games</p>

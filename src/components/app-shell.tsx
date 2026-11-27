@@ -14,40 +14,92 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function AppShell({ title, back, action, hero, heroSize = "tall", children }: { title?: ReactNode; back?: ReactNode; action?: ReactNode; hero?: ReactNode; heroSize?: "tall" | "short"; children: ReactNode }) {
+const NAV = [
+  { to: "/home" as const, label: "Home", icon: Home },
+  { to: "/groups" as const, label: "Groups", icon: UsersRound },
+  { to: "/chat" as const, label: "Chat", icon: MessagesSquare },
+  { to: "/tickets" as const, label: "My tickets", icon: Ticket },
+  { to: "/profile" as const, label: "Profile", icon: UserRound },
+];
+
+/** Main links in the top bar, shown on screens 700px and wider. */
+function TopNav({ onHero = false }: { onHero?: boolean }) {
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <nav aria-label="Main navigation" className="hidden items-center gap-1 min-[700px]:flex">
+      {NAV.map(({ to, label, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${onHero ? "bg-black/35 text-chalk backdrop-blur-sm hover:bg-black/55" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+          activeProps={{ className: "!text-primary" }}
+        >
+          <Icon className="size-4" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function AppShell({
+  title, back, action, hero, heroSize = "tall", lead, aside, asideFirst = true, children,
+}: {
+  title?: ReactNode;
+  back?: ReactNode;
+  action?: ReactNode;
+  hero?: ReactNode;
+  heroSize?: "tall" | "short";
+  /** Full-width content above the main/side columns (e.g. group tabs). */
+  lead?: ReactNode;
+  /** Side column: sticky on the right on large screens, stacked on mobile. */
+  aside?: ReactNode;
+  /** On mobile, show the side column before the main content. */
+  asideFirst?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-background pb-24 min-[700px]:pb-10">
       {hero ? (
         <header className={`relative w-full overflow-hidden ${heroSize === "short" ? "h-32 sm:h-40" : "h-56 sm:h-72"}`}>
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-            <div className="pointer-events-auto mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-3 text-chalk">
+            <div className="pointer-events-auto mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 py-3 text-chalk sm:px-6">
               {back}
-              <div className="shrink-0">{action}</div>
+              <div className="flex shrink-0 items-center gap-2">
+                <TopNav onHero />
+                {action}
+              </div>
             </div>
           </div>
         </header>
       ) : (
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             {back}
             {title ? <h1 className="truncate font-display text-2xl font-extrabold">{title}</h1> : <Logo />}
           </div>
-          <div className="shrink-0">{action}</div>
+          <div className="flex shrink-0 items-center gap-2">
+            <TopNav />
+            {action}
+          </div>
         </div>
       </header>
       )}
-      <main className="mx-auto max-w-2xl px-4 py-5">{children}</main>
-      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card">
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        {lead}
+        {aside ? (
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
+            <aside className={`min-w-0 lg:sticky lg:top-6 lg:order-2 ${asideFirst ? "" : "order-2"}`}>{aside}</aside>
+            <div className="min-w-0 lg:order-1">{children}</div>
+          </div>
+        ) : (
+          children
+        )}
+      </main>
+      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card min-[700px]:hidden">
         <div className="mx-auto grid max-w-2xl grid-cols-5">
-          {[
-            { to: "/home" as const, label: "Home", icon: Home },
-            { to: "/groups" as const, label: "Groups", icon: UsersRound },
-            { to: "/chat" as const, label: "Chat", icon: MessagesSquare },
-            { to: "/tickets" as const, label: "My tickets", icon: Ticket },
-            { to: "/profile" as const, label: "Profile", icon: UserRound },
-          ].map(({ to, label, icon: Icon }) => (
+          {NAV.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}

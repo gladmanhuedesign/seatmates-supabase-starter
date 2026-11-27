@@ -28,7 +28,27 @@ function HomePage() {
   const tasks = data.tasks.filter((t) => t.need);
 
   return (
-    <AppShell>
+    <AppShell
+      asideFirst={false}
+      aside={
+      <Section
+        title="Groups"
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/groups/new"><Plus /> New group</Link>
+          </Button>
+        }
+      >
+        {data.groups.length === 0 ? (
+          <Empty>Create a group for your season tickets, or open an invite link someone sent you.</Empty>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            {data.groups.map((g) => <HomeGroupTile key={g.id} group={g} />)}
+          </div>
+        )}
+      </Section>
+      }
+    >
       {(!me.first_name || !me.last_name) && (
         <Card className="mb-6 border-accent/40 p-4">
           <p className="font-semibold">Add your name and payment handles</p>
@@ -158,22 +178,6 @@ function HomePage() {
         </Section>
       )}
 
-      <Section
-        title="Groups"
-        action={
-          <Button asChild size="sm" variant="outline">
-            <Link to="/groups/new"><Plus /> New group</Link>
-          </Button>
-        }
-      >
-        {data.groups.length === 0 ? (
-          <Empty>Create a group for your season tickets, or open an invite link someone sent you.</Empty>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {data.groups.map((g) => <HomeGroupTile key={g.id} group={g} />)}
-          </div>
-        )}
-      </Section>
     </AppShell>
   );
 }
