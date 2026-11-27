@@ -79,6 +79,7 @@ export async function directBlockState(userId: string, otherUserId: string | nul
 export async function readThread(
   conversation: ConversationRow,
   userId: string,
+  before?: { id: string; createdAt: string },
 ): Promise<ChatThreadView> {
   const access = await requireThreadAccess(conversation, userId);
   const { otherUserId } = access;
@@ -100,10 +101,13 @@ export async function readThread(
       .select("*")
       .eq("conversation_id", conversation.id)
       .order("created_at", { ascending: false })
-      .limit(200),
+      .order("id", { ascending: false })
+      .or(before ? `created_at.lt.${before.createdAt},and(created_at.eq.${before.createdAt},id.lt.${before.id})` : "id.not.is.null")
+      .limit(201),
     directBlockState(userId, otherUserId),
   ]);
-  const messages = (rows ?? []).reverse();
+  const hasOlder = (rows?.length ?? 0) > 200;
+  const messages = (rows ?? []).slice(0, 200).reverse();
   const names = await profileNames([
     ...messages.map((m) => m.sender_id).filter((x): x is string => !!x),
     ...(otherUserId ? [otherUserId] : []),
@@ -128,7 +132,7 @@ export async function readThread(
     ? 0
     : mapped.filter((m) => m.senderId !== userId && new Date(m.createdAt).getTime() > lastRead)
         .length;
-  await db
+  if (!before) await db
     .from("chat_settings")
     .update({ last_read_at: new Date().toISOString() })
     .eq("conversation_id", conversation.id)
@@ -141,6 +145,7 @@ export async function readThread(
     muted: settings?.muted ?? false,
     unread,
     messages: mapped,
+    hasOlder,
     otherUserId,
     otherName: otherUserId ? (names.get(otherUserId)?.name ?? "Member") : null,
     ...blockState,

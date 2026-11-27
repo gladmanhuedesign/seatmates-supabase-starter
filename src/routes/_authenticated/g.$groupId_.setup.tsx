@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { groupQuery } from "@/lib/queries";
 import { PlanEditor } from "@/components/plan-editor";
-import { applyDuesSplit, removeMember, resyncSchedule, saveSetup, updateMember } from "@/lib/groups.functions";
+import { applyDuesSplit, changeGroupSize, scheduleDraft, removeMember, resyncSchedule, saveSetup, updateMember } from "@/lib/groups.functions";
 import { errMsg, formatMoneySafe, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/setup")({
@@ -40,6 +40,15 @@ function SetupPage() {
   const save = useServerFn(saveSetup);
   const resync = useServerFn(resyncSchedule);
   const split = useServerFn(applyDuesSplit);
+  const resize = useServerFn(changeGroupSize);
+  const schedule = useServerFn(scheduleDraft);
+  const [peopleCount, setPeopleCount] = useState(String(data.group.peopleCount));
+  const [rebalance, setRebalance] = useState(false);
+  const [draftTime, setDraftTime] = useState(() => {
+    if (!data.group.draftScheduledAt) return "";
+    const date = new Date(data.group.draftScheduledAt);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [f, setF] = useState({
     name: data.group.name,
     section: data.pkg.section,
@@ -143,6 +152,36 @@ function SetupPage() {
           onSaved={refresh}
         />
       </Section>
+
+      <Section title="Group size">
+        <form className="space-y-3" onSubmit={async (event) => {
+          event.preventDefault();
+          if (rebalance && !confirm("Give members equal shares and split season dues evenly across the planned group size? Recorded payments and assigned games stay unchanged.")) return;
+          setBusy("resize");
+          try { await resize({ data: { groupId, peopleCount: Number(peopleCount), rebalance } }); await refresh(); setRebalance(false); toast.success("Group size saved"); }
+          catch (error) { toast.error(errMsg(error)); } finally { setBusy(null); }
+        }}>
+          <Label htmlFor="planned-people">People splitting the season</Label>
+          <Input id="planned-people" type="number" min={Math.max(1, data.members.filter((m) => m.roles.some((r) => r !== "friend")).length)} max={12} required value={peopleCount} onChange={(event) => setPeopleCount(event.target.value)} className="max-w-40" />
+          <label className="flex items-center gap-2 text-sm"><Checkbox checked={rebalance} onCheckedChange={(value) => setRebalance(value === true)} /> Rebalance shares and season dues equally</label>
+          <Button type="submit" disabled={busy === "resize"}>{busy === "resize" ? "Saving…" : "Save group size"}</Button>
+        </form>
+      </Section>
+
+      {data.group.assignMethod === "draft" && (
+        <Section title="Draft time">
+          <form className="space-y-3" onSubmit={async (event) => {
+            event.preventDefault(); setBusy("schedule");
+            try { await schedule({ data: { groupId, scheduledAt: draftTime ? new Date(draftTime).toISOString() : null } }); await refresh(); toast.success(draftTime ? "Draft scheduled" : "Draft schedule cleared"); }
+            catch (error) { toast.error(errMsg(error)); } finally { setBusy(null); }
+          }}>
+            <Label htmlFor="draft-time">Scheduled start ({Intl.DateTimeFormat().resolvedOptions().timeZone})</Label>
+            <Input id="draft-time" type="datetime-local" value={draftTime} onChange={(event) => setDraftTime(event.target.value)} className="max-w-sm" />
+            {data.group.draftStartError && <p className="text-sm text-accent">{data.group.draftStartError}</p>}
+            <div className="flex gap-2"><Button type="submit" disabled={busy === "schedule"}>{busy === "schedule" ? "Saving…" : "Save draft time"}</Button><Button type="button" variant="ghost" onClick={() => setDraftTime("")}>Clear time</Button></div>
+          </form>
+        </Section>
+      )}
 
       <form onSubmit={onSave}>
         <Section title="Package">

@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Open
+- [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured
+- [ ] Signed-in verification of resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
 - [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
@@ -10,6 +12,11 @@
 - (none)
 
 ## Done this round
+- [x] Editable planned group size with optional equal shares/dues rebalance, preserving payments and game assignments
+- [x] Automatic scheduled drafts with prerequisite checks; one SQL job checks each minute
+- [x] Accepted trades reserve seats; both ticket confirmations and any cash confirmations atomically complete ownership moves
+- [x] Older chat loading plus private per-user live refresh signals; slower polling remains as a disconnect fallback
+- [x] Group calendar doubleheaders open a same-day picker with both games
 - [x] Homepage group tiles with stadium-photo backgrounds, team badges, photo credits and mobile/desktop grid layout
 - [x] Group header hierarchy: group name above a bigger team name, back arrow in a circle, sport-icon badge in the team's two colors; badge also on Groups list and Home group cards; colors for all 92 saved teams stored on `teams`
 - [x] Remove Chat from group tabs; open inbox conversations full-screen with a back button, no bottom navigation and a pinned message box; inbox unchanged (7 relevant tests pass; signed-in visual check unavailable)

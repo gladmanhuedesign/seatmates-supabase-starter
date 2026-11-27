@@ -1,0 +1,1 @@
+CREATE POLICY chat_hint_receive_own ON realtime.messages FOR SELECT TO authenticated USING(extension='broadcast' AND realtime.topic()='chat:user:'||(SELECT auth.uid())::text);

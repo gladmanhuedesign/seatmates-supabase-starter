@@ -60,6 +60,19 @@ export const getChatMembers = createServerFn({ method: "POST" })
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
+export const getOlderChatMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ conversationId: uuid, beforeId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: conversation } = await db.from("conversations").select("*").eq("id", data.conversationId).single();
+    if (!conversation) throw new Error("Conversation not found");
+    await requireThreadAccess(conversation, context.userId);
+    const { data: anchor } = await db.from("chat_messages").select("id, created_at").eq("conversation_id", conversation.id).eq("id", data.beforeId).single();
+    if (!anchor) throw new Error("Message not found");
+    const page = await readThread(conversation, context.userId, { id: anchor.id, createdAt: anchor.created_at });
+    return { messages: page.messages, hasOlder: page.hasOlder };
+  });
+
 export const startChat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>

@@ -32,12 +32,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   reportChatMessage,
+  getOlderChatMessages,
   sendChatMessage,
   setChatMuted,
   setUserBlock,
 } from "@/lib/chat.functions";
 import type { ChatMessageView, ChatThreadView } from "@/lib/chat-types";
 import { errMsg } from "@/lib/format";
+import { mergeChatMessages } from "@/lib/chat-history";
 
 const REPORT_REASONS = {
   harassment: "Harassment or bullying",
@@ -72,6 +74,14 @@ export function ChatPanel({
   const mute = useServerFn(setChatMuted);
   const report = useServerFn(reportChatMessage);
   const block = useServerFn(setUserBlock);
+  const loadOlder = useServerFn(getOlderChatMessages);
+  const [history, setHistory] = useState<ChatMessageView[]>([]);
+  const [historyFor, setHistoryFor] = useState(thread.conversationId);
+  const [hasOlder, setHasOlder] = useState(thread.hasOlder);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const allMessages = mergeChatMessages(historyFor === thread.conversationId ? history : [], thread.messages);
+  const prependHeight = useRef<number | null>(null);
+  const atBottom = useRef(true);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [reportMessage, setReportMessage] = useState<ChatMessageView | null>(null);
@@ -82,9 +92,37 @@ export function ChatPanel({
   const directBlocked = thread.kind === "direct" && (thread.blockedByMe || thread.blockedByThem);
 
   useEffect(() => {
+    setHistory([]);
+    setHistoryFor(thread.conversationId);
+    setHasOlder(thread.hasOlder);
+    atBottom.current = true;
+  }, [thread.conversationId]);
+
+  useEffect(() => {
+    setHistory((previous) => mergeChatMessages(previous, thread.messages));
+  }, [thread.messages]);
+
+  useEffect(() => {
     const scroller = messages.current;
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  }, [thread.messages.length]);
+    if (!scroller) return;
+    if (prependHeight.current !== null) {
+      scroller.scrollTop += scroller.scrollHeight - prependHeight.current;
+      prependHeight.current = null;
+    } else if (atBottom.current) scroller.scrollTop = scroller.scrollHeight;
+  }, [allMessages.length]);
+
+  async function olderMessages() {
+    const first = allMessages[0];
+    if (!first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await loadOlder({ data: { conversationId: thread.conversationId, beforeId: first.id } });
+      prependHeight.current = messages.current?.scrollHeight ?? null;
+      setHistory((previous) => mergeChatMessages(page.messages, previous));
+      setHasOlder(page.hasOlder);
+    } catch (error) { toast.error(errMsg(error)); }
+    finally { setLoadingOlder(false); }
+  }
 
   async function refresh() {
     await qc.invalidateQueries({ queryKey: [...queryKey] });
@@ -176,14 +214,15 @@ export function ChatPanel({
         </Button>
       </div>
 
-      <div ref={messages} className={fullScreen ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" : "max-h-[28rem] min-h-40 overflow-y-auto px-3 py-4"} aria-live="polite" aria-label="Conversation messages">
-        {thread.messages.length === 0 ? (
+      <div ref={messages} onScroll={(event) => { const el = event.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className={fullScreen ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" : "max-h-[28rem] min-h-40 overflow-y-auto px-3 py-4"} aria-live="polite" aria-label="Conversation messages">
+        {hasOlder && <div className="mb-4 text-center"><Button variant="outline" size="sm" onClick={olderMessages} disabled={loadingOlder}>{loadingOlder ? "Loading…" : "Older messages"}</Button></div>}
+        {allMessages.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
             No messages yet. Start the conversation.
           </p>
         ) : (
           <div className="space-y-3">
-            {thread.messages.map((message) => (
+            {allMessages.map((message) => (
               <MessageRow
                 key={message.id}
                 message={message}

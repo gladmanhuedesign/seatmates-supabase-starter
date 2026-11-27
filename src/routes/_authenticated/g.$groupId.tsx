@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { awayGamesQuery, groupQuery } from "@/lib/queries";
 import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
+import { calendarDayChoice } from "@/lib/rules";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
 
@@ -23,9 +24,9 @@ export const Route = createFileRoute("/_authenticated/g/$groupId")({
   }),
   head: () => ({
     meta: [
-      { title: "Home — Rowbird" },
+      { title: "Group season — Rowbird" },
       { name: "description", content: "Your group's season: every home game and who holds it." },
-      { property: "og:title", content: "Home — Rowbird" },
+      { property: "og:title", content: "Group season — Rowbird" },
       { property: "og:description", content: "Your group's season: every home game and who holds it." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,6 +43,7 @@ function SeasonPage() {
   const { data } = useSuspenseQuery(groupQuery(groupId));
   const view = search.view ?? "list";
   const [offerFor, setOfferFor] = useState<{ game: (typeof data.games)[number]; seats: string[] } | null>(null);
+  const [dayGames, setDayGames] = useState<(typeof data.games)>([]);
   const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
 
   const awayQ = useQuery({ ...awayGamesQuery(groupId), enabled: data.isMember && (search.view ?? "list") === "calendar" });
@@ -142,8 +144,9 @@ function SeasonPage() {
         <MonthCalendar
           games={games}
           onPick={(_day, gs) => {
-            const g = gs[0];
-            if (g) navigate({ search: (p) => ({ ...p, game: g.id }) });
+            const selection = calendarDayChoice(gs);
+            if (selection.direct) { const gameId = selection.direct.id; void navigate({ search: (p) => ({ ...p, game: gameId }) }); }
+            else setDayGames(selection.choices);
           }}
           contextGames={search.holder ? [] : awayCal}
           renderContext={(day, gs) => (
@@ -168,7 +171,7 @@ function SeasonPage() {
               <div
                 className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
               >
-                <span>{day}</span>
+                <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px]">· {gs.length} games</span>}</span>
                 <span className="w-full truncate text-[9px] font-semibold opacity-90 md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
                 <div className="hidden min-w-0 leading-tight md:block">
                   <p className="font-mono text-[10px] opacity-90">{gameTime(g.starts_at)}</p>
@@ -188,6 +191,7 @@ function SeasonPage() {
             const holders = [...new Set(hs.map((h) => h.holder_id))];
             const mine = hs.filter((h) => h.holder_id === data.me).length;
             const offered = data.offers.some((o) => o.team_game_id === g.id);
+            const reserved = data.reservations.some((r) => r.team_game_id === g.id);
             return (
               <Card key={g.id} className={`p-3 ${mine ? "border-primary/60" : ""}`}>
                 <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
@@ -214,10 +218,11 @@ function SeasonPage() {
                       })
                     )}
                     {offered && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span>}
+                    {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
                 </button>
                 {data.isMember && new Date(g.starts_at).getTime() > Date.now() && (() => {
-                  const offeredSeats = new Set(data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats));
+                  const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
                   const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
                   const other = holders.find((id) => id && id !== data.me);
                   if (myFree.length) {
@@ -228,7 +233,7 @@ function SeasonPage() {
                       </div>
                     );
                   }
-                  if (other) {
+                  if (other && !reserved) {
                     return (
                       <div className="mt-2 flex gap-2 border-t pt-2">
                         <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true, to: other, game: g.id } })}>Request to trade</Button>
@@ -247,6 +252,19 @@ function SeasonPage() {
         <OfferDialog open onOpenChange={(o) => !o && setOfferFor(null)} groupId={groupId} game={offerFor.game} mySeats={offerFor.seats} />
       )}
 
+      <Sheet open={dayGames.length > 0} onOpenChange={(open) => { if (!open) setDayGames([]); }}>
+        <SheetContent side="bottom" className="mx-auto max-w-2xl">
+          <SheetHeader><SheetTitle>Games on {dayGames[0] ? gameDate(dayGames[0].starts_at) : "this day"}</SheetTitle><SheetDescription>{dayGames.length} home games</SheetDescription></SheetHeader>
+          <div className="flex flex-col gap-2 px-4 pb-6">
+            {dayGames.map((game, index) => {
+              const holders = [...new Set((holdingsByGame.get(game.id) ?? []).map((h) => h.holder_id))];
+              const names = holders.map((id) => id === data.me ? "You" : (id && memberById.get(id)?.name) || "Unassigned");
+              return <Button key={game.id} variant="outline" className="h-auto justify-start whitespace-normal p-3 text-left" onClick={() => { setDayGames([]); void navigate({ search: (p) => ({ ...p, game: game.id }) }); }}><DateStub iso={game.starts_at} /><span className="min-w-0"><span className="block font-semibold">Game {index + 1} · vs {game.opponent_name}</span><span className="block text-xs text-muted-foreground">{gameTime(game.starts_at)} · {names.length ? names.join(", ") : "Unassigned"}</span></span></Button>;
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
+
       {selected && (
         <GameSheet
           key={selected.id}
@@ -257,6 +275,7 @@ function SeasonPage() {
           memberById={memberById}
           me={data.me}
           offers={data.offers.filter((o) => o.team_game_id === selected.id)}
+          reservedSeats={data.reservations.filter((r) => r.team_game_id === selected.id).map((r) => r.seat)}
           onClose={() => navigate({ search: ({ game: _omit, ...p }) => p })}
         />
       )}
@@ -267,7 +286,7 @@ function SeasonPage() {
 type Member = { userId: string; name: string; color: number };
 
 function GameSheet({
-  groupId, game, seats, pkgSeats, memberById, me, offers, onClose,
+  groupId, game, seats, pkgSeats, memberById, me, offers, reservedSeats, onClose,
 }: {
   groupId: string;
   game: { id: string; starts_at: string; opponent_name: string; moved_at: string | null; previous_starts_at: string | null };
@@ -276,10 +295,11 @@ function GameSheet({
   memberById: Map<string, Member>;
   me: string;
   offers: { id: string; seats: string[]; holder_id: string }[];
+  reservedSeats: string[];
   onClose: () => void;
 }) {
   const [offerOpen, setOfferOpen] = useState(false);
-  const offeredSeats = new Set(offers.flatMap((o) => o.seats));
+  const offeredSeats = new Set([...offers.flatMap((o) => o.seats), ...reservedSeats]);
   const mySeats = seats.filter((s) => s.holder_id === me && !offeredSeats.has(s.seat)).map((s) => s.seat);
   const future = new Date(game.starts_at).getTime() > Date.now();
   const allSeats = pkgSeats.length ? pkgSeats : seats.map((s) => s.seat);
@@ -293,6 +313,7 @@ function GameSheet({
           <SheetDescription>{gameDate(game.starts_at)} · {gameTime(game.starts_at)}</SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-6">
+          {reservedSeats.length > 0 && <p className="text-sm font-semibold text-accent">Seats {reservedSeats.join(", ")} reserved for a trade awaiting exchange confirmation.</p>}
           {game.moved_at && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">This game moved{game.previous_starts_at ? ` from ${gameDate(game.previous_starts_at)}` : ""}.</p>}
           <div className="grid grid-cols-2 gap-2">
             {allSeats.map((seat) => {

@@ -15,6 +15,22 @@ export function splitRosterReady(plannedPeople: number, joinedShareholders: numb
   return joinedShareholders >= plannedPeople;
 }
 
+export function validPlannedSize(peopleCount: number, joinedMembers: number): boolean {
+  return Number.isInteger(peopleCount) && peopleCount >= Math.max(1, joinedMembers) && peopleCount <= 12;
+}
+
+export function tradeCompletionReady(proposerReceived: boolean, recipientReceived: boolean, cashCents: number, cashSent: boolean, cashReceived: boolean): boolean {
+  return proposerReceived && recipientReceived && (cashCents === 0 || (cashSent && cashReceived));
+}
+
+export function scheduledDraftDue(scheduledAt: string | null, now = Date.now()): boolean {
+  return scheduledAt !== null && Date.parse(scheduledAt) <= now;
+}
+
+export function calendarDayChoice<T extends { id: string }>(games: T[]): { direct: T | null; choices: T[] } {
+  return games.length === 1 ? { direct: games[0] ?? null, choices: [] } : { direct: null, choices: games };
+}
+
 /** Response window for one offer tier: the group's base (default 24h), shorter near game day, never under 1h. */
 export function tierWindowHours(hoursUntilGame: number, baseHours = 24): number {
   const scaled = Math.floor(hoursUntilGame / 4);

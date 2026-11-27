@@ -12,6 +12,10 @@ export const Route = createFileRoute("/_authenticated/notifications")({
     meta: [
       { title: "Notifications — Rowbird" },
       { name: "description", content: "Offers, handoffs, trades and group updates." },
+      { property: "og:title", content: "Notifications — Rowbird" },
+      { property: "og:description", content: "Offers, handoffs, trades and group updates." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

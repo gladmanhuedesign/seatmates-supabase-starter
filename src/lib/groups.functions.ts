@@ -7,7 +7,7 @@ import { awayGamesForTeam, ensureFreshSchedule, syncTeamGames, syncTeams } from 
 import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
-import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, type AssignGame, type Preference, type Sport } from "./rules";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 export type PlanType = "full" | "subset";
@@ -413,7 +413,7 @@ export const joinGroup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: g } = await db
       .from("groups")
-      .select("id, member_code, friend_code")
+      .select("id, member_code, friend_code, equal_rebalance, cost_cents, split_people_count")
       .or(`member_code.eq.${data.code},friend_code.eq.${data.code}`)
       .maybeSingle();
     if (!g) throw new Error("This invite link isn't valid anymore");
@@ -421,10 +421,11 @@ export const joinGroup = createServerFn({ method: "POST" })
     const { data: identity } = await context.supabase.auth.getUser();
     const email = identity.user?.email?.toLowerCase();
     const { data: invitation } = email && role === "member"
-      ? await db.from("group_invites").select("id, share_weight").eq("group_id", g.id).eq("email", email).is("accepted_at", null).maybeSingle()
+      ? await db.from("group_invites").select("id, share_weight, dues_cents").eq("group_id", g.id).eq("email", email).is("accepted_at", null).maybeSingle()
       : { data: null };
     const { count } = await db.from("group_members").select("id", { count: "exact", head: true }).eq("group_id", g.id);
-    const { error: memberError } = await db.from("group_members").upsert({ group_id: g.id, user_id: context.userId, share_weight: role === "member" ? Number(invitation?.share_weight ?? 1) : 0, color: (count ?? 0) % 8 }, { onConflict: "group_id,user_id", ignoreDuplicates: true });
+    const duesCents = role === "member" ? invitation?.dues_cents ?? (g.equal_rebalance ? splitDues(g.cost_cents, Array.from({ length: g.split_people_count }, () => 1))[Math.min(count ?? 0, g.split_people_count - 1)] ?? 0 : 0) : 0;
+    const { error: memberError } = await db.from("group_members").upsert({ group_id: g.id, user_id: context.userId, share_weight: role === "member" ? Number(invitation?.share_weight ?? 1) : 0, dues_cents: duesCents, color: (count ?? 0) % 8 }, { onConflict: "group_id,user_id", ignoreDuplicates: true });
     if (memberError) throw new Error("Couldn't join the group. Try again.");
     const { error: roleError } = await db.from("group_roles").upsert({ group_id: g.id, user_id: context.userId, role }, { onConflict: "group_id,user_id,role", ignoreDuplicates: true });
     if (roleError) throw new Error("Couldn't join the group. Try again.");
@@ -456,6 +457,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const isAdmin = myRoles.includes("admin") || myRoles.includes("owner");
     const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
+    if (group.assign_method === "draft" && scheduledDraftDue(group.draft_scheduled_at)) await db.rpc("tick_scheduled_drafts");
     await ensureFreshSchedule(group.team_id);
     await tickGroupOffers([data.groupId], requestOrigin());
 
@@ -475,6 +477,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const { data: invitations } = isAdmin
       ? await db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
       : { data: [] };
+    const { data: reservations } = isMember ? await db.from("trade_reservations").select("team_game_id, seat, holder_id").eq("group_id", data.groupId) : { data: [] };
     const planGames = group.plan_type === "subset" ? (games ?? []).filter((g) => selectedGameIds.includes(g.id)) : games ?? [];
     const names = await profileNames((members ?? []).map((m) => m.user_id));
     const memberList = (members ?? []).map((m) => ({
@@ -509,6 +512,8 @@ export const getGroup = createServerFn({ method: "POST" })
         peopleCount: group.split_people_count,
         prefDeadline: group.pref_deadline,
         assignStartedAt: group.assign_started_at,
+        draftScheduledAt: group.draft_scheduled_at,
+        draftStartError: group.draft_start_error,
         team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
         view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
         memberCode: isAdmin ? group.member_code : null,
@@ -523,14 +528,45 @@ export const getGroup = createServerFn({ method: "POST" })
       games: planGames,
       selectedGameIds,
       invitations: invitations ?? [],
+      reservations: reservations ?? [],
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
       /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
       myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
-      draftOpen: group.assign_method === "draft" && draftRow?.status === "open",
+      draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),
       myPrefs: prefOf(context.userId),
       memberPrefs: isAdmin ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
     };
+  });
+
+export const changeGroupSize = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, peopleCount: z.number().int(), rebalance: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: roles } = await db.from("group_roles").select("user_id").eq("group_id", data.groupId).in("role", MEMBER_ROLES);
+    if (!validPlannedSize(data.peopleCount, new Set((roles ?? []).map((r) => r.user_id)).size)) throw new Error("Choose 1–12 people, no fewer than the members already joined");
+    const { error } = await db.rpc("resize_group", { p_group_id: data.groupId, p_people: data.peopleCount, p_rebalance: data.rebalance });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const scheduleDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, scheduledAt: z.string().datetime({ offset: true }).nullable() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: group } = await db.from("groups").select("assign_method").eq("id", data.groupId).single();
+    if (group?.assign_method !== "draft") throw new Error("Choose Live draft in Setup first");
+    const { data: draft } = await db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle();
+    if (draft) throw new Error("A draft has already started for this season");
+    if (data.scheduledAt && Date.parse(data.scheduledAt) <= Date.now()) throw new Error("Choose a future draft time");
+    const { error } = await db.from("groups").update({ draft_scheduled_at: data.scheduledAt, draft_start_error: null }).eq("id", data.groupId);
+    if (error) throw new Error("Couldn't save the draft time");
+    if (data.scheduledAt) await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Live draft scheduled", body: `Draft time: ${new Date(data.scheduledAt).toLocaleString("en-US", { timeZone: "America/Detroit", timeZoneName: "short" })}.`, link: `/g/${data.groupId}/draft`, origin: requestOrigin() });
+    return { ok: true };
   });
 
 export const saveSetup = createServerFn({ method: "POST" })
@@ -753,8 +789,10 @@ export const getDraft = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
+    await db.rpc("tick_scheduled_drafts");
     const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
-    if (!draft) return { draft: null as null | DraftView };
+    const { data: schedule } = await db.from("groups").select("draft_scheduled_at, draft_start_error").eq("id", data.groupId).single();
+    if (!draft) return { draft: null as null | DraftView, scheduledAt: schedule?.draft_scheduled_at ?? null, startError: schedule?.draft_start_error ?? null };
     const gameIds = (draft.game_ids ?? []) as string[];
     const { data: games } = await db
       .from("team_games")
@@ -766,6 +804,8 @@ export const getDraft = createServerFn({ method: "POST" })
     const currentUserId = draft.status === "open" ? ((draft.pick_order ?? [])[currentIdx] as string | undefined) ?? null : null;
     const names = await profileNames([...(draft.pick_order ?? []), ...picks.map((p) => p.userId)]);
     return {
+      scheduledAt: schedule?.draft_scheduled_at ?? null,
+      startError: schedule?.draft_start_error ?? null,
       draft: {
         status: draft.status as "open" | "complete",
         currentIdx,

@@ -19,6 +19,7 @@ export type ChatThreadView = {
   muted: boolean;
   unread: number;
   messages: ChatMessageView[];
+  hasOlder: boolean;
   otherUserId: string | null;
   otherName: string | null;
   blockedByMe: boolean;

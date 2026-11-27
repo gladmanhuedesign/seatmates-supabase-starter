@@ -7,7 +7,7 @@ import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 import { requestOrigin } from "./origin.server";
-import { formatMoney, tradeSeatsLocked, tradeTermsError } from "./rules";
+import { formatMoney, tradeSeatsLocked, tradeTermsError, tradeCompletionReady } from "./rules";
 
 const uuid = z.string().uuid();
 const termsSchema = z.object({
@@ -33,13 +33,19 @@ export type TradeView = {
   recipientId: string;
   proposerName: string;
   recipientName: string;
-  status: "pending" | "accepted" | "declined" | "cancelled" | "countered";
+  status: "pending" | "accepted" | "completed" | "declined" | "cancelled" | "countered";
   cashCents: number;
   cashFrom: string | null;
   note: string;
   counterOf: string | null;
   createdAt: string;
   acceptedAt: string | null;
+  proposerReceivedAt: string | null;
+  recipientReceivedAt: string | null;
+  cashSentAt: string | null;
+  cashReceivedAt: string | null;
+  completedAt: string | null;
+  confirmationsComplete: boolean;
   items: TradeItemView[];
 };
 
@@ -65,6 +71,12 @@ async function tradeViews(rows: Tables<"trades">[]): Promise<TradeView[]> {
     counterOf: t.counter_of,
     createdAt: t.created_at,
     acceptedAt: t.accepted_at,
+    proposerReceivedAt: t.proposer_received_at,
+    recipientReceivedAt: t.recipient_received_at,
+    cashSentAt: t.cash_sent_at,
+    cashReceivedAt: t.cash_received_at,
+    completedAt: t.completed_at,
+    confirmationsComplete: tradeCompletionReady(!!t.proposer_received_at, !!t.recipient_received_at, t.cash_cents, !!t.cash_sent_at, !!t.cash_received_at),
     items: (itemRows ?? [])
       .filter((i) => i.trade_id === t.id)
       .map((i) => {
@@ -108,7 +120,7 @@ async function buildTradeItems(
   theirGameIds: string[],
 ) {
   const wanted = [...new Set([...myGameIds, ...theirGameIds])];
-  const [{ data: holdings }, { data: offers }] = await Promise.all([
+  const [{ data: holdings }, { data: offers }, { data: reservations }] = await Promise.all([
     db
       .from("seat_holdings")
       .select("team_game_id, seat, holder_id")
@@ -119,6 +131,7 @@ async function buildTradeItems(
       .select("team_game_id, holder_id, seats")
       .eq("group_id", groupId)
       .in("status", ["open", "awarded"]),
+    db.from("trade_reservations").select("team_game_id, seat").eq("group_id", groupId),
   ]);
   const items: { team_game_id: string; holder_id: string; seats: string[] }[] = [];
   for (const [holderId, gameIds] of [
@@ -137,6 +150,7 @@ async function buildTradeItems(
           o.holder_id === holderId && o.team_game_id === gameId && tradeSeatsLocked(seats, o.seats),
       );
       if (locked) throw new Error("Finish or withdraw the active offer before trading those seats");
+      if ((reservations ?? []).some((r) => r.team_game_id === gameId && seats.includes(r.seat))) throw new Error("Those seats are reserved for an accepted trade");
       items.push({ team_game_id: gameId, holder_id: holderId, seats });
     }
   }
@@ -271,6 +285,7 @@ export const getTrades = createServerFn({ method: "POST" })
       );
     const { data: tradeRows } = await tradeQuery;
     const trades = await tradeViews(tradeRows ?? []);
+    const { data: reserved } = await db.from("trade_reservations").select("team_game_id, seat, holder_id").eq("group_id", data.groupId);
     const postGameIds = [...new Set((postRows ?? []).map((p) => p.team_game_id))];
     const { data: postGames } = postGameIds.length
       ? await db
@@ -284,7 +299,7 @@ export const getTrades = createServerFn({ method: "POST" })
       isAdmin,
       members: memberIds.map((id) => ({ userId: id, name: names.get(id)?.name ?? "Member" })),
       games: [...gameMap.values()].sort((a, b) => a.game.startsAt.localeCompare(b.game.startsAt)),
-      offers: offerRows ?? [],
+      offers: [...(offerRows ?? []), ...(reserved ?? []).map((r) => ({ team_game_id: r.team_game_id, holder_id: r.holder_id, seats: [r.seat] }))],
       trades,
       posts: (postRows ?? []).map((p) => {
         const g = postGameMap.get(p.team_game_id);
@@ -367,14 +382,14 @@ export const respondToTrade = createServerFn({ method: "POST" })
           await postSystemMessage({
             groupId: view.groupId,
             kind: "group",
-            body: `Trade accepted. ${parts.join("; ")}.`,
+            body: `Trade accepted; seats reserved until both members confirm the exchange. ${parts.join("; ")}.`,
             tradeId: view.id,
           });
         } catch {
           // The accepted trade is already durable; a chat problem must not undo it.
         }
       }
-      await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "The seats have moved.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
+      await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "Seats are reserved. Exchange tickets and confirm receipt to complete the trade.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
       return { ok: true, status: "accepted" as const };
     }
     if (data.action === "decline" && trade.recipient_id !== context.userId)
@@ -391,6 +406,25 @@ export const respondToTrade = createServerFn({ method: "POST" })
     if (!updated?.length) throw new Error("This trade was just answered");
     await notify([status === "declined" ? trade.proposer_id : trade.recipient_id], { groupId: trade.group_id, kind: "trade", title: status === "declined" ? "Your trade was declined" : "A trade offered to you was cancelled", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
     return { ok: true, status: status as "declined" | "cancelled" };
+  });
+
+export const confirmTrade = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ tradeId: uuid, action: z.enum(["tickets_received", "cash_sent", "cash_received", "cancel"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { trade } = await requireTradeAccess(data.tradeId, context.userId);
+    if (context.userId !== trade.proposer_id && context.userId !== trade.recipient_id) throw new Error("Only the two members can confirm the exchange");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    if (trade.status === "completed") return { status: "completed" };
+    const { data: status, error } = await db.rpc("confirm_trade", { p_trade_id: trade.id, p_user_id: context.userId, p_action: data.action });
+    if (error) throw new Error(error.message);
+    const completed = status === "completed";
+    const cancelled = status === "cancelled";
+    await notify([trade.proposer_id, trade.recipient_id].filter((id) => id !== context.userId), { groupId: trade.group_id, kind: "trade", title: completed ? "Trade complete" : cancelled ? "Trade cancelled" : "Trade confirmation updated", body: completed ? "Both members confirmed; seat ownership has moved." : cancelled ? "The reserved seats have been released." : "Review the ticket and cash confirmations.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
+    if (completed || cancelled) {
+      try { await postSystemMessage({ groupId: trade.group_id, kind: "group", body: completed ? "Trade complete. Both members confirmed the exchange; seat ownership has moved." : "Trade cancelled; reserved seats have been released.", tradeId: trade.id }); } catch { /* Notifications cannot undo a completed exchange. */ }
+    }
+    return { status: status ?? "accepted" };
   });
 
 export const counterTrade = createServerFn({ method: "POST" })

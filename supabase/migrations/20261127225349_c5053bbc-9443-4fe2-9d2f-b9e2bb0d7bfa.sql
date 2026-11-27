@@ -1,0 +1,46 @@
+DO $$
+DECLARE users uuid[]; games uuid[]; team uuid; gid uuid:=gen_random_uuid(); tid uuid:=gen_random_uuid(); result text; rejected boolean; pickids uuid[];
+BEGIN
+ SELECT array_agg(id) INTO users FROM(SELECT id FROM public.profiles ORDER BY created_at LIMIT 2) p;
+ SELECT team_id INTO team FROM public.team_games GROUP BY team_id HAVING count(*)>=2 LIMIT 1;
+ SELECT array_agg(id) INTO games FROM(SELECT id FROM public.team_games WHERE team_id=team ORDER BY starts_at LIMIT 2) g;
+ IF cardinality(users)<2 OR cardinality(games)<2 THEN RAISE EXCEPTION 'Lifecycle tests require two existing profiles and two games'; END IF;
+ BEGIN
+  INSERT INTO public.groups(id,name,team_id,season,created_by,member_code,friend_code,cost_cents,split_people_count,assign_method,plan_type) VALUES(gid,'Temporary lifecycle verification',team,'test',users[1],gen_random_uuid()::text,gen_random_uuid()::text,1200000,2,'manual','subset');
+  INSERT INTO public.group_roles(group_id,user_id,role) VALUES(gid,users[1],'owner'),(gid,users[2],'member');
+  INSERT INTO public.group_members(group_id,user_id,share_weight,dues_cents,color) VALUES(gid,users[1],2,800000,0),(gid,users[2],1,400000,1);
+  INSERT INTO public.packages(group_id,seats) VALUES(gid,ARRAY['1']);
+  INSERT INTO public.group_games(group_id,team_game_id) VALUES(gid,games[1]),(gid,games[2]);
+  INSERT INTO public.seat_holdings(group_id,team_game_id,seat,holder_id) VALUES(gid,games[1],'1',users[1]),(gid,games[2],'1',users[2]);
+  INSERT INTO public.ledger_entries(group_id,from_user,to_user,amount_cents,reason) VALUES(gid,users[2],users[1],2500,'dues');
+  PERFORM public.resize_group(gid,2,true);
+  IF EXISTS(SELECT 1 FROM public.group_members WHERE group_id=gid AND(share_weight<>1 OR dues_cents<>600000)) THEN RAISE EXCEPTION 'Equal rebalance failed'; END IF;
+  IF (SELECT sum(amount_cents) FROM public.ledger_entries WHERE group_id=gid)<>2500 OR(SELECT count(*) FROM public.seat_holdings WHERE group_id=gid)<>2 THEN RAISE EXCEPTION 'Rebalance changed payments or assignments'; END IF;
+  rejected:=false; BEGIN PERFORM public.resize_group(gid,1,false); EXCEPTION WHEN OTHERS THEN rejected:=true; END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Invalid group reduction was allowed'; END IF;
+  INSERT INTO public.trades(id,group_id,proposer_id,recipient_id,cash_cents,cash_from) VALUES(tid,gid,users[1],users[2],2500,users[1]);
+  INSERT INTO public.trade_items(trade_id,team_game_id,holder_id,seats) VALUES(tid,games[1],users[1],ARRAY['1']),(tid,games[2],users[2],ARRAY['1']);
+  PERFORM public.accept_trade(tid,users[2]);
+  IF(SELECT holder_id FROM public.seat_holdings WHERE group_id=gid AND team_game_id=games[1])<>users[1] OR(SELECT count(*) FROM public.trade_reservations WHERE trade_id=tid)<>2 THEN RAISE EXCEPTION 'Acceptance must reserve without moving ownership'; END IF;
+  rejected:=false; BEGIN UPDATE public.seat_holdings SET holder_id=users[2] WHERE group_id=gid AND team_game_id=games[1]; EXCEPTION WHEN OTHERS THEN rejected:=true; END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Reserved seat could be reassigned'; END IF;
+  rejected:=false; BEGIN INSERT INTO public.offers(group_id,team_game_id,holder_id,seats) VALUES(gid,games[1],users[1],ARRAY['1']); EXCEPTION WHEN OTHERS THEN rejected:=true; END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Reserved seat could be offered'; END IF;
+  result:=public.confirm_trade(tid,users[1],'tickets_received'); IF result<>'accepted' THEN RAISE EXCEPTION 'One confirmation completed trade'; END IF;
+  result:=public.confirm_trade(tid,users[2],'tickets_received'); IF result<>'accepted' THEN RAISE EXCEPTION 'Ticket confirmations ignored outstanding cash'; END IF;
+  result:=public.confirm_trade(tid,users[1],'cash_sent'); IF result<>'accepted' THEN RAISE EXCEPTION 'Cash sent completed without receipt'; END IF;
+  result:=public.confirm_trade(tid,users[2],'cash_received');
+  IF result<>'completed' OR(SELECT holder_id FROM public.seat_holdings WHERE group_id=gid AND team_game_id=games[1])<>users[2] OR(SELECT holder_id FROM public.seat_holdings WHERE group_id=gid AND team_game_id=games[2])<>users[1] OR EXISTS(SELECT 1 FROM public.trade_reservations WHERE trade_id=tid) THEN RAISE EXCEPTION 'Confirmed trade did not atomically move ownership'; END IF;
+  UPDATE public.groups SET assign_method='draft',draft_scheduled_at=now()+interval '1 hour' WHERE id=gid;
+  PERFORM public.tick_scheduled_drafts(); IF EXISTS(SELECT 1 FROM public.drafts WHERE group_id=gid) THEN RAISE EXCEPTION 'Draft started before scheduled time'; END IF;
+  UPDATE public.groups SET draft_scheduled_at=now()-interval '1 minute' WHERE id=gid;
+  PERFORM public.tick_scheduled_drafts(); IF EXISTS(SELECT 1 FROM public.drafts WHERE group_id=gid) THEN RAISE EXCEPTION 'Draft ignored missing preferences'; END IF;
+  UPDATE public.group_members SET prefs_submitted_at=now() WHERE group_id=gid;
+  PERFORM public.tick_scheduled_drafts(); SELECT pick_order INTO pickids FROM public.drafts WHERE group_id=gid AND status='open';
+  IF pickids IS NULL OR cardinality(pickids)<>2 OR pickids[1]=pickids[2] THEN RAISE EXCEPTION 'Scheduled draft did not start with equal snake turns; error: %',(SELECT draft_start_error FROM public.groups WHERE id=gid); END IF;
+  PERFORM public.tick_scheduled_drafts(); IF(SELECT count(*) FROM public.drafts WHERE group_id=gid)<>1 THEN RAISE EXCEPTION 'Scheduled draft start duplicated'; END IF;
+  RAISE EXCEPTION USING MESSAGE='rollback lifecycle fixtures',ERRCODE='P0002';
+ EXCEPTION WHEN SQLSTATE 'P0002' THEN IF SQLERRM<>'rollback lifecycle fixtures' THEN RAISE; END IF;
+ END;
+ IF EXISTS(SELECT 1 FROM public.groups WHERE id=gid) THEN RAISE EXCEPTION 'Test fixture cleanup failed'; END IF;
+END $$;

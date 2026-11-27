@@ -15,7 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { groupQuery, tradeQuery, tradesQuery } from "@/lib/queries";
-import { respondToTrade, type TradeView } from "@/lib/trades.functions";
+import { confirmTrade, respondToTrade, type TradeView } from "@/lib/trades.functions";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/trades/$tradeId")({
@@ -51,6 +51,7 @@ function TradeDetailPage() {
   const { data } = useSuspenseQuery(tradeQuery(tradeId));
   const { data: board } = useSuspenseQuery(tradesQuery(groupId));
   const respond = useServerFn(respondToTrade);
+  const confirmExchange = useServerFn(confirmTrade);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [counterOpen, setCounterOpen] = useState(false);
@@ -76,7 +77,7 @@ function TradeDetailPage() {
   async function act(action: "accept" | "decline" | "cancel") {
     if (
       action === "accept" &&
-      !window.confirm("Accept this trade? The listed seats will move immediately.")
+      !window.confirm("Accept this trade? Seats will be reserved until both people confirm ticket receipt and any cash payment.")
     )
       return;
     setBusy(true);
@@ -85,7 +86,7 @@ function TradeDetailPage() {
       await qc.invalidateQueries();
       toast.success(
         action === "accept"
-          ? "Trade accepted — the calendar is updated"
+          ? "Trade accepted — seats reserved"
           : action === "decline"
             ? "Trade declined"
             : "Trade cancelled",
@@ -99,6 +100,15 @@ function TradeDetailPage() {
 
   const pending = trade.status === "pending";
   const cashPayer = trade.cashFrom === trade.proposerId ? trade.proposerName : trade.recipientName;
+  const mineReceived = data.isProposer ? trade.proposerReceivedAt : trade.recipientReceivedAt;
+  const myId = data.isProposer ? trade.proposerId : trade.recipientId;
+  const isParticipant = data.isProposer || data.isRecipient;
+  async function confirmStep(action: "tickets_received" | "cash_sent" | "cash_received" | "cancel") {
+    if (!confirm(action === "cancel" ? "Cancel this accepted trade and release its seats?" : action === "tickets_received" ? "Confirm you have received all tickets owed to you in this trade?" : action === "cash_sent" ? "Confirm you sent the agreed cash payment outside Rowbird?" : "Confirm you received the agreed cash payment?")) return;
+    setBusy(true);
+    try { const result = await confirmExchange({ data: { tradeId, action } }); await qc.invalidateQueries(); toast.success(result.status === "completed" ? "Trade complete — ownership updated" : result.status === "cancelled" ? "Trade cancelled" : "Confirmation saved"); }
+    catch (error) { toast.error(errMsg(error)); } finally { setBusy(false); }
+  }
 
   return (
     <AppShell title="Trade proposal" back={back}>
@@ -132,12 +142,28 @@ function TradeDetailPage() {
       </Card>
 
       {trade.status === "accepted" && (
+        <section className="mb-5 space-y-3">
+          <h2 className="text-lg font-semibold">Complete the exchange</h2>
+          <p className="text-sm text-muted-foreground">Seats are reserved. Ownership moves after both members confirm ticket receipt and any cash payment.</p>
+          <div className="space-y-2 text-sm">
+            <p>{trade.proposerName}: {trade.proposerReceivedAt ? "Ticket receipt confirmed" : "Waiting for ticket confirmation"}</p>
+            <p>{trade.recipientName}: {trade.recipientReceivedAt ? "Ticket receipt confirmed" : "Waiting for ticket confirmation"}</p>
+            {trade.cashCents > 0 && <p>Cash: {trade.cashReceivedAt ? "Received and confirmed" : trade.cashSentAt ? "Sent — waiting for receipt confirmation" : "Waiting for payment"}</p>}
+          </div>
+          {isParticipant && !mineReceived && <Button className="w-full" disabled={busy} onClick={() => confirmStep("tickets_received")}><Check /> {trade.items.some((item) => item.holderId !== myId) ? "I received my tickets" : "Confirm no tickets are owed to me"}</Button>}
+          {isParticipant && trade.cashCents > 0 && myId === trade.cashFrom && !trade.cashSentAt && <Button variant="outline" className="w-full" disabled={busy} onClick={() => confirmStep("cash_sent")}>I sent {formatMoneySafe(trade.cashCents)}</Button>}
+          {isParticipant && trade.cashCents > 0 && myId !== trade.cashFrom && !trade.cashReceivedAt && <Button variant="outline" className="w-full" disabled={busy || !trade.cashSentAt} onClick={() => confirmStep("cash_received")}>I received {formatMoneySafe(trade.cashCents)}</Button>}
+          {isParticipant && !trade.proposerReceivedAt && !trade.recipientReceivedAt && !trade.cashSentAt && !trade.cashReceivedAt && <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => confirmStep("cancel")}>Cancel accepted trade</Button>}
+        </section>
+      )}
+      {(trade.status === "accepted" || trade.status === "completed") && (
         <Button asChild variant="outline" className="mb-5 w-full">
           <Link to="/g/$groupId/chat" params={{ groupId }}>
             <MessageCircle /> See the update in group chat
           </Link>
         </Button>
       )}
+      {trade.status === "completed" && <p className="mb-5 text-sm font-semibold text-primary">Exchange complete · seat ownership updated</p>}
 
       {pending && data.isRecipient && (
         <div className="mb-4 grid grid-cols-2 gap-2">

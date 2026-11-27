@@ -41,6 +41,8 @@ function DraftPage() {
   });
 
   const d = draft.data?.draft ?? null;
+  const scheduled = draft.data?.scheduledAt ?? data.group.draftScheduledAt;
+  const startError = draft.data?.startError ?? data.group.draftStartError;
   const memberById = new Map(data.members.map((m) => [m.userId, m]));
   const colorOf = (userId: string) => memberById.get(userId)?.color ?? 0;
   const nameOf = (userId: string) => memberById.get(userId)?.name || "Member";
@@ -86,7 +88,9 @@ function DraftPage() {
       ) : !d ? (
         <Card className="space-y-3 p-4">
           <div>
-            <p className="font-semibold">No draft yet</p>
+            <p className="font-semibold">{scheduled ? "Draft scheduled" : "No draft yet"}</p>
+            {scheduled && <p className="mt-1 font-mono text-sm text-primary">{new Date(scheduled).toLocaleString()}</p>}
+            {startError && <p className="mt-1 text-sm text-accent">{startError}</p>}
             <p className="text-sm text-muted-foreground">
               Everyone picks in one sitting, taking turns. Bigger shares pick more often, and the order flips each round.
             </p>
@@ -102,12 +106,11 @@ function DraftPage() {
                   .
                 </p>
               )}
-              <Button className="w-full" onClick={onStart} disabled={busy}>
-                {busy ? "Starting…" : "Start live draft"}
-              </Button>
+              {!scheduled && <Button className="w-full" onClick={onStart} disabled={busy}>{busy ? "Starting…" : "Start live draft"}</Button>}
+              <Button asChild variant="outline" className="w-full"><Link to="/g/$groupId/setup" params={{ groupId }}>Change draft time</Link></Button>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">An admin needs to start it.</p>
+            <p className="text-sm text-muted-foreground">{scheduled ? "Waiting for the scheduled start and completed season setup." : "An admin needs to schedule or start it."}</p>
           )}
         </Card>
       ) : (

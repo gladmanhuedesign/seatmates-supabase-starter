@@ -440,6 +440,7 @@ export type Database = {
           accepted_at: string | null
           accepted_by: string | null
           created_at: string
+          dues_cents: number | null
           email: string
           group_id: string
           id: string
@@ -451,6 +452,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_by?: string | null
           created_at?: string
+          dues_cents?: number | null
           email: string
           group_id: string
           id?: string
@@ -462,6 +464,7 @@ export type Database = {
           accepted_at?: string | null
           accepted_by?: string | null
           created_at?: string
+          dues_cents?: number | null
           email?: string
           group_id?: string
           id?: string
@@ -577,6 +580,9 @@ export type Database = {
           cost_cents: number
           created_at: string
           created_by: string
+          draft_scheduled_at: string | null
+          draft_start_error: string | null
+          equal_rebalance: boolean
           friend_code: string
           id: string
           member_code: string
@@ -599,6 +605,9 @@ export type Database = {
           cost_cents?: number
           created_at?: string
           created_by: string
+          draft_scheduled_at?: string | null
+          draft_start_error?: string | null
+          equal_rebalance?: boolean
           friend_code: string
           id?: string
           member_code: string
@@ -621,6 +630,9 @@ export type Database = {
           cost_cents?: number
           created_at?: string
           created_by?: string
+          draft_scheduled_at?: string | null
+          draft_start_error?: string | null
+          equal_rebalance?: boolean
           friend_code?: string
           id?: string
           member_code?: string
@@ -1362,18 +1374,85 @@ export type Database = {
           },
         ]
       }
+      trade_reservations: {
+        Row: {
+          created_at: string
+          group_id: string
+          holder_id: string
+          id: string
+          seat: string
+          team_game_id: string
+          trade_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          holder_id: string
+          id?: string
+          seat: string
+          team_game_id: string
+          trade_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          holder_id?: string
+          id?: string
+          seat?: string
+          team_game_id?: string
+          trade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_reservations_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_reservations_holder_id_fkey"
+            columns: ["holder_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_reservations_team_game_id_fkey"
+            columns: ["team_game_id"]
+            isOneToOne: false
+            referencedRelation: "team_games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_reservations_trade_id_fkey"
+            columns: ["trade_id"]
+            isOneToOne: false
+            referencedRelation: "trades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trades: {
         Row: {
           accepted_at: string | null
           cash_cents: number
           cash_from: string | null
+          cash_received_at: string | null
+          cash_sent_at: string | null
+          completed_at: string | null
           counter_of: string | null
           created_at: string
           group_id: string
           id: string
           note: string
           proposer_id: string
+          proposer_received_at: string | null
           recipient_id: string
+          recipient_received_at: string | null
           status: string
           updated_at: string
         }
@@ -1381,13 +1460,18 @@ export type Database = {
           accepted_at?: string | null
           cash_cents?: number
           cash_from?: string | null
+          cash_received_at?: string | null
+          cash_sent_at?: string | null
+          completed_at?: string | null
           counter_of?: string | null
           created_at?: string
           group_id: string
           id?: string
           note?: string
           proposer_id: string
+          proposer_received_at?: string | null
           recipient_id: string
+          recipient_received_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -1395,13 +1479,18 @@ export type Database = {
           accepted_at?: string | null
           cash_cents?: number
           cash_from?: string | null
+          cash_received_at?: string | null
+          cash_sent_at?: string | null
+          completed_at?: string | null
           counter_of?: string | null
           created_at?: string
           group_id?: string
           id?: string
           note?: string
           proposer_id?: string
+          proposer_received_at?: string | null
           recipient_id?: string
+          recipient_received_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -1485,6 +1574,15 @@ export type Database = {
         Args: { p_trade_id: string; p_user_id: string }
         Returns: undefined
       }
+      confirm_trade: {
+        Args: { p_action: string; p_trade_id: string; p_user_id: string }
+        Returns: string
+      }
+      resize_group: {
+        Args: { p_group_id: string; p_people: number; p_rebalance: boolean }
+        Returns: undefined
+      }
+      tick_scheduled_drafts: { Args: never; Returns: undefined }
     }
     Enums: {
       group_role: "owner" | "admin" | "member" | "friend"

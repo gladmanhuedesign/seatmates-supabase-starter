@@ -20,16 +20,16 @@ export const ledgerQuery = (groupId: string) =>
 export const offerQuery = (offerId: string) =>
   queryOptions({ queryKey: ["offer", offerId], queryFn: () => getOffer({ data: { offerId } }) });
 export const groupChatQuery = (groupId: string) =>
-  queryOptions({ queryKey: ["group-chat", groupId], queryFn: () => getGroupChat({ data: { groupId } }), refetchInterval: 10_000 });
+  queryOptions({ queryKey: ["group-chat", groupId], queryFn: () => getGroupChat({ data: { groupId } }), refetchInterval: 30_000 });
 export const offerChatQuery = (offerId: string) =>
-  queryOptions({ queryKey: ["offer-chat", offerId], queryFn: () => getOfferChat({ data: { offerId } }), refetchInterval: 10_000 });
+  queryOptions({ queryKey: ["offer-chat", offerId], queryFn: () => getOfferChat({ data: { offerId } }), refetchInterval: 30_000 });
 export const chatInboxQuery = () =>
-  queryOptions({ queryKey: ["chat-inbox"], queryFn: () => getChatInbox(), refetchInterval: 10_000 });
+  queryOptions({ queryKey: ["chat-inbox"], queryFn: () => getChatInbox(), refetchInterval: 30_000 });
 export const chatThreadQuery = (conversationId: string) =>
   queryOptions({
     queryKey: ["chat-thread", conversationId],
     queryFn: () => getConversationChat({ data: { conversationId } }),
-    refetchInterval: 10_000,
+    refetchInterval: 30_000,
   });
 export const chatMembersQuery = (groupId: string) =>
   queryOptions({
@@ -40,6 +40,6 @@ export const blockedQuery = () => queryOptions({ queryKey: ["blocked-users"], qu
 export const tradesQuery = (groupId: string) =>
   queryOptions({ queryKey: ["trades", groupId], queryFn: () => getTrades({ data: { groupId } }) });
 export const tradeQuery = (tradeId: string) =>
-  queryOptions({ queryKey: ["trade", tradeId], queryFn: () => getTrade({ data: { tradeId } }) });
+  queryOptions({ queryKey: ["trade", tradeId], queryFn: () => getTrade({ data: { tradeId } }), refetchInterval: 5000 });
 export const notificationsQuery = () =>
   queryOptions({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 30_000 });

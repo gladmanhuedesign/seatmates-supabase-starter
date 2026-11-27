@@ -66,7 +66,8 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/trades")({
 
 const STATUS: Record<TradeView["status"], string> = {
   pending: "Waiting",
-  accepted: "Accepted",
+  accepted: "Exchange pending",
+  completed: "Completed",
   declined: "Declined",
   cancelled: "Cancelled",
   countered: "Countered",
@@ -82,6 +83,7 @@ function TradesPage() {
   const closePost = useServerFn(closeTradePost);
   const pending = data.trades.filter((t) => t.status === "pending");
   const past = data.trades.filter((t) => t.status !== "pending");
+  const exchanging = past.filter((t) => t.status === "accepted");
   const closeComposer = () => navigate({ search: {} });
 
   return (
@@ -154,9 +156,10 @@ function TradesPage() {
 
       {past.length > 0 && (
         <Section title="Trade history">
-          <TradeList trades={past} me={data.me} />
+          <TradeList trades={past.filter((t) => t.status !== "accepted")} me={data.me} />
         </Section>
       )}
+      {exchanging.length > 0 && <Section title="Exchanges to complete"><TradeList trades={exchanging} me={data.me} /></Section>}
 
       <NewBoardPost data={data} groupId={groupId} />
 
