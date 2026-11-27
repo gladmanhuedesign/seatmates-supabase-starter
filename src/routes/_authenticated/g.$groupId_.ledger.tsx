@@ -7,6 +7,7 @@ import { AppShell, Card, Empty, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { groupQuery, ledgerQuery } from "@/lib/queries";
 import { recordDues } from "@/lib/groups.functions";
@@ -30,6 +31,8 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/ledger")({
   },
   component: LedgerPage,
 });
+
+const METHODS = ["Cash", "Venmo", "Cash App", "PayPal", "Zelle", "Check", "Other"];
 
 const REASON: Record<string, string> = { dues: "Dues", game: "Game", sale: "Sale" };
 
@@ -74,16 +77,22 @@ function DuesRow({ groupId, row, canRecord }: { groupId: string; row: { userId: 
   const qc = useQueryClient();
   const record = useServerFn(recordDues);
   const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("");
+  const [note, setNote] = useState("");
   const [open, setOpen] = useState(false);
   const pct = row.duesCents ? Math.min(100, (row.paidCents / row.duesCents) * 100) : 0;
   async function onRecord() {
     const cents = Math.round(Number(amount) * 100);
     if (!cents || cents < 0) { toast.error("Enter an amount"); return; }
+    if (!method) { toast.error("Choose how they paid"); return; }
     try {
-      await record({ data: { groupId, userId: row.userId, amountCents: cents } });
+      await record({ data: { groupId, userId: row.userId, amountCents: cents, app: method, ...(note.trim() ? { note: note.trim() } : {}) } });
       await qc.invalidateQueries({ queryKey: ["ledger", groupId] });
       setAmount("");
+      setMethod("");
+      setNote("");
       setOpen(false);
+      toast.success("Payment recorded");
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -96,9 +105,21 @@ function DuesRow({ groupId, row, canRecord }: { groupId: string; row: { userId: 
       </div>
       <Progress value={pct} className="mt-2 h-2" aria-label={`${row.name} dues paid`} />
       {canRecord && (open ? (
-        <div className="mt-2 flex gap-2">
-          <Input inputMode="decimal" placeholder="Amount ($)" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={`Dues payment from ${row.name}`} />
-          <Button onClick={onRecord}>Record</Button>
+        <div className="mt-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Input inputMode="decimal" placeholder="Amount ($)" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={`Amount paid by ${row.name}`} />
+            <Select value={method} onValueChange={setMethod}>
+              <SelectTrigger aria-label={`How ${row.name} paid`}><SelectValue placeholder="How they paid" /></SelectTrigger>
+              <SelectContent>
+                {METHODS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <Input placeholder="Note (optional)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note" />
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={onRecord}>Mark as paid</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          </div>
         </div>
       ) : (
         <Button size="sm" variant="ghost" className="mt-1 px-0 text-primary" onClick={() => setOpen(true)}>Record a dues payment</Button>
