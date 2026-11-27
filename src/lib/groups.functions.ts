@@ -433,6 +433,7 @@ export const getGroup = createServerFn({ method: "POST" })
       for (const p of prefRows ?? []) if (p.user_id === userId) map[p.team_game_id] = p.preference as Preference;
       return map;
     };
+    const { data: draftRow } = await db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle();
     const visibleHoldings = isMember ? holdings ?? [] : (holdings ?? []).filter((h) => h.holder_id === context.userId);
     return {
       group: {
@@ -463,6 +464,8 @@ export const getGroup = createServerFn({ method: "POST" })
       invitations: invitations ?? [],
       holdings: visibleHoldings,
       offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
+      /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
+      draftOpen: group.assign_method === "draft" && draftRow?.status === "open",
       myPrefs: prefOf(context.userId),
       memberPrefs: isAdmin ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
     };
