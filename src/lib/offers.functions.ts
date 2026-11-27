@@ -16,6 +16,7 @@ import {
 } from "./access.server";
 import { requestOrigin } from "./origin.server";
 import { actorFor, forwardAction, nextHandoffStatus, type HandoffAction, type HandoffStatus } from "./rules";
+import { postSystemMessage } from "./chat-writer.server";
 
 const uuid = z.string().uuid();
 
@@ -163,9 +164,12 @@ export const withdrawOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ offerId: uuid, reason: z.enum(["withdrawn", "kept", "selling"]) }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireOfferManager(data.offerId, context.userId);
+    const access = await requireOfferManager(data.offerId, context.userId);
     const { data: done } = await db.from("offers").update({ status: data.reason, tier_deadline: null }).eq("id", data.offerId).eq("status", "open").select("id");
     if (!done?.length) throw new Error("It can only be pulled back before it's awarded");
+    if (access.groupId) {
+      try { await postSystemMessage({ groupId: access.groupId, kind: "offer", offerId: data.offerId, body: data.reason === "selling" ? "The holder marked this game as selling elsewhere." : data.reason === "kept" ? "The holder decided to keep this game." : "The holder pulled this offer back." }); } catch { /* Chat never blocks the offer. */ }
+    }
     return { ok: true };
   });
 
@@ -173,8 +177,11 @@ export const makeOfferFree = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireOfferManager(data.offerId, context.userId);
+    const access = await requireOfferManager(data.offerId, context.userId);
     await db.from("offers").update({ price_cents: 0 }).eq("id", data.offerId).eq("status", "open");
+    if (access.groupId) {
+      try { await postSystemMessage({ groupId: access.groupId, kind: "offer", offerId: data.offerId, body: "This offer is now free." }); } catch { /* Chat never blocks the offer. */ }
+    }
     return { ok: true };
   });
 
@@ -198,6 +205,7 @@ export const handoffStep = createServerFn({ method: "POST" })
     const { data: h } = await db.from("handoffs").select("*").eq("id", data.handoffId).single();
     if (!h) throw new Error("Handoff not found");
     const status = h.status as HandoffStatus;
+    const wasOverride = data.action === "override";
     let action: HandoffAction | null;
     if (data.action === "override") {
       const roles = await getRoles(h.group_id, me);
@@ -226,6 +234,25 @@ export const handoffStep = createServerFn({ method: "POST" })
     const { data: updated } = await db.from("handoffs").update(patch).eq("id", h.id).eq("status", status).select("id");
     if (!updated?.length) throw new Error("Someone just updated this step. Refresh and try again.");
     if (next === "complete") await completeHandoff(h.id);
+    const names = await profileNames([h.buyer_id, h.seller_id, h.sender_id]);
+    const buyer = names.get(h.buyer_id)?.name ?? "The buyer";
+    const seller = names.get(h.seller_id)?.name ?? "The seller";
+    const sender = names.get(h.sender_id)?.name ?? "The ticket sender";
+    const completedAction = wasOverride ? forwardAction(status) : action;
+    const update = completedAction === "mark_sent"
+      ? { body: `${buyer} says payment was sent${patch.app_used ? ` with ${patch.app_used}` : ""}.`, actionLabel: "Review payment" }
+      : completedAction === "confirm_paid"
+        ? { body: `${seller} confirmed payment. ${sender} can transfer the tickets.`, actionLabel: "Transfer tickets" }
+        : completedAction === "deny_paid"
+          ? { body: `${seller} hasn't received the payment yet.`, actionLabel: "Review payment" }
+          : completedAction === "mark_transferred"
+            ? { body: `${sender} marked the tickets as transferred.`, actionLabel: "Accept tickets" }
+            : { body: `${buyer} accepted the tickets. This handoff is complete.` };
+    try {
+      await postSystemMessage({ groupId: h.group_id, kind: "offer", offerId: h.offer_id, ...update });
+    } catch {
+      // The handoff already advanced; chat must not roll it back.
+    }
     return { status: next };
   });
 

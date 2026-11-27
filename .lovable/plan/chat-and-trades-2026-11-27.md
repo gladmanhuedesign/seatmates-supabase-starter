@@ -7,7 +7,7 @@
 - A separate private buyer–seller conversation after an award; ticket senders and other members cannot read it.
 - Automatic offer updates for posting, awards, payment sent/confirmed/problem, transfer, acceptance, and lapsed payment. Updates link back to the handoff controls.
 - Message reporting with reasons and an admin review queue; account blocking; per-thread mute; unread timestamps; short polling for new messages.
-- Blocking stops direct messages and hides that person's messages everywhere for the blocker. Blocking never changes group membership or ticket ownership.
+- Blocking stops direct messages only; group and offer messages remain visible. Blocking never changes group membership or ticket ownership.
 
 ### Trades
 - A **Trades** tab with an open, group-only trade board and a private list of your proposals.

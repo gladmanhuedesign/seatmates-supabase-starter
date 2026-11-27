@@ -11,6 +11,7 @@ import {
   type TierSource,
 } from "./rules";
 import { sendText } from "./sms.server";
+import { postSystemMessage } from "./chat-writer.server";
 
 export type Role = "owner" | "admin" | "member" | "friend";
 export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
@@ -147,6 +148,12 @@ export async function createOfferRecord(input: {
   await db.from("offer_tiers").insert(
     tiers.map((t, i) => ({ offer_id: offer.id, idx: i, label: t.label, user_ids: t.userIds, opened_at: i === 0 ? now : null })),
   );
+  const holderName = (await profileNames([input.holderId])).get(input.holderId)?.name ?? "The holder";
+  try {
+    await postSystemMessage({ groupId: input.groupId, kind: "offer", offerId: offer.id, body: `${holderName} offered seat${seats.length === 1 ? "" : "s"} ${seats.join(", ")}${input.priceCents > 0 ? ` for $${(input.priceCents / 100).toFixed(input.priceCents % 100 === 0 ? 0 : 2)}` : " for free"}.` });
+  } catch {
+    // Chat must never block the offer itself.
+  }
   await textOfferTier(offer.id, tiers[0]?.userIds ?? [], input.origin);
   return offer.id;
 }
@@ -172,6 +179,14 @@ export async function tickOffers(offerIds: string[], origin: string | null) {
     if (!updated?.length) continue;
     await db.from("claims").delete().eq("offer_id", hnd.offer_id).eq("user_id", hnd.buyer_id);
     await db.from("offers").update({ status: "open" }).eq("id", hnd.offer_id).eq("status", "awarded");
+    const { data: offer } = await db.from("offers").select("group_id").eq("id", hnd.offer_id).single();
+    if (offer) {
+      try {
+        await postSystemMessage({ groupId: offer.group_id, kind: "offer", offerId: hnd.offer_id, body: "The payment window ended. This offer is open again." });
+      } catch {
+        // Chat must never block the offer timer.
+      }
+    }
   }
 
   const { data: offers } = await db
@@ -268,6 +283,18 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
     .select("id")
     .single();
   if (error || !handoff) throw error ?? new Error("Couldn't start the handoff");
+  const names = await profileNames([buyerId, o.holder_id]);
+  try {
+    await postSystemMessage({
+      groupId: o.group_id,
+      kind: "offer",
+      offerId,
+      body: `${names.get(o.holder_id)?.name ?? "The holder"} awarded this game to ${names.get(buyerId)?.name ?? "the buyer"}.${status === "awaiting_payment" ? " Payment is due before the transfer." : " This is a free handoff."}`,
+      actionLabel: status === "awaiting_payment" ? "Review payment" : "Transfer tickets",
+    });
+  } catch {
+    // Chat must never block an award.
+  }
   if (origin) {
     const phone = await phoneOf(buyerId);
     if (phone) {

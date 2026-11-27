@@ -42,3 +42,4 @@ use the editor.
 - Schedules and resync when a group page loads and the last sync is over 24h old, or on the admin Resync button. Moved games keep holders and set `moved_at`.
 - Sign-in codes: Supabase Send SMS hook → `/api/public/sms-hook` (Standard Webhooks signature) → Telnyx. Offer/award texts use the same Telnyx sender and never block the flow on failure.
 - Design: ballpark scorecard look — cream paper background, field green primary, stitch-red accent, Bricolage Grotesque + JetBrains Mono; member colors are `--member-0..7` tokens.
+- Chat and trade tables stay deny-all to browser clients; server functions enforce thread/participant access, and accepted trades move seats through the service-role-only `accept_trade` database function. Why: private conversations and proposals need explicit access checks, and multi-game acceptance must be atomic.

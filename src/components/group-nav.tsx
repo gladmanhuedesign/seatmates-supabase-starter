@@ -14,6 +14,8 @@ export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isM
     { to: "/g/$groupId" as const, label: "Season", show: true },
     { to: "/g/$groupId/prefs" as const, label: "Preferences", show: true },
     { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
+    { to: "/g/$groupId/chat" as const, label: "Chat", show: isMember },
+    { to: "/g/$groupId/trades" as const, label: "Trades", show: isMember },
     { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isMember },
     { to: "/g/$groupId/draft" as const, label: "Draft", show: isMember },
     { to: "/g/$groupId/assign" as const, label: "Assign", show: isAdmin },

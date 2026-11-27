@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronRight, Plus, TriangleAlert } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
@@ -47,6 +47,22 @@ function HomePage() {
                     <p className="font-semibold">{t.need}</p>
                     <p className="truncate text-sm text-muted-foreground">vs {t.opponent} · {gameDate(t.startsAt)}</p>
                   </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {data.tradeTasks.length > 0 && (
+        <Section title="Trades to review">
+          <div className="space-y-2">
+            {data.tradeTasks.map((trade) => (
+              <Link key={trade.id} to="/g/$groupId/trades/$tradeId" params={{ groupId: trade.groupId, tradeId: trade.id }}>
+                <Card className="flex items-center gap-3 p-3">
+                  <ArrowLeftRight className="size-5 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1"><p className="font-semibold">{trade.proposer} proposed a trade</p><p className="truncate text-sm text-muted-foreground">{trade.groupName}</p></div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Card>
               </Link>

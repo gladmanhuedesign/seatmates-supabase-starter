@@ -124,6 +124,13 @@ export const getHome = createServerFn({ method: "GET" })
       .select("id, status, seats, team_games(starts_at, opponent_name), claims(id)")
       .eq("holder_id", me)
       .in("status", ["open", "awarded"]);
+    const { data: pendingTrades } = await db
+      .from("trades")
+      .select("id, group_id, proposer_id, created_at, groups(name)")
+      .eq("recipient_id", me)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    const proposerNames = await profileNames((pendingTrades ?? []).map((t) => t.proposer_id));
 
     return {
       groups,
@@ -131,6 +138,12 @@ export const getHome = createServerFn({ method: "GET" })
       myGames,
       offersToMe,
       tasks,
+      tradeTasks: (pendingTrades ?? []).map((t) => ({
+        id: t.id,
+        groupId: t.group_id,
+        proposer: proposerNames.get(t.proposer_id)?.name ?? "A member",
+        groupName: (t.groups as unknown as { name: string } | null)?.name ?? "Group",
+      })),
       myOffers: (myOffers ?? []).map((o) => {
         const g = o.team_games as unknown as { starts_at: string; opponent_name: string };
         return { id: o.id, status: o.status, seats: o.seats.length, opponent: g.opponent_name, startsAt: g.starts_at, claims: o.claims.length };

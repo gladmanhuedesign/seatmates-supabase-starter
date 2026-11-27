@@ -5,8 +5,9 @@ import { useState } from "react";
 import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
+import { ChatPanel } from "@/components/chat-panel";
 import { Button } from "@/components/ui/button";
-import { offerQuery } from "@/lib/queries";
+import { offerChatQuery, offerQuery } from "@/lib/queries";
 import { awardOffer, claimOffer, handoffStep, makeOfferFree, withdrawOffer, type getOffer } from "@/lib/offers.functions";
 import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks } from "@/lib/rules";
 import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/format";
@@ -23,7 +24,10 @@ export const Route = createFileRoute("/_authenticated/offer/$offerId")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: ({ context, params }) => context.queryClient.ensureQueryData(offerQuery(params.offerId)),
+  loader: ({ context, params }) => Promise.all([
+    context.queryClient.ensureQueryData(offerQuery(params.offerId)),
+    context.queryClient.ensureQueryData(offerChatQuery(params.offerId)),
+  ]),
   component: OfferPage,
 });
 
@@ -40,6 +44,7 @@ function OfferPage() {
   const { offerId } = Route.useParams();
   const qc = useQueryClient();
   const { data: o } = useSuspenseQuery(offerQuery(offerId));
+  const { data: chat } = useSuspenseQuery(offerChatQuery(offerId));
   const claim = useServerFn(claimOffer);
   const award = useServerFn(awardOffer);
   const withdraw = useServerFn(withdrawOffer);
@@ -107,7 +112,14 @@ function OfferPage() {
         </Card>
       )}
 
-      {o.handoff && <HandoffPanel offerId={offerId} h={o.handoff} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} />}
+      {o.handoff && <div id="handoff"><HandoffPanel offerId={offerId} h={o.handoff} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} /></div>}
+
+      {chat && (
+        <div className="mb-7 space-y-5">
+          <ChatPanel thread={chat.thread} groupId={o.groupId} queryKey={["offer-chat", offerId]} title="Offer chat" />
+          {chat.direct && <ChatPanel thread={chat.direct} groupId={o.groupId} queryKey={["offer-chat", offerId]} title={`Private chat with ${chat.direct.otherName ?? "the other person"}`} />}
+        </div>
+      )}
 
       {o.canClaim && (
         <div className="mb-5">

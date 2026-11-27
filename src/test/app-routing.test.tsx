@@ -14,4 +14,14 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("registers group chat and trade pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const groupId = "1f61bfb1-4bd1-498d-8b27-6fd126150caf";
+    const tradeId = "00000000-0000-0000-0000-000000000000";
+
+    expect(router.matchRoutes(`/g/${groupId}/chat`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/chat");
+    expect(router.matchRoutes(`/g/${groupId}/trades`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/trades");
+    expect(router.matchRoutes(`/g/${groupId}/trades/${tradeId}`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/trades/$tradeId");
+  });
 });

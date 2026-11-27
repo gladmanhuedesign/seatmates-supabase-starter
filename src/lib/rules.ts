@@ -412,6 +412,33 @@ export function randomAssign(games: AssignGame[], members: AssignMember[], seed:
  * Pick order for a live draft: a snake over the members, with bigger shares picking more often.
  * Round 1 goes one way, round 2 back the other, so the same person isn't first every time.
  */
+export function directMessageBlocked(blockedByMe: boolean, blockedByThem: boolean): boolean {
+  return blockedByMe || blockedByThem;
+}
+
+/** An active offer locks only the overlapping seats held by that offer's holder. */
+export function tradeSeatsLocked(heldSeats: string[], offeredSeats: string[]): boolean {
+  return heldSeats.some((seat) => offeredSeats.includes(seat));
+}
+
+export type TradeTerms = {
+  myGameIds: string[];
+  theirGameIds: string[];
+  cashCents: number;
+  cashFrom: "proposer" | "recipient" | null;
+};
+
+/** A trade can exchange games, cash, or both, but cannot be completely empty. */
+export function tradeTermsError(terms: TradeTerms): string | null {
+  if (new Set(terms.myGameIds).size !== terms.myGameIds.length || new Set(terms.theirGameIds).size !== terms.theirGameIds.length) return "Choose each game only once";
+  if (terms.myGameIds.some((id) => terms.theirGameIds.includes(id))) return "The same game can't be on both sides";
+  if (terms.cashCents < 0 || !Number.isInteger(terms.cashCents)) return "Enter a whole number of cents";
+  if (terms.cashCents > 0 && !terms.cashFrom) return "Choose who pays the cash";
+  if (terms.cashCents === 0 && terms.cashFrom !== null) return "Cash needs an amount";
+  if (terms.myGameIds.length + terms.theirGameIds.length === 0 && terms.cashCents === 0) return "Choose at least one game or add cash";
+  return null;
+}
+
 export function draftOrder(members: AssignMember[], gameCount: number): string[] {
   if (!members.length || gameCount <= 0) return [];
   const counts = quotaCounts(members, gameCount);
