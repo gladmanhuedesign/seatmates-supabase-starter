@@ -101,12 +101,12 @@ function ChatInboxPage() {
   }
 
   return (
-    <AppShell
-      title="Chat"
-      action={chatGroups.length > 0 ? (
-        <Button size="sm" onClick={() => setComposerOpen(true)}><Plus /> New chat</Button>
-      ) : undefined}
-    >
+    <AppShell title="Chat">
+      {chatGroups.length > 0 && (
+        <div className="mb-3">
+          <Button size="sm" onClick={() => setComposerOpen(true)}><Plus /> New chat</Button>
+        </div>
+      )}
       {conversations.length === 0 ? (
         <Empty>
           No conversations yet. Open <Link to="/groups" className="font-semibold text-primary underline">Groups</Link> to create or join one.
