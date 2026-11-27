@@ -6,6 +6,8 @@ import { HomeGroupTile } from "@/components/home-group-tile";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
+import { TeamBadge } from "@/components/team-badge";
+import { badgeInk } from "@/lib/team-colors";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -142,11 +144,23 @@ function HomePage() {
             <div className="space-y-2">
               {data.myGames.slice(0, 3).map((g) => (
                 <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
-                  <Card className="flex items-center gap-3 p-3">
+                  <Card
+                    className="flex items-center gap-3 border-l-4 p-3"
+                    style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}
+                  >
+                    <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                     <DateStub iso={g.startsAt} />
                     <div className="min-w-0 flex-1">
+                      {g.homeName && (
+                        <span
+                          className="inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs font-bold"
+                          style={g.homeColors ? { backgroundColor: g.homeColors.primary, color: badgeInk(g.homeColors), border: `1px solid ${g.homeColors.secondary}` } : undefined}
+                        >
+                          {g.homeName}
+                        </span>
+                      )}
                       <p className="truncate font-semibold">vs {g.opponent}</p>
-                      <p className="text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")}</p>
+                      <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
                   </Card>
