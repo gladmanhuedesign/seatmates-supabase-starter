@@ -22,6 +22,17 @@ describe("App routing", () => {
     expect(router.matchRoutes("/chat").at(-1)?.routeId).toBe("/_authenticated/chat");
   });
 
+  it("opens New group independently of the Groups directory", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/groups/new");
+
+    expect(matches.map((match) => match.routeId)).toEqual([
+      rootRouteId,
+      "/_authenticated",
+      "/_authenticated/groups_/new",
+    ]);
+  });
+
   it("registers group chat and trade pages", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const groupId = "1f61bfb1-4bd1-498d-8b27-6fd126150caf";

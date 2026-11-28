@@ -13,7 +13,7 @@ import { createGroup, listTeams, listTeamGames } from "@/lib/groups.functions";
 import { errMsg, gameTime } from "@/lib/format";
 import { groupPeopleSchema, isWeekendGame } from "@/lib/rules";
 
-export const Route = createFileRoute("/_authenticated/groups/new")({
+export const Route = createFileRoute("/_authenticated/groups_/new")({
   head: () => ({
     meta: [
       { title: "New group — Rowbird" },
