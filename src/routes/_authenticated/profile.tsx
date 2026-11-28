@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { meQuery } from "@/lib/queries";
 import { updateProfile } from "@/lib/profile.functions";
+import { amSiteAdmin } from "@/lib/waitlist.functions";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -97,7 +98,19 @@ function ProfilePage() {
         </Section>
         <Button type="submit" className="h-11 w-full" disabled={busy}>{busy ? "Saving…" : "Save profile"}</Button>
       </form>
+      <AdminLink />
       <Button variant="ghost" className="mt-6 w-full text-destructive" onClick={signOut}>Sign out</Button>
     </AppShell>
+  );
+}
+
+function AdminLink() {
+  const check = useServerFn(amSiteAdmin);
+  const { data } = useQuery({ queryKey: ["site-admin"], queryFn: () => check() });
+  if (!data?.admin) return null;
+  return (
+    <Button asChild variant="outline" className="mt-6 w-full">
+      <Link to="/admin">Admin · Waitlist</Link>
+    </Button>
   );
 }

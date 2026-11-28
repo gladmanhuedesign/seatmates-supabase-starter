@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Open
+- [ ] Approval emails to waitlist people — sends once the rowbird.app email domain is set up (until then they learn on their next sign-up try)
 - [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured
 - [ ] Signed-in verification of resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
 - [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
@@ -12,6 +13,7 @@
 - (none)
 
 ## Done this round
+- [x] Public marketing site (Home, How it works, FAQ, Waitlist), waitlist-only sign-up (invitees skip it, existing accounts kept), admin waitlist page for approving people
 - [x] Editable planned group size with optional equal shares/dues rebalance, preserving payments and game assignments
 - [x] Automatic scheduled drafts with prerequisite checks; one SQL job checks each minute
 - [x] Accepted trades reserve seats; both ticket confirmations and any cash confirmations atomically complete ownership moves

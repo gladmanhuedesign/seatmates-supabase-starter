@@ -1,0 +1,103 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+
+const LEAGUES: Record<number, string> = { 1: "MLB", 12: "NBA", 57: "NHL" };
+
+async function assertSiteAdmin(userId: string) {
+  const { data } = await db.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  if (!data) throw new Error("You don't have permission to do that");
+}
+
+/** Teams for the public waitlist form (names only). */
+export const listWaitlistTeams = createServerFn({ method: "GET" }).handler(async () => {
+  const { data } = await db.from("teams").select("id, name, league_id").order("name");
+  const seen = new Set<string>();
+  return (data ?? [])
+    .filter((t) => (seen.has(`${t.league_id}:${t.name}`) ? false : (seen.add(`${t.league_id}:${t.name}`), true)))
+    .map((t) => ({ id: t.id, name: t.name, league: LEAGUES[t.league_id] ?? "Other" }));
+});
+
+export const joinWaitlist = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z.object({
+      first_name: z.string().trim().min(1, "Add your first name").max(40),
+      last_name: z.string().trim().min(1, "Add your last name").max(40),
+      email: z.string().trim().toLowerCase().email("Enter a valid email").max(200),
+      team_id: z.string().uuid("Pick your team"),
+      group_size: z.number().int().min(1).max(50),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { data: existing } = await db.from("waitlist").select("status").ilike("email", data.email).maybeSingle();
+    if (existing) return { status: existing.status as "waiting" | "approved", already: true };
+    const { error } = await db.from("waitlist").insert(data);
+    if (error) {
+      console.error("[waitlist] insert failed", error.message);
+      throw new Error("Couldn't save that right now. Try again in a minute.");
+    }
+    return { status: "waiting" as const, already: false };
+  });
+
+/** Whether an email may create an account (approved, invited, or the owner). */
+export const checkSignupAllowed = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ email: z.string().trim().toLowerCase().email().max(200) }).parse(d))
+  .handler(async ({ data }) => {
+    const { data: allowed } = await db.rpc("signup_allowed", { _email: data.email });
+    return { allowed: !!allowed };
+  });
+
+export const amSiteAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await db.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    return { admin: !!data };
+  });
+
+export const listWaitlist = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSiteAdmin(context.userId);
+    const { data } = await db
+      .from("waitlist")
+      .select("id, first_name, last_name, email, group_size, status, approved_at, created_at, teams(name, league_id)")
+      .order("created_at", { ascending: false });
+    return (data ?? []).map((r) => {
+      const team = r.teams as unknown as { name: string; league_id: number } | null;
+      return {
+        id: r.id,
+        name: `${r.first_name} ${r.last_name}`.trim(),
+        email: r.email,
+        groupSize: r.group_size,
+        status: r.status as "waiting" | "approved",
+        approvedAt: r.approved_at,
+        createdAt: r.created_at,
+        team: team ? `${team.name} (${LEAGUES[team.league_id] ?? ""})` : "—",
+      };
+    });
+  });
+
+export const setWaitlistStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), approve: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertSiteAdmin(context.userId);
+    const patch = data.approve
+      ? { status: "approved", approved_at: new Date().toISOString(), approved_by: context.userId }
+      : { status: "waiting", approved_at: null, approved_by: null };
+    const { data: row, error } = await db.from("waitlist").update(patch).eq("id", data.id).select("email, first_name").single();
+    if (error || !row) throw new Error("Couldn't update that entry");
+    let emailed = false;
+    if (data.approve) {
+      const { sendEmail } = await import("./email.server");
+      const { requestOrigin } = await import("./origin.server");
+      const origin = requestOrigin() ?? "https://rowbird.app";
+      emailed = await sendEmail(
+        row.email,
+        "You're in — welcome to Rowbird",
+        `<p>Hi ${row.first_name.replace(/[<>&]/g, "")},</p><p>You're off the Rowbird waitlist. Create your account with this email at <a href="${origin}/auth?mode=signup">${origin}/auth</a>.</p>`,
+      );
+    }
+    return { emailed };
+  });

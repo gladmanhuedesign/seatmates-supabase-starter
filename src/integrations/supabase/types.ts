@@ -1565,6 +1565,81 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      waitlist: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          email: string
+          first_name: string
+          group_size: number
+          id: string
+          last_name: string
+          status: string
+          team_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          group_size: number
+          id?: string
+          last_name: string
+          status?: string
+          team_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          group_size?: number
+          id?: string
+          last_name?: string
+          status?: string
+          team_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1578,13 +1653,22 @@ export type Database = {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       resize_group: {
         Args: { p_group_id: string; p_people: number; p_rebalance: boolean }
         Returns: undefined
       }
+      signup_allowed: { Args: { _email: string }; Returns: boolean }
       tick_scheduled_drafts: { Args: never; Returns: undefined }
     }
     Enums: {
+      app_role: "admin"
       group_role: "owner" | "admin" | "member" | "friend"
     }
     CompositeTypes: {
@@ -1713,6 +1797,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin"],
       group_role: ["owner", "admin", "member", "friend"],
     },
   },

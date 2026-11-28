@@ -1,0 +1,78 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { AppShell } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
+
+const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
+const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({ meta: [{ title: "Admin — Rowbird" }, { name: "robots", content: "noindex" }] }),
+  loader: async ({ context }) => {
+    const { admin } = await context.queryClient.ensureQueryData(adminQuery);
+    if (admin) await context.queryClient.ensureQueryData(waitlistQuery);
+  },
+  component: AdminPage,
+  errorComponent: () => <AppShell title="Admin"><p className="text-muted-foreground">Couldn't load the waitlist. Refresh to try again.</p></AppShell>,
+});
+
+function AdminPage() {
+  const { data: me } = useSuspenseQuery(adminQuery);
+  if (!me.admin) {
+    return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
+  }
+  return <Waitlist />;
+}
+
+function Waitlist() {
+  const { data: rows } = useSuspenseQuery(waitlistQuery);
+  const qc = useQueryClient();
+  const setStatus = useServerFn(setWaitlistStatus);
+  const [tab, setTab] = useState<"waiting" | "approved">("waiting");
+  const mut = useMutation({
+    mutationFn: (d: { id: string; approve: boolean }) => setStatus({ data: d }),
+    onSuccess: (r, v) => {
+      qc.invalidateQueries({ queryKey: ["waitlist"] });
+      toast.success(v.approve ? (r.emailed ? "Approved and emailed" : "Approved — they can sign up now") : "Moved back to waiting");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
+  });
+  const waiting = rows.filter((r) => r.status === "waiting");
+  const shown = rows.filter((r) => r.status === tab);
+
+  return (
+    <AppShell title="Admin">
+      <h1 className="font-display text-3xl font-extrabold">Waitlist</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{waiting.length} waiting · {rows.length - waiting.length} approved</p>
+      <div className="mt-5 inline-grid grid-cols-2 rounded-lg border p-1 text-sm" role="tablist">
+        {(["waiting", "approved"] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-md px-4 py-1.5 font-medium capitalize ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{t}</button>
+        ))}
+      </div>
+      <ul className="mt-5 flex flex-col gap-2.5">
+        {shown.length === 0 && <li className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">Nobody here yet.</li>}
+        {shown.map((r) => (
+          <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card p-4">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{r.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{r.email}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {r.team} · {r.groupSize} {r.groupSize === 1 ? "person" : "people"} · joined {new Date(r.createdAt).toLocaleDateString()}
+                {r.approvedAt && ` · approved ${new Date(r.approvedAt).toLocaleDateString()}`}
+              </p>
+            </div>
+            {r.status === "waiting" ? (
+              <Button size="sm" disabled={mut.isPending} onClick={() => mut.mutate({ id: r.id, approve: true })}>Approve</Button>
+            ) : (
+              <Button size="sm" variant="outline" disabled={mut.isPending} onClick={() => mut.mutate({ id: r.id, approve: false })}>Undo</Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </AppShell>
+  );
+}

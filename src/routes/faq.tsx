@@ -1,0 +1,36 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
+export const Route = createFileRoute("/faq")({
+  head: () => marketingHead("Rowbird FAQ", "Answers about leagues, payments, privacy and getting off the Rowbird waitlist."),
+  component: Faq,
+});
+
+const QA = [
+  { q: "Which teams are supported?", a: "Every MLB, NBA and NHL team for the current or upcoming season. We pull in the home schedule and keep it updated if games move." },
+  { q: "Does Rowbird handle money?", a: "No. Rowbird pre-fills Venmo, Cash App, PayPal or Zelle with the right amount and keeps the ledger, but payments happen in those apps." },
+  { q: "Do you need my Ticketmaster login?", a: "Never. When you hand off a game, Rowbird shows the buyer's transfer email and a shortcut to open Ticketmaster — you send the tickets yourself." },
+  { q: "Who can see my availability?", a: "Only you and your group's organizers see which games you can't make or really want." },
+  { q: "Can we split seats, not just games?", a: "Yes. Games are handed out whole, and seats can be split up afterwards or offered one at a time." },
+  { q: "How does the waitlist work?", a: "Tell us your team and how many people share your tickets. We let groups in a few at a time, and you'll hear from us when you're approved. If a friend already invited you to their group, you can sign up right away." },
+];
+
+function Faq() {
+  return (
+    <MarketingShell>
+      <section className="mx-auto max-w-3xl px-5 py-14 md:py-20">
+        <h1 className="font-display text-5xl font-extrabold leading-none md:text-6xl">Questions</h1>
+        <Accordion type="single" collapsible className="mt-10">
+          {QA.map((x) => (
+            <AccordionItem key={x.q} value={x.q}>
+              <AccordionTrigger className="text-left font-display text-lg">{x.q}</AccordionTrigger>
+              <AccordionContent className="text-base text-muted-foreground">{x.a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+      <CtaBand />
+    </MarketingShell>
+  );
+}

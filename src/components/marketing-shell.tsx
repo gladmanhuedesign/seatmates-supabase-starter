@@ -1,0 +1,72 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { Logo } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+
+const LINKS = [
+  { to: "/how-it-works", label: "How it works" },
+  { to: "/faq", label: "FAQ" },
+] as const;
+
+export function MarketingShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
+          <Link to="/" aria-label="Rowbird home"><Logo /></Link>
+          <nav aria-label="Site" className="flex items-center gap-1 text-sm">
+            {LINKS.map((l) => (
+              <Link key={l.to} to={l.to} className="hidden rounded-md px-3 py-2 font-medium text-muted-foreground hover:text-foreground sm:inline-block" activeProps={{ className: "!text-foreground" }}>
+                {l.label}
+              </Link>
+            ))}
+            <Link to="/auth" className="rounded-md px-3 py-2 font-medium text-muted-foreground hover:text-foreground">Sign in</Link>
+            <Button asChild size="sm"><Link to="/waitlist">Join the waitlist</Link></Button>
+          </nav>
+        </div>
+      </header>
+      <main className="flex-1">{children}</main>
+      <footer className="border-t border-border/60">
+        <div className="mx-auto grid max-w-6xl gap-6 px-5 py-10 text-sm text-muted-foreground sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
+            <Logo />
+            <p className="mt-3 max-w-sm">Shared season tickets, without the group-text chaos. Rowbird never asks for your Ticketmaster login and never moves money.</p>
+          </div>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link to="/how-it-works" className="hover:text-foreground">How it works</Link>
+            <Link to="/faq" className="hover:text-foreground">FAQ</Link>
+            <Link to="/waitlist" className="hover:text-foreground">Waitlist</Link>
+            <Link to="/auth" className="hover:text-foreground">Sign in</Link>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export function CtaBand() {
+  return (
+    <section className="bg-field text-field-foreground">
+      <div className="mx-auto flex max-w-6xl flex-col items-start gap-5 px-5 py-14 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-3xl font-extrabold md:text-4xl">Save your group a seat.</h2>
+          <p className="mt-2 opacity-80">We're letting groups in a few at a time.</p>
+        </div>
+        <Button asChild size="lg" className="h-12 px-6 text-base"><Link to="/waitlist">Join the waitlist</Link></Button>
+      </div>
+    </section>
+  );
+}
+
+export function marketingHead(title: string, description: string) {
+  return {
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  };
+}

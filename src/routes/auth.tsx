@@ -1,4 +1,5 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { checkSignupAllowed } from "@/lib/waitlist.functions";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,8 +10,10 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
-    typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {},
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; mode?: "signup" } => ({
+    ...(typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
+    ...(s["mode"] === "signup" ? { mode: "signup" as const } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — Rowbird" },
@@ -40,12 +43,13 @@ function AuthPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<"email" | "phone">("email");
-  const [emailMode, setEmailMode] = useState<"signin" | "signup">("signin");
+  const [emailMode, setEmailMode] = useState<"signin" | "signup">(search.mode ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [checkEmail, setCheckEmail] = useState(false);
+  const [notApproved, setNotApproved] = useState(false);
 
   async function emailSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,9 +58,14 @@ function AuthPage() {
     if (emailMode === "signup" && (!firstName.trim() || !lastName.trim())) { toast.error("Add your first and last name"); return; }
     setBusy(true);
     if (emailMode === "signup") {
+      const gate = await checkSignupAllowed({ data: { email } }).catch(() => ({ allowed: true }));
+      if (!gate.allowed) { setBusy(false); setNotApproved(true); return; }
       const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + (search.redirect ?? "/home"), data: { first_name: firstName.trim().slice(0, 40), last_name: lastName.trim().slice(0, 40) } } });
       setBusy(false);
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        if (/waitlist|database error/i.test(error.message)) { setNotApproved(true); return; }
+        toast.error(error.message); return;
+      }
       if (!data.session) { setCheckEmail(true); return; }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -101,7 +110,14 @@ function AuthPage() {
           ))}
         </div>
         {method === "email" ? (
-          checkEmail ? (
+          notApproved ? (
+            <div className="space-y-4">
+              <h1 className="font-display text-4xl font-extrabold leading-none">Not on the list yet</h1>
+              <p className="text-muted-foreground">Rowbird is opening a few groups at a time. {email} hasn't been approved or invited to a group yet.</p>
+              <Button asChild className="h-12 w-full text-base"><Link to="/waitlist">Join the waitlist</Link></Button>
+              <Button variant="ghost" className="w-full" onClick={() => setNotApproved(false)}>Try a different email</Button>
+            </div>
+          ) : checkEmail ? (
             <div className="space-y-4">
               <h1 className="font-display text-4xl font-extrabold leading-none">Check your email</h1>
               <p className="text-muted-foreground">We sent a confirmation link to {email}. Tap it to finish signing up.</p>
@@ -134,7 +150,7 @@ function AuthPage() {
                 {busy ? "One sec…" : emailMode === "signin" ? "Sign in" : "Sign up"}
               </Button>
               <Button type="button" variant="link" className="w-full" onClick={() => setEmailMode(emailMode === "signin" ? "signup" : "signin")}>
-                {emailMode === "signin" ? "New here? Create an account" : "Already have an account? Sign in"}
+                {emailMode === "signin" ? "Approved or invited? Create an account" : "Already have an account? Sign in"}
               </Button>
             </form>
           )
