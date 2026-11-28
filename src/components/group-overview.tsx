@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { gameDate, memberBg } from "@/lib/format";
+import { gameDate } from "@/lib/format";
+import { MemberAvatar } from "@/components/member-avatar";
 
-type Member = { userId: string; name: string; color: number; shareWeight: number; submittedAt: string | null };
+type Member = { userId: string; name: string; avatar?: string | null; color: number; shareWeight: number; submittedAt: string | null };
 
 export type OverviewProps = {
   groupId: string;
@@ -51,12 +52,8 @@ export function GroupOverview(p: OverviewProps) {
           </div>
           <div className="flex shrink-0 -space-x-1.5">
             {p.members.slice(0, 6).map((m) => (
-              <span
-                key={m.userId}
-                title={m.userId === p.me ? "You" : m.name}
-                className={`flex size-7 items-center justify-center rounded-full text-[11px] font-bold text-chalk ring-2 ring-card ${memberBg(m.color)}`}
-              >
-                {(m.name || "?").charAt(0).toUpperCase()}
+              <span key={m.userId} title={m.userId === p.me ? "You" : m.name}>
+                <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={28} className="ring-2 ring-card" />
               </span>
             ))}
           </div>

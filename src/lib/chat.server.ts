@@ -123,6 +123,7 @@ export async function readThread(
       kind: m.kind as "user" | "system",
       senderId: m.sender_id,
       senderName: m.sender_id ? (names.get(m.sender_id)?.name ?? "Member") : "Rowbird",
+      senderAvatar: m.sender_id ? (names.get(m.sender_id)?.avatar ?? null) : null,
       createdAt: m.created_at,
       actionLabel: typeof meta.actionLabel === "string" ? meta.actionLabel : null,
       tradeId: typeof meta.tradeId === "string" ? meta.tradeId : null,

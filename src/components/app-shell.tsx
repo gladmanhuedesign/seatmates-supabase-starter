@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell, Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
+import { ProfileMenu } from "@/components/profile-menu";
 import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -22,6 +23,9 @@ const NAV = [
   { to: "/tickets" as const, label: "My tickets", icon: Ticket },
   { to: "/profile" as const, label: "Profile", icon: UserRound },
 ];
+
+/** The top bar shows the three working links; Profile opens as a menu. */
+const TOP_LINKS = NAV.filter((l) => l.to !== "/profile");
 
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
@@ -67,7 +71,7 @@ function HeaderIcons({ onHero = false }: { onHero?: boolean }) {
 function TopNav({ onHero = false }: { onHero?: boolean }) {
   return (
     <nav aria-label="Main navigation" className="hidden items-center gap-1 min-[700px]:flex">
-      {NAV.map(({ to, label, icon: Icon }) => (
+      {TOP_LINKS.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
@@ -78,6 +82,7 @@ function TopNav({ onHero = false }: { onHero?: boolean }) {
           {label}
         </Link>
       ))}
+      <ProfileMenu onHero={onHero} />
     </nav>
   );
 }

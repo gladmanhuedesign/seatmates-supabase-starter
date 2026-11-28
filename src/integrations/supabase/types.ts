@@ -1077,6 +1077,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
           avatar_url: string | null
           cashapp: string | null
           created_at: string
@@ -1084,6 +1085,9 @@ export type Database = {
           first_name: string
           id: string
           last_name: string
+          notify_group: boolean
+          notify_offers: boolean
+          notify_trades: boolean
           paypal: string | null
           transfer_email: string | null
           updated_at: string
@@ -1091,6 +1095,7 @@ export type Database = {
           zelle: string | null
         }
         Insert: {
+          avatar_path?: string | null
           avatar_url?: string | null
           cashapp?: string | null
           created_at?: string
@@ -1098,6 +1103,9 @@ export type Database = {
           first_name?: string
           id: string
           last_name?: string
+          notify_group?: boolean
+          notify_offers?: boolean
+          notify_trades?: boolean
           paypal?: string | null
           transfer_email?: string | null
           updated_at?: string
@@ -1105,6 +1113,7 @@ export type Database = {
           zelle?: string | null
         }
         Update: {
+          avatar_path?: string | null
           avatar_url?: string | null
           cashapp?: string | null
           created_at?: string
@@ -1112,6 +1121,9 @@ export type Database = {
           first_name?: string
           id?: string
           last_name?: string
+          notify_group?: boolean
+          notify_offers?: boolean
+          notify_trades?: boolean
           paypal?: string | null
           transfer_email?: string | null
           updated_at?: string

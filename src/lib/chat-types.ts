@@ -4,6 +4,7 @@ export type ChatMessageView = {
   kind: "user" | "system";
   senderId: string | null;
   senderName: string;
+  senderAvatar: string | null;
   createdAt: string;
   actionLabel: string | null;
   tradeId: string | null;

@@ -26,6 +26,10 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups.new'
 import { Route as AuthenticatedOfferOfferIdRouteImport } from './routes/_authenticated/offer.$offerId'
+import { Route as AuthenticatedProfileEditRouteImport } from './routes/_authenticated/profile_.edit'
+import { Route as AuthenticatedProfileHandlesRouteImport } from './routes/_authenticated/profile_.handles'
+import { Route as AuthenticatedProfileHelpRouteImport } from './routes/_authenticated/profile_.help'
+import { Route as AuthenticatedProfileSettingsRouteImport } from './routes/_authenticated/profile_.settings'
 import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-hook'
 import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authenticated/g.$groupId_.assign'
 import { Route as AuthenticatedGGroupIdChatRouteImport } from './routes/_authenticated/g.$groupId_.chat'
@@ -123,6 +127,30 @@ const AuthenticatedOfferOfferIdRoute =
     path: '/offer/$offerId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProfileEditRoute =
+  AuthenticatedProfileEditRouteImport.update({
+    id: '/profile_/edit',
+    path: '/profile/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProfileHandlesRoute =
+  AuthenticatedProfileHandlesRouteImport.update({
+    id: '/profile_/handles',
+    path: '/profile/handles',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProfileHelpRoute =
+  AuthenticatedProfileHelpRouteImport.update({
+    id: '/profile_/help',
+    path: '/profile/help',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProfileSettingsRoute =
+  AuthenticatedProfileSettingsRouteImport.update({
+    id: '/profile_/settings',
+    path: '/profile/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicSmsHookRoute = ApiPublicSmsHookRouteImport.update({
   id: '/api/public/sms-hook',
   path: '/api/public/sms-hook',
@@ -200,6 +228,10 @@ export interface FileRoutesByFullPath {
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
+  '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/profile/handles': typeof AuthenticatedProfileHandlesRoute
+  '/profile/help': typeof AuthenticatedProfileHelpRoute
+  '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
@@ -228,6 +260,10 @@ export interface FileRoutesByTo {
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
+  '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/profile/handles': typeof AuthenticatedProfileHandlesRoute
+  '/profile/help': typeof AuthenticatedProfileHelpRoute
+  '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
@@ -258,6 +294,10 @@ export interface FileRoutesById {
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/_authenticated/groups/new': typeof AuthenticatedGroupsNewRoute
   '/_authenticated/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
+  '/_authenticated/profile_/edit': typeof AuthenticatedProfileEditRoute
+  '/_authenticated/profile_/handles': typeof AuthenticatedProfileHandlesRoute
+  '/_authenticated/profile_/help': typeof AuthenticatedProfileHelpRoute
+  '/_authenticated/profile_/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/_authenticated/g/$groupId_/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/_authenticated/g/$groupId_/chat': typeof AuthenticatedGGroupIdChatRoute
@@ -288,6 +328,10 @@ export interface FileRouteTypes {
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
+    | '/profile/edit'
+    | '/profile/handles'
+    | '/profile/help'
+    | '/profile/settings'
     | '/api/public/sms-hook'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
@@ -316,6 +360,10 @@ export interface FileRouteTypes {
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
+    | '/profile/edit'
+    | '/profile/handles'
+    | '/profile/help'
+    | '/profile/settings'
     | '/api/public/sms-hook'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
@@ -345,6 +393,10 @@ export interface FileRouteTypes {
     | '/_authenticated/g/$groupId'
     | '/_authenticated/groups/new'
     | '/_authenticated/offer/$offerId'
+    | '/_authenticated/profile_/edit'
+    | '/_authenticated/profile_/handles'
+    | '/_authenticated/profile_/help'
+    | '/_authenticated/profile_/settings'
     | '/api/public/sms-hook'
     | '/_authenticated/g/$groupId_/assign'
     | '/_authenticated/g/$groupId_/chat'
@@ -489,6 +541,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOfferOfferIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile_/edit': {
+      id: '/_authenticated/profile_/edit'
+      path: '/profile/edit'
+      fullPath: '/profile/edit'
+      preLoaderRoute: typeof AuthenticatedProfileEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile_/handles': {
+      id: '/_authenticated/profile_/handles'
+      path: '/profile/handles'
+      fullPath: '/profile/handles'
+      preLoaderRoute: typeof AuthenticatedProfileHandlesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile_/help': {
+      id: '/_authenticated/profile_/help'
+      path: '/profile/help'
+      fullPath: '/profile/help'
+      preLoaderRoute: typeof AuthenticatedProfileHelpRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile_/settings': {
+      id: '/_authenticated/profile_/settings'
+      path: '/profile/settings'
+      fullPath: '/profile/settings'
+      preLoaderRoute: typeof AuthenticatedProfileSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/sms-hook': {
       id: '/api/public/sms-hook'
       path: '/api/public/sms-hook'
@@ -598,6 +678,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRoute
   AuthenticatedGGroupIdRoute: typeof AuthenticatedGGroupIdRoute
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
+  AuthenticatedProfileEditRoute: typeof AuthenticatedProfileEditRoute
+  AuthenticatedProfileHandlesRoute: typeof AuthenticatedProfileHandlesRoute
+  AuthenticatedProfileHelpRoute: typeof AuthenticatedProfileHelpRoute
+  AuthenticatedProfileSettingsRoute: typeof AuthenticatedProfileSettingsRoute
   AuthenticatedGGroupIdAssignRoute: typeof AuthenticatedGGroupIdAssignRoute
   AuthenticatedGGroupIdChatRoute: typeof AuthenticatedGGroupIdChatRoute
   AuthenticatedGGroupIdCirclesRoute: typeof AuthenticatedGGroupIdCirclesRoute
@@ -618,6 +702,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTicketsRoute: AuthenticatedTicketsRoute,
   AuthenticatedGGroupIdRoute: AuthenticatedGGroupIdRoute,
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,
+  AuthenticatedProfileEditRoute: AuthenticatedProfileEditRoute,
+  AuthenticatedProfileHandlesRoute: AuthenticatedProfileHandlesRoute,
+  AuthenticatedProfileHelpRoute: AuthenticatedProfileHelpRoute,
+  AuthenticatedProfileSettingsRoute: AuthenticatedProfileSettingsRoute,
   AuthenticatedGGroupIdAssignRoute: AuthenticatedGGroupIdAssignRoute,
   AuthenticatedGGroupIdChatRoute: AuthenticatedGGroupIdChatRoute,
   AuthenticatedGGroupIdCirclesRoute: AuthenticatedGGroupIdCirclesRoute,

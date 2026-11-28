@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { emailAllowedForKind } from "./rules";
 import { sendEmail } from "./email.server";
 
 export type NotificationKind = "offer" | "handoff" | "trade" | "group";
@@ -22,9 +23,16 @@ export async function notify(
   } catch (e) {
     console.error("[notify] insert failed", e);
   }
+  const { data: prefRows } = await db
+    .from("profiles")
+    .select("id, notify_offers, notify_trades, notify_group")
+    .in("id", ids);
+  const prefsById = new Map((prefRows ?? []).map((p) => [p.id, p]));
+
   await Promise.all(
     ids.map(async (id) => {
       try {
+        if (!emailAllowedForKind(n.kind, prefsById.get(id))) return;
         const { data } = await db.auth.admin.getUserById(id);
         const email = data.user?.email;
         if (!email) return;

@@ -467,6 +467,19 @@ export function tradeTermsError(terms: TradeTerms): string | null {
   return null;
 }
 
+/** Which emails a member still wants. In-app alerts always arrive. */
+export type NotificationPrefs = { notify_offers: boolean; notify_trades: boolean; notify_group: boolean };
+
+export function emailAllowedForKind(
+  kind: "offer" | "handoff" | "trade" | "group",
+  prefs: Partial<NotificationPrefs> | null | undefined,
+): boolean {
+  if (!prefs) return true;
+  if (kind === "offer" || kind === "handoff") return prefs.notify_offers ?? true;
+  if (kind === "trade") return prefs.notify_trades ?? true;
+  return prefs.notify_group ?? true;
+}
+
 export function draftOrder(members: AssignMember[], gameCount: number): string[] {
   if (!members.length || gameCount <= 0) return [];
   const counts = quotaCounts(members, gameCount);

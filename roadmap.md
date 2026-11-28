@@ -3,7 +3,7 @@
 ## Open
 - [ ] Approval emails to waitlist people — sends once the rowbird.app email domain is set up (until then they learn on their next sign-up try)
 - [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured
-- [ ] Signed-in verification of resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
+- [ ] Signed-in verification of the profile hub, avatar upload, settings (password change, notification switches, delete account), resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
 - [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
@@ -13,6 +13,11 @@
 - (none)
 
 ## Done this round
+- [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out
+- [x] Avatar upload: pick a photo, it is cropped to a square and stored in the private `avatars` bucket; shows in chat messages, group member lists, member filter chips, game holder pills, seat rows and the group's member stack, with initials on the member colour as fallback
+- [x] Settings page: change password (current password checked first), ticket transfer email, three email switches (offers/handoffs, trades, group news) that also gate the emails actually sent, and delete account with typed-email confirmation
+- [x] Payment handles page; Help page with in-app FAQ and contact email dan@gladmanhue.com
+- [x] Account deletion now works for people who accepted a group invite or had seats held in a trade, and refuses while they are the only owner of a group
 - [x] Public marketing site (Home, How it works, FAQ, Waitlist), waitlist-only sign-up (invitees skip it, existing accounts kept), admin waitlist page for approving people
 - [x] Editable planned group size with optional equal shares/dues rebalance, preserving payments and game assignments
 - [x] Automatic scheduled drafts with prerequisite checks; one SQL job checks each minute

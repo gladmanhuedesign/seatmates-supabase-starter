@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MemberAvatar } from "@/components/member-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -349,6 +350,14 @@ function MessageRow({
   const isMine = message.senderName === "You";
   return (
     <div className={`flex gap-1 ${isMine ? "justify-end" : "justify-start"}`}>
+      {!isMine && (
+        <MemberAvatar
+          name={message.senderName}
+          avatar={message.senderAvatar}
+          size={26}
+          className="mt-auto mb-4"
+        />
+      )}
       <div
         className={`min-w-0 max-w-[85%] rounded-lg px-3 py-2 sm:max-w-[min(75%,40rem)] ${isMine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-card"}`}
       >

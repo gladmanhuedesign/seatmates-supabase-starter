@@ -8,6 +8,7 @@ import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
 import { GroupHero } from "@/components/group-hero";
 import { OfferDialog } from "@/components/offer-dialog";
+import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { awayGamesQuery, groupQuery } from "@/lib/queries";
@@ -127,7 +128,7 @@ function SeasonPage() {
                 onClick={() => navigate({ search: (p) => ({ ...p, holder: m.userId }) })}
                 className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${search.holder === m.userId ? "border-foreground bg-foreground text-background" : "bg-card"}`}
               >
-                <span className={`size-2.5 rounded-full ${memberBg(m.color)}`} />
+                <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={18} />
                 {m.userId === data.me ? "Me" : m.name || "Member"}
               </button>
             ))}
@@ -211,8 +212,9 @@ function SeasonPage() {
                       holders.map((id) => {
                         const m = id ? memberById.get(id) : undefined;
                         return (
-                          <span key={id ?? "none"} className={`max-w-40 truncate rounded-full px-2.5 py-0.5 text-xs font-bold text-background ${id ? memberBg(m?.color) : "bg-muted text-muted-foreground"}`}>
-                            {id === data.me ? "You" : m?.name ?? "Unassigned"}
+                          <span key={id ?? "none"} className={`flex max-w-44 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-xs font-bold text-background ${id ? memberBg(m?.color) : "bg-muted text-muted-foreground"}`}>
+                            {id && <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={18} />}
+                            <span className="truncate">{id === data.me ? "You" : m?.name ?? "Unassigned"}</span>
                           </span>
                         );
                       })
@@ -283,7 +285,7 @@ function SeasonPage() {
   );
 }
 
-type Member = { userId: string; name: string; color: number };
+type Member = { userId: string; name: string; avatar?: string | null; color: number };
 
 function GameSheet({
   groupId, game, seats, pkgSeats, memberById, me, offers, reservedSeats, onClose,
@@ -321,7 +323,11 @@ function GameSheet({
               const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
               return (
                 <div key={seat} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-                  <span className={`size-3 rounded-full ${h?.holder_id ? memberBg(m?.color) : "bg-muted"}`} />
+                  {h?.holder_id ? (
+                    <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={20} />
+                  ) : (
+                    <span className="size-3 shrink-0 rounded-full bg-muted" />
+                  )}
                   <span className="font-mono text-sm">Seat {seat}</span>
                   <span className="ml-auto truncate text-sm font-semibold">{h?.holder_id ? (h.holder_id === me ? "You" : m?.name ?? "Friend") : "—"}</span>
                 </div>

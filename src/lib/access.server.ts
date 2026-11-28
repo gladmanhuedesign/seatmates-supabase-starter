@@ -10,6 +10,7 @@ import {
   type HandoffStatus,
   type TierSource,
 } from "./rules";
+import { signedAvatarUrls } from "./avatar.server";
 import { sendText } from "./sms.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
@@ -30,11 +31,25 @@ export async function requireRole(groupId: string, userId: string, roles?: Role[
   return mine;
 }
 
+/**
+ * Names and photos for a list of members. Uploaded photos live in a private
+ * bucket, so each one is turned into a short-lived link here - server code has
+ * already decided the caller is allowed to see these people.
+ */
 export async function profileNames(ids: string[]) {
   const unique = [...new Set(ids.filter(Boolean))];
   if (!unique.length) return new Map<string, { name: string; avatar: string | null }>();
-  const { data } = await db.from("profiles").select("id, display_name, avatar_url").in("id", unique);
-  return new Map((data ?? []).map((p) => [p.id, { name: p.display_name || "New member", avatar: p.avatar_url }]));
+  const { data } = await db.from("profiles").select("id, display_name, avatar_url, avatar_path").in("id", unique);
+  const signed = await signedAvatarUrls((data ?? []).map((p) => p.avatar_path));
+  return new Map(
+    (data ?? []).map((p) => [
+      p.id,
+      {
+        name: p.display_name || "New member",
+        avatar: p.avatar_url ?? (p.avatar_path ? signed.get(p.avatar_path) ?? null : null),
+      },
+    ]),
+  );
 }
 
 export async function phoneOf(userId: string): Promise<string | null> {

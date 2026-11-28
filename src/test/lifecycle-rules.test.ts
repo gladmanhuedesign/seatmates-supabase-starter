@@ -45,7 +45,7 @@ describe("doubleheaders", () => {
 });
 
 describe("chat history", () => {
-  const message = (id: string, createdAt: string): ChatMessageView => ({ id, createdAt, body: id, kind: "user", senderId: null, senderName: "Member", actionLabel: null, tradeId: null });
+  const message = (id: string, createdAt: string): ChatMessageView => ({ id, createdAt, body: id, kind: "user", senderId: null, senderName: "Member", senderAvatar: null, actionLabel: null, tradeId: null });
   it("keeps older messages when a live page refresh overlaps history", () => {
     const old = message("old", "2026-11-27T18:00:00Z");
     const overlap = message("overlap", "2026-11-27T18:01:00Z");
