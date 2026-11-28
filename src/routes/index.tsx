@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, HandCoins, MessagesSquare, Repeat2, Send, Users } from "lucide-react";
 import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
+import { StadiumHeroBg } from "@/components/stadium-hero-bg";
 
 export const Route = createFileRoute("/")({
   head: () => marketingHead(
@@ -25,7 +26,9 @@ const LEAGUES = ["MLB", "NBA", "NHL"];
 function Landing() {
   return (
     <MarketingShell>
-      <section className="mx-auto max-w-6xl px-5 pb-16 pt-12 md:pt-20">
+      <section className="relative isolate">
+        <StadiumHeroBg />
+        <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pt-20">
         <p className="mb-5 inline-block rounded-full bg-secondary px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-secondary-foreground">
           81 home games. One group text too many.
         </p>
@@ -50,6 +53,7 @@ function Landing() {
           {LEAGUES.map((l) => (
             <span key={l} className="rounded-md border px-2 py-0.5 font-mono text-xs font-bold text-foreground">{l}</span>
           ))}
+        </div>
         </div>
       </section>
 

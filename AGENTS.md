@@ -55,3 +55,4 @@ use the editor.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
+- Marketing home hero rotates Wikimedia stadium photos for a fixed list of 12 teams (`getHomeStadiumPhotos`, public, 24h in-memory cache), shuffled per visit with a pause button. Why: real stadium imagery without storing images.
