@@ -1,0 +1,1 @@
+- Business rules (tier windows, payment windows, tier ordering, handoff state machine, dues split, seat moves) live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Change both together.
