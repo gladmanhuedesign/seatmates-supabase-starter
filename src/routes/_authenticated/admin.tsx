@@ -11,7 +11,15 @@ const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSit
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — Rowbird" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [
+    { title: "Admin — Rowbird" },
+    { name: "description", content: "Review and approve Rowbird waitlist requests." },
+    { property: "og:title", content: "Admin — Rowbird" },
+    { property: "og:description", content: "Review and approve Rowbird waitlist requests." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
   loader: async ({ context }) => {
     const { admin } = await context.queryClient.ensureQueryData(adminQuery);
     if (admin) await context.queryClient.ensureQueryData(waitlistQuery);
