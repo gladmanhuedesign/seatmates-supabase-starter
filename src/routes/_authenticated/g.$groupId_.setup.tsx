@@ -131,12 +131,13 @@ function SetupPage() {
         </Card>
         <div className="mt-3 divide-y">
           {data.invitations.map((invitation) => {
-            const url = `${origin}/join/${data.group.memberCode}`;
+            const url = `${origin}/auth?invite=${invitation.id}&redirect=${encodeURIComponent(`/join/${data.group.memberCode}`)}`;
             const subject = `Join ${data.group.name} on Rowbird`;
-            const body = `Hi${invitation.name ? ` ${invitation.name}` : ""},\n\nJoin our season-ticket group ${data.group.name} on Rowbird:\n${url}\n\nSign in or create an account with this email address, then join the group.`;
+            const body = `Hi${invitation.name ? ` ${invitation.name}` : ""},\n\nJoin our season-ticket group ${data.group.name} on Rowbird:\n${url}\n\nThis link is just for you: create your account (or sign in), then join the group.`;
             return <div key={invitation.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1"><p className="break-words font-semibold">{invitation.name || invitation.email}</p><p className="break-all text-sm text-muted-foreground">{invitation.name ? `${invitation.email} · ` : ""}{invitation.accepted_at ? "Joined" : "Ready to invite"}</p></div>
               {!invitation.accepted_at && <Button variant="outline" size="sm" asChild><a href={`mailto:${encodeURIComponent(invitation.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Mail className="size-4" /> Email draft</a></Button>}
+              {!invitation.accepted_at && <Button variant="outline" size="sm" onClick={() => copy(url)}>Copy invite link</Button>}
             </div>;
           })}
         </div>

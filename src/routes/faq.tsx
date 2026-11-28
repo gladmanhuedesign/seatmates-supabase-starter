@@ -13,7 +13,7 @@ const QA = [
   { q: "Do you need my Ticketmaster login?", a: "Never. When you hand off a game, Rowbird shows the buyer's transfer email and a shortcut to open Ticketmaster — you send the tickets yourself." },
   { q: "Who can see my availability?", a: "Only you and your group's organizers see which games you can't make or really want." },
   { q: "Can we split seats, not just games?", a: "Yes. Games are handed out whole, and seats can be split up afterwards or offered one at a time." },
-  { q: "How does the waitlist work?", a: "Tell us your team and how many people share your tickets. We let groups in a few at a time, and you'll hear from us when you're approved. If a friend already invited you to their group, you can sign up right away." },
+  { q: "How does the waitlist work?", a: "Tell us your team and how many people share your tickets. We let groups in a few at a time, and you'll hear from us when you're approved. If a friend invited you to their group, use the personal link they sent and you can sign up right away." },
 ];
 
 function Faq() {

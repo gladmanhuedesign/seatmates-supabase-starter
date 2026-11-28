@@ -40,14 +40,6 @@ export const joinWaitlist = createServerFn({ method: "POST" })
     return { status: "waiting" as const, already: false };
   });
 
-/** Whether an email may create an account (approved, invited, or the owner). */
-export const checkSignupAllowed = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ email: z.string().trim().toLowerCase().email().max(200) }).parse(d))
-  .handler(async ({ data }) => {
-    const { data: allowed } = await db.rpc("signup_allowed", { _email: data.email });
-    return { allowed: !!allowed };
-  });
-
 export const amSiteAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -86,7 +78,7 @@ export const setWaitlistStatus = createServerFn({ method: "POST" })
     const patch = data.approve
       ? { status: "approved", approved_at: new Date().toISOString(), approved_by: context.userId }
       : { status: "waiting", approved_at: null, approved_by: null };
-    const { data: row, error } = await db.from("waitlist").update(patch).eq("id", data.id).select("email, first_name").single();
+    const { data: row, error } = await db.from("waitlist").update(patch).eq("id", data.id).select("id, email, first_name").single();
     if (error || !row) throw new Error("Couldn't update that entry");
     let emailed = false;
     if (data.approve) {
@@ -96,8 +88,23 @@ export const setWaitlistStatus = createServerFn({ method: "POST" })
       emailed = await sendEmail(
         row.email,
         "You're in — welcome to Rowbird",
-        `<p>Hi ${row.first_name.replace(/[<>&]/g, "")},</p><p>You're off the Rowbird waitlist. Create your account with this email at <a href="${origin}/auth?mode=signup">${origin}/auth</a>.</p>`,
+        `<p>Hi ${row.first_name.replace(/[<>&]/g, "")},</p><p>You're off the Rowbird waitlist. You can now <a href="${origin}/auth?approved=${row.id}">create your account</a>.</p>`,
       );
     }
     return { emailed };
+  });
+
+/** Resolves a personal sign-up link (group invite or waitlist approval) to its locked email. */
+export const resolveSignupLink = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ kind: z.enum(["invite", "approved"]), id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    if (data.kind === "invite") {
+      const { data: inv } = await db.from("group_invites").select("email, name").eq("id", data.id).is("accepted_by", null).maybeSingle();
+      if (!inv) return null;
+      const [first = "", ...rest] = (inv.name ?? "").trim().split(/\s+/);
+      return { email: inv.email.toLowerCase(), firstName: first, lastName: rest.join(" ") };
+    }
+    const { data: w } = await db.from("waitlist").select("email, first_name, last_name").eq("id", data.id).eq("status", "approved").maybeSingle();
+    if (!w) return null;
+    return { email: w.email.toLowerCase(), firstName: w.first_name, lastName: w.last_name };
   });

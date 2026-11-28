@@ -55,18 +55,18 @@ function Waitlist() {
             </h1>
             <p className="text-lg text-muted-foreground">
               {mut.data.status === "approved"
-                ? "That email is approved. Create your account to get started."
+                ? "That email is approved. Use the link in your approval email to create your account, or sign in if you already have."
                 : mut.data.already
                   ? "That email is already on the waitlist. We'll be in touch when your spot opens."
                   : "Thanks! We'll email you as soon as your group can get in."}
             </p>
-            {mut.data.status === "approved" && <Button asChild size="lg"><Link to="/auth" search={{ mode: "signup" }}>Create my account</Link></Button>}
+            
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-5">
             <div>
               <h1 className="font-display text-5xl font-extrabold leading-none">Join the waitlist</h1>
-              <p className="mt-3 text-muted-foreground">We're letting groups in a few at a time. Invited to a friend's group already? <Link to="/auth" search={{ mode: "signup" }} className="text-primary underline">Sign up here</Link>.</p>
+              <p className="mt-3 text-muted-foreground">We're letting groups in a few at a time. Invited to a friend's group? Use the personal link they sent you.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5"><Label htmlFor="wl-first">First name</Label><Input id="wl-first" autoComplete="given-name" maxLength={40} value={form.first_name} onChange={set("first_name")} className="h-12" /></div>

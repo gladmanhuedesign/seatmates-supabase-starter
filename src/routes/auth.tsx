@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { checkSignupAllowed } from "@/lib/waitlist.functions";
+import { useQuery } from "@tanstack/react-query";
+import { resolveSignupLink } from "@/lib/waitlist.functions";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,9 +11,10 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string; mode?: "signup" } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; invite?: string; approved?: string } => ({
     ...(typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
-    ...(s["mode"] === "signup" ? { mode: "signup" as const } : {}),
+    ...(typeof s["invite"] === "string" ? { invite: s["invite"] } : {}),
+    ...(typeof s["approved"] === "string" ? { approved: s["approved"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -43,13 +45,27 @@ function AuthPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<"email" | "phone">("email");
-  const [emailMode, setEmailMode] = useState<"signin" | "signup">(search.mode ?? "signin");
+  const [emailMode, setEmailMode] = useState<"signin" | "signup">(search.invite || search.approved ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [checkEmail, setCheckEmail] = useState(false);
   const [notApproved, setNotApproved] = useState(false);
+  const linkKind = search.invite ? "invite" : search.approved ? "approved" : null;
+  const linkId = search.invite ?? search.approved ?? "";
+  const link = useQuery({
+    queryKey: ["signup-link", linkKind, linkId],
+    enabled: !!linkKind,
+    queryFn: async () => {
+      if (!/^[0-9a-f-]{36}$/i.test(linkId)) { setEmailMode("signin"); return null; }
+      const r = await resolveSignupLink({ data: { kind: linkKind as "invite" | "approved", id: linkId } });
+      if (!r) { setEmailMode("signin"); toast.error("That sign-up link isn't valid anymore. Sign in, or join the waitlist."); }
+      if (r) { setEmail(r.email); setFirstName((v) => v || r.firstName); setLastName((v) => v || r.lastName); }
+      return r;
+    },
+  });
+  const canSignUp = !!link.data;
 
   async function emailSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -58,8 +74,7 @@ function AuthPage() {
     if (emailMode === "signup" && (!firstName.trim() || !lastName.trim())) { toast.error("Add your first and last name"); return; }
     setBusy(true);
     if (emailMode === "signup") {
-      const gate = await checkSignupAllowed({ data: { email } }).catch(() => ({ allowed: true }));
-      if (!gate.allowed) { setBusy(false); setNotApproved(true); return; }
+      if (!link.data || email.trim().toLowerCase() !== link.data.email) { setBusy(false); setNotApproved(true); return; }
       const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + (search.redirect ?? "/home"), data: { first_name: firstName.trim().slice(0, 40), last_name: lastName.trim().slice(0, 40) } } });
       setBusy(false);
       if (error) {
@@ -140,7 +155,7 @@ function AuthPage() {
               )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 text-lg" />
+                <Input id="email" type="email" autoComplete="email" value={email} readOnly={emailMode === "signup"} onChange={(e) => setEmail(e.target.value)} className="h-12 text-lg read-only:opacity-70" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
@@ -149,9 +164,13 @@ function AuthPage() {
               <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
                 {busy ? "One sec…" : emailMode === "signin" ? "Sign in" : "Sign up"}
               </Button>
-              <Button type="button" variant="link" className="w-full" onClick={() => setEmailMode(emailMode === "signin" ? "signup" : "signin")}>
-                {emailMode === "signin" ? "Approved or invited? Create an account" : "Already have an account? Sign in"}
-              </Button>
+              {canSignUp ? (
+                <Button type="button" variant="link" className="w-full" onClick={() => setEmailMode(emailMode === "signin" ? "signup" : "signin")}>
+                  {emailMode === "signin" ? "New here? Finish creating your account" : "Already have an account? Sign in"}
+                </Button>
+              ) : (
+                <p className="text-center text-sm text-muted-foreground">Not a member yet? <Link to="/waitlist" className="text-primary underline">Join the waitlist</Link></p>
+              )}
             </form>
           )
         ) : !sentTo ? (

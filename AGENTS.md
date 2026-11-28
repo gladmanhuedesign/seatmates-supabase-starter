@@ -54,4 +54,4 @@ use the editor.
 - Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
-- Sign-up gate: auth.users trigger `enforce_waitlist_signup` admits only approved-waitlist, invited or owner emails; site admins in `user_roles`. Why: UI-only checks are bypassable.
+- Sign-up gate: no public sign-up; the form opens only from a personal link (`/auth?invite=<group_invites.id>` or `?approved=<waitlist.id>`) with the email locked, and auth.users trigger `enforce_waitlist_signup` admits only approved, invited or owner emails; site admins in `user_roles`. Why: UI-only checks are bypassable.

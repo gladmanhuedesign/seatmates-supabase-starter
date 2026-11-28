@@ -37,7 +37,7 @@ function Waitlist() {
     mutationFn: (d: { id: string; approve: boolean }) => setStatus({ data: d }),
     onSuccess: (r, v) => {
       qc.invalidateQueries({ queryKey: ["waitlist"] });
-      toast.success(v.approve ? (r.emailed ? "Approved and emailed" : "Approved — they can sign up now") : "Moved back to waiting");
+      toast.success(v.approve ? (r.emailed ? "Approved and emailed" : "Approved — copy their sign-up link to send it") : "Moved back to waiting");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
   });
@@ -68,7 +68,10 @@ function Waitlist() {
             {r.status === "waiting" ? (
               <Button size="sm" disabled={mut.isPending} onClick={() => mut.mutate({ id: r.id, approve: true })}>Approve</Button>
             ) : (
-              <Button size="sm" variant="outline" disabled={mut.isPending} onClick={() => mut.mutate({ id: r.id, approve: false })}>Undo</Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button size="sm" variant="secondary" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/auth?approved=${r.id}`).then(() => toast.success("Sign-up link copied"))}>Copy sign-up link</Button>
+                <Button size="sm" variant="outline" disabled={mut.isPending} onClick={() => mut.mutate({ id: r.id, approve: false })}>Undo</Button>
+              </div>
             )}
           </li>
         ))}
