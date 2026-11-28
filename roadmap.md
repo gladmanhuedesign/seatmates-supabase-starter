@@ -10,7 +10,7 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## In progress
-- (none)
+- [ ] Create eight Seattle Kraken sample groups: ready and completed examples for manual, auto, random, and draft; reuse Dan plus three fictional members with equal full-season shares.
 
 ## Done this round
 - [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out
