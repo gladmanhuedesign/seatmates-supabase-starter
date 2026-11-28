@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.signup_allowed(text) TO service_role;
