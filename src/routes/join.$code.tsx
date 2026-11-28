@@ -74,7 +74,7 @@ function JoinPage() {
               ) : null}
               {signedIn === false ? (
                 <p className="mt-3 text-center text-sm text-muted-foreground">No account? Use the personal invite link your group admin sent you, or <Link to="/waitlist" className="text-primary underline">join the waitlist</Link>.</p>
-              ) : signedIn === false ? null : (
+              ) : (
                 <Button className="h-12 w-full text-base" onClick={onJoin} disabled={busy || signedIn === null}>
                   {busy ? "Joining…" : "Join group"}
                 </Button>
