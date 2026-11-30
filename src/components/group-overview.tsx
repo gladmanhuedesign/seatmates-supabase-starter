@@ -20,6 +20,7 @@ export type OverviewProps = {
   assignStartedAt: string | null;
   hasAssignments: boolean;
   gameCount: number;
+  assignMethod?: string;
 };
 
 const STEPS = ["Join", "Preferences", "Hand out", "Season"] as const;
@@ -77,7 +78,7 @@ export function GroupOverview(p: OverviewProps) {
 }
 
 function NextStep({
-  groupId, isAdmin, prefDeadline, stage, done, total, meSubmitted, missing,
+  groupId, isAdmin, prefDeadline, assignMethod, stage, done, total, meSubmitted, missing,
 }: OverviewProps & { stage: number; done: number; total: number; meSubmitted: boolean; missing: number }) {
   let title: string;
   let body: string;
@@ -107,6 +108,7 @@ function NextStep({
   } else {
     return null;
   }
+  const showDraft = isAdmin && assignMethod === "draft" && stage >= 1;
 
   return (
     <Card className="border-l-4 border-l-accent p-4">
@@ -123,10 +125,19 @@ function NextStep({
           </div>
         </div>
       )}
-      {action && (
-        <Button asChild className="mt-3 h-10 w-full sm:w-auto">
-          <Link to={action.to} params={{ groupId }}>{action.label} <ArrowRight /></Link>
-        </Button>
+      {(action || showDraft) && (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          {action && (
+            <Button asChild className="h-10 w-full sm:w-auto">
+              <Link to={action.to} params={{ groupId }}>{action.label} <ArrowRight /></Link>
+            </Button>
+          )}
+          {showDraft && (
+            <Button asChild variant="outline" className="h-10 w-full sm:w-auto">
+              <Link to="/g/$groupId/draft" params={{ groupId }}>Open live draft <ArrowRight /></Link>
+            </Button>
+          )}
+        </div>
       )}
     </Card>
   );

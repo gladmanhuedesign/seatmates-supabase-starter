@@ -99,6 +99,7 @@ function SeasonPage() {
           assignStartedAt={data.group.assignStartedAt}
           hasAssignments={data.holdings.some((h) => h.holder_id)}
           gameCount={data.games.length}
+          assignMethod={data.group.assignMethod}
         />
       )}
         </>
