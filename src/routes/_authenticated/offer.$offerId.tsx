@@ -8,7 +8,7 @@ import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell
 import { ChatPanel } from "@/components/chat-panel";
 import { Button } from "@/components/ui/button";
 import { offerChatQuery, offerQuery } from "@/lib/queries";
-import { awardOffer, claimOffer, handoffStep, makeOfferFree, withdrawOffer, type getOffer } from "@/lib/offers.functions";
+import { awardOffer, claimOffer, handoffStep, makeOfferFree, offerToNextGroup, withdrawOffer, type getOffer } from "@/lib/offers.functions";
 import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks } from "@/lib/rules";
 import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/format";
 
@@ -49,6 +49,7 @@ function OfferPage() {
   const award = useServerFn(awardOffer);
   const withdraw = useServerFn(withdrawOffer);
   const free = useServerFn(makeOfferFree);
+  const widen = useServerFn(offerToNextGroup);
   const [busy, setBusy] = useState(false);
 
   const back = <Link to="/home" aria-label="Back" className="-ml-1 p-1"><ArrowLeft className="size-5" /></Link>;
@@ -175,6 +176,17 @@ function OfferPage() {
                 </li>
               ))}
             </ol>
+            {(() => {
+              const next = o.status === "open" ? o.tiers.find((t) => t.idx === o.currentTier + 1) : undefined;
+              return next ? (
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-xs text-muted-foreground">Nobody else hears about it until you send it on.</p>
+                  <Button variant="outline" className="w-full" disabled={busy} onClick={() => run(() => widen({ data: { offerId } }), `Sent to ${next.label}`)}>
+                    Also offer to {next.label}
+                  </Button>
+                </div>
+              ) : null;
+            })()}
           </Section>
           <Button variant="ghost" className="w-full text-destructive" disabled={busy} onClick={() => confirm("Pull this offer back?") && run(() => withdraw({ data: { offerId, reason: "withdrawn" } }), "Offer pulled back")}>
             Pull back offer

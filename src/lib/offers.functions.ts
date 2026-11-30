@@ -9,6 +9,7 @@ import {
   canSeeOffer,
   completeHandoff,
   createOfferRecord,
+  openNextOfferTier,
   getRoles,
   profileNames,
   requireRole,
@@ -40,6 +41,14 @@ export const createOffer = createServerFn({ method: "POST" })
     await requireRole(data.groupId, context.userId);
     const id = await createOfferRecord({ ...data, holderId: context.userId, origin: requestOrigin() });
     return { id };
+  });
+
+export const offerToNextGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    const label = await openNextOfferTier(data.offerId, context.userId, requestOrigin());
+    return { label };
   });
 
 export const getOffer = createServerFn({ method: "POST" })

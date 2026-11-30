@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,12 @@ import { Switch } from "@/components/ui/switch";
 import { createOffer } from "@/lib/offers.functions";
 import { DEFAULT_TIER_ORDER, TIER_LABELS, type TierSource } from "@/lib/rules";
 import { errMsg, gameDate } from "@/lib/format";
+
+const AUDIENCE_HINT: Record<TierSource, string> = {
+  inner: "Your closest people",
+  group: "Everyone in this group",
+  outer: "Group members' inner circles",
+};
 
 export function OfferDialog({
   open,
@@ -34,19 +39,10 @@ export function OfferDialog({
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
   const [first, setFirst] = useState(false);
-  const [order, setOrder] = useState<TierSource[]>(DEFAULT_TIER_ORDER);
+  const [audience, setAudience] = useState<TierSource>("inner");
+  // The chosen group hears first; the rest follow only when the holder sends it on.
+  const order: TierSource[] = [audience, ...DEFAULT_TIER_ORDER.filter((t) => t !== audience)];
   const [busy, setBusy] = useState(false);
-
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...order];
-    const j = i + d;
-    const a = next[i];
-    const b = next[j];
-    if (a === undefined || b === undefined) return;
-    next[i] = b;
-    next[j] = a;
-    setOrder(next);
-  };
 
   async function submit() {
     if (seats.length === 0) { toast.error("Pick at least one seat"); return; }
@@ -104,18 +100,29 @@ export function OfferDialog({
             <Textarea id="note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Parking pass included" />
           </div>
           <div>
-            <Label>Who hears first</Label>
-            <ol className="mt-2 space-y-1.5">
-              {order.map((t, i) => (
-                <li key={t} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-                  <span className="font-mono text-xs text-muted-foreground">{i + 1}</span>
-                  <span className="flex-1 font-semibold">{TIER_LABELS[t]}</span>
-                  <Button type="button" size="icon" variant="ghost" className="size-7" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${TIER_LABELS[t]} up`}><ArrowUp /></Button>
-                  <Button type="button" size="icon" variant="ghost" className="size-7" disabled={i === order.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${TIER_LABELS[t]} down`}><ArrowDown /></Button>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-1.5 text-xs text-muted-foreground">Each group gets time to answer (24h by default, shorter as the game gets close) before the next one hears.</p>
+            <Label>Offer it to</Label>
+            <div role="radiogroup" className="mt-2 space-y-1.5">
+              {DEFAULT_TIER_ORDER.map((t) => {
+                const on = audience === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setAudience(t)}
+                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left ${on ? "border-primary bg-primary/10" : "bg-card"}`}
+                  >
+                    <span className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-muted-foreground"}`} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{TIER_LABELS[t]}</span>
+                      <span className="block text-xs text-muted-foreground">{AUDIENCE_HINT[t]}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">Only they get notified. It won't go to anyone else until you send it on from the offer page.</p>
           </div>
           <label className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5">
             <span>

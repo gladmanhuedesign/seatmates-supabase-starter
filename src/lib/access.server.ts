@@ -2,6 +2,7 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import {
   HOUR,
   buildTiers,
+  TIER_LABELS,
   initialHandoffStatus,
   isPaymentLapsed,
   paymentWindowHours,
@@ -149,11 +150,12 @@ export async function createOfferRecord(input: {
   const h = hoursUntil(game.starts_at);
   if (h <= 0) throw new Error("This game has already started");
 
-  const { data: group } = await db.from("groups").select("tier_hours").eq("id", input.groupId).single();
   const tiers = buildTiers(input.order, await tierSources(input.groupId, input.holderId), input.holderId);
-  if (tiers.length === 0) throw new Error("Nobody to offer it to yet. Invite people or add them to a circle first.");
-
-  const deadline = tiers.length > 1 ? new Date(Date.now() + tierWindowHours(h, group?.tier_hours ?? 24) * HOUR).toISOString() : null;
+  if (tiers.length === 0 || tiers[0]?.source !== input.order[0]) {
+    throw new Error(`Nobody in ${TIER_LABELS[input.order[0] ?? "group"]} to offer it to yet. Pick another group or add people first.`);
+  }
+  // The holder decides when it goes further (openNextOfferTier); nothing advances on a timer.
+  const deadline = null;
   const { data: offer, error } = await db
     .from("offers")
     .insert({
@@ -245,6 +247,30 @@ export async function tickOffers(offerIds: string[], origin: string | null) {
     await db.from("offer_tiers").update({ opened_at: new Date(now).toISOString() }).eq("offer_id", o.id).eq("idx", next);
     await textOfferTier(o.id, nextTier.user_ids, origin);
   }
+}
+
+/** Holder sends an open offer on to the next group. Returns that group's label. */
+export async function openNextOfferTier(offerId: string, holderId: string, origin: string | null) {
+  const { data: o } = await db
+    .from("offers")
+    .select("id, holder_id, status, current_tier, offer_tiers(idx, label, user_ids)")
+    .eq("id", offerId)
+    .single();
+  if (!o || o.holder_id !== holderId) throw new Error("Only the holder can do that");
+  if (o.status !== "open") throw new Error("This offer isn't open");
+  const next = o.current_tier + 1;
+  const tier = (o.offer_tiers as { idx: number; label: string; user_ids: string[] }[]).find((t) => t.idx === next);
+  if (!tier) throw new Error("Everyone has already heard about this offer");
+  const { data: moved } = await db
+    .from("offers")
+    .update({ current_tier: next, tier_deadline: null })
+    .eq("id", offerId)
+    .eq("current_tier", o.current_tier)
+    .select("id");
+  if (!moved?.length) throw new Error("This offer just changed. Refresh and try again.");
+  await db.from("offer_tiers").update({ opened_at: new Date().toISOString() }).eq("offer_id", offerId).eq("idx", next);
+  await textOfferTier(offerId, tier.user_ids, origin);
+  return tier.label;
 }
 
 export async function tickGroupOffers(groupIds: string[], origin: string | null) {
