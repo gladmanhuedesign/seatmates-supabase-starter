@@ -145,12 +145,13 @@ function HomePage() {
             <Empty>No games assigned to you yet.</Empty>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {data.myGames.slice(0, 3).map((g) => (
-                <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
-                  <Card
-                    className="flex items-center gap-3 border-l-4 p-3"
-                    style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}
-                  >
+              {data.myGames.slice(0, 5).map((g) => (
+                <Card
+                  key={`${g.groupId}-${g.gameId}`}
+                  className="flex flex-col gap-2 border-l-4 p-3 sm:flex-row sm:items-center sm:gap-3"
+                  style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}
+                >
+                  <Link to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }} className="flex min-w-0 flex-1 items-center gap-3">
                     <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                     <DateStub iso={g.startsAt} />
                     <div className="min-w-0 flex-1">
@@ -166,8 +167,18 @@ function HomePage() {
                       <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
-                  </Card>
-                </Link>
+                  </Link>
+                  <div className="flex shrink-0 gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>Offer it up</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to="/g/$groupId/trades" params={{ groupId: g.groupId }} search={{ new: true, game: g.gameId }}>
+                        <ArrowLeftRight className="size-4" /> Trade it
+                      </Link>
+                    </Button>
+                  </div>
+                </Card>
               ))}
             </div>
           )}
