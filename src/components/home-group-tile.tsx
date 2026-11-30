@@ -38,6 +38,13 @@ export function HomeGroupTile({ group }: { group: Group }) {
         className="relative flex min-h-64 flex-col justify-between p-5 pb-10 text-chalk outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
         {showPhoto && <img src={photo.url} alt="" loading="lazy" onError={() => setFailedUrl(photo.url)} className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />}
+        {group.colors && (
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 mix-blend-multiply"
+            style={{ backgroundImage: `linear-gradient(135deg, ${group.colors.primary}d9 0%, ${group.colors.primary}99 45%, ${group.colors.secondary}b3 100%)` }}
+          />
+        )}
         <div className="absolute inset-0 -z-10 bg-linear-to-b from-tile-scrim/25 via-tile-scrim/35 to-tile-scrim/95" />
         <div className="flex items-start justify-between gap-3">
           <TeamBadge leagueId={group.leagueId} colors={group.colors} size={48} className="shrink-0" />
