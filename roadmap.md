@@ -3,7 +3,7 @@
 ## Open
 - [ ] Approval emails to waitlist people — sends once the rowbird.app email domain is set up (until then they learn on their next sign-up try)
 - [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured
-- [ ] Signed-in verification of the profile hub, avatar upload, settings (password change, notification switches, delete account), resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
+- [ ] Signed-in verification of the Home draft cards, profile hub, avatar upload, settings (password change, notification switches, delete account), resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
 - [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
@@ -17,6 +17,9 @@
 - [x] Collapsible By weekday / My favorites / My picks panels in the draft room, remembered per group on this device
 
 ## Done this round
+- [x] Home: one card per live draft and per draft starting within six hours, with a ticking countdown and Enter/Open button; live drafts sort first
+- [x] Draft scheduling: members are alerted on the first schedule and every changed time; unchanged saves and clearing stay quiet
+- [x] Verified 111 tests, TypeScript, clean diff and preview build; scheduling rules cover the exact six-hour cutoff and alert changes
 - [x] Remove draft auto-pick alerts and add once-per-member in-app reminders one hour and five minutes before start; reuse the existing minute-level draft check
 - [x] Eight Seattle Kraken sample groups: ready and completed examples for by hand, fair split, random, and live draft
 - [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out

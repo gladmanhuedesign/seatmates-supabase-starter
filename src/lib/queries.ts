@@ -6,7 +6,7 @@ import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, get
 import { getTrade, getTrades } from "./trades.functions";
 import { getNotifications } from "./notifications.functions";
 
-export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () => getHome() });
+export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () => getHome(), refetchInterval: 30_000 });
 export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: () => getGroups() });
 export const meQuery = () => queryOptions({ queryKey: ["me"], queryFn: () => getMe() });
 export const groupQuery = (groupId: string) =>

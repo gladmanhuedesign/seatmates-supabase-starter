@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDayChoice, scheduledDraftDue, splitDues, tradeCompletionReady, validPlannedSize } from "@/lib/rules";
+import { calendarDayChoice, draftScheduleAlert, scheduledDraftDue, splitDues, tradeCompletionReady, validPlannedSize } from "@/lib/rules";
 import { mergeChatMessages } from "@/lib/chat-history";
 import type { ChatMessageView } from "@/lib/chat-types";
 
@@ -19,6 +19,15 @@ describe("scheduled drafts", () => {
     expect(scheduledDraftDue(start, Date.parse("2026-11-28T17:59:59Z"))).toBe(false);
     expect(scheduledDraftDue(start, Date.parse(start))).toBe(true);
     expect(scheduledDraftDue(null, Date.parse(start))).toBe(false);
+  });
+
+  it("alerts for the first scheduled time and every changed time, but not an unchanged save", () => {
+    const first = "2026-12-01T18:00:00Z";
+    const moved = "2026-12-02T20:30:00Z";
+    expect(draftScheduleAlert(null, first)).toBe("scheduled");
+    expect(draftScheduleAlert(first, moved)).toBe("rescheduled");
+    expect(draftScheduleAlert(first, first)).toBeNull();
+    expect(draftScheduleAlert(first, null)).toBeNull();
   });
 });
 

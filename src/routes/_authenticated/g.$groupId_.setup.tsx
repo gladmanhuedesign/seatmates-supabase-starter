@@ -61,7 +61,10 @@ function SetupPage() {
     transfersBy: data.group.transfersBy as "owner" | "holder",
   });
   const [busy, setBusy] = useState<string | null>(null);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["group", groupId] });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["home"] });
+    return qc.invalidateQueries({ queryKey: ["group", groupId] });
+  };
 
   if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can change setup.</p></AppShell>;
 
@@ -171,6 +174,7 @@ function SetupPage() {
 
       {data.group.assignMethod === "draft" && (
         <Section title="Draft time">
+          <p className="mb-3 text-sm text-muted-foreground">Members get an alert when you set or change the time. It appears on their Home page six hours before the draft.</p>
           <form className="space-y-3" onSubmit={async (event) => {
             event.preventDefault(); setBusy("schedule");
             try { await schedule({ data: { groupId, scheduledAt: draftTime ? new Date(draftTime).toISOString() : null } }); await refresh(); toast.success(draftTime ? "Draft scheduled" : "Draft schedule cleared"); }

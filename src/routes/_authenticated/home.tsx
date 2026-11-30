@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { HomeGroupTile } from "@/components/home-group-tile";
+import { HomeDrafts } from "@/components/home-drafts";
 import { Button } from "@/components/ui/button";
 import { homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
@@ -51,6 +52,8 @@ function HomePage() {
       </Section>
       }
     >
+      <HomeDrafts drafts={data.drafts} />
+
       {(!me.first_name || !me.last_name) && (
         <Card className="mb-6 border-accent/40 p-4">
           <p className="font-semibold">Add your name and payment handles</p>

@@ -27,6 +27,12 @@ export function scheduledDraftDue(scheduledAt: string | null, now = Date.now()):
   return scheduledAt !== null && Date.parse(scheduledAt) <= now;
 }
 
+/** Alert only for a real set/change; saving the same time or clearing it stays quiet. */
+export function draftScheduleAlert(previous: string | null, next: string | null): "scheduled" | "rescheduled" | null {
+  if (!next || previous === next) return null;
+  return previous ? "rescheduled" : "scheduled";
+}
+
 export function calendarDayChoice<T extends { id: string }>(games: T[]): { direct: T | null; choices: T[] } {
   return games.length === 1 ? { direct: games[0] ?? null, choices: [] } : { direct: null, choices: games };
 }

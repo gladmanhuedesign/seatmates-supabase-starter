@@ -8,7 +8,8 @@ import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
 import { autoPickChoice } from "./draft-view";
-import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, type AssignGame, type Preference, type Sport } from "./rules";
+import { homeDraftCards } from "./home-drafts";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, draftScheduleAlert, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 export type PlanType = "full" | "subset";
@@ -49,19 +50,19 @@ async function requireAnswersLocked(groupId: string) {
 async function groupListForUser(userId: string) {
   const { data: roleRows, error } = await db
     .from("group_roles")
-    .select("group_id, role, groups(id, name, season, teams(name, logo, code, league_id, primary_color, secondary_color))")
+    .select("group_id, role, groups(id, name, season, assign_method, draft_scheduled_at, draft_start_error, teams(name, logo, code, league_id, primary_color, secondary_color))")
     .eq("user_id", userId);
   if (error) throw new Error("Couldn't load your groups");
-  type Listed = { id: string; name: string; season: string; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; roles: Role[] };
+  type Listed = { id: string; name: string; season: string; assignMethod: AssignMethod; draftScheduledAt: string | null; draftStartError: string | null; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; roles: Role[] };
   const groupsMap = new Map<string, Listed>();
   for (const r of roleRows ?? []) {
     const g = r.groups as unknown as {
-      id: string; name: string; season: string;
+      id: string; name: string; season: string; assign_method: AssignMethod; draft_scheduled_at: string | null; draft_start_error: string | null;
       teams: { name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null } | null;
     };
     const cur = groupsMap.get(r.group_id) ?? {
-      id: g.id, name: g.name, season: g.season, team: g.teams?.name ?? null, logo: g.teams?.logo ?? null,
-      leagueId: g.teams?.league_id ?? null, colors: colorsFromRow(g.teams), roles: [],
+      id: g.id, name: g.name, season: g.season, assignMethod: g.assign_method, draftScheduledAt: g.draft_scheduled_at, draftStartError: g.draft_start_error,
+      team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, leagueId: g.teams?.league_id ?? null, colors: colorsFromRow(g.teams), roles: [],
     };
     cur.roles.push(r.role as Role);
     groupsMap.set(r.group_id, cur);
@@ -101,6 +102,34 @@ export const getHome = createServerFn({ method: "GET" })
     const groups = await groupListForUser(me);
     const groupIds = groups.map((g) => g.id);
     await tickGroupOffers(groupIds, requestOrigin());
+
+    const draftsNow = Date.now();
+    const draftGroups = groups.filter((group) => group.roles.some((role) => MEMBER_ROLES.includes(role)));
+    const draftGroupIds = draftGroups.map((group) => group.id);
+    const readDraftStatuses = async () => draftGroupIds.length
+      ? (await db.from("drafts").select("group_id, status").in("group_id", draftGroupIds)).data ?? []
+      : [];
+    let draftRows = await readDraftStatuses();
+    let draftStatus = new Map(draftRows.map((draft) => [draft.group_id, draft.status]));
+    const needsStartCheck = draftGroups.some((group) => {
+      const status = draftStatus.get(group.id);
+      return group.assignMethod === "draft" && status !== "open" && status !== "complete" && scheduledDraftDue(group.draftScheduledAt, draftsNow);
+    });
+    if (needsStartCheck) {
+      await db.rpc("tick_scheduled_drafts");
+      draftRows = await readDraftStatuses();
+      draftStatus = new Map(draftRows.map((draft) => [draft.group_id, draft.status]));
+    }
+    const drafts = homeDraftCards(draftGroups.map((group) => ({
+      groupId: group.id,
+      groupName: group.name,
+      teamName: group.team,
+      leagueId: group.leagueId,
+      colors: group.colors,
+      assignMethod: group.assignMethod,
+      scheduledAt: group.draftScheduledAt,
+      draftStatus: draftStatus.get(group.id) ?? null,
+    })), draftsNow);
 
     const nowIso = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
     const { data: holdings } = await db
@@ -194,6 +223,7 @@ export const getHome = createServerFn({ method: "GET" })
 
     return {
       groups,
+      drafts,
       isFriendOnly: groups.length > 0 && groups.every((g) => g.roles.every((r) => r === "friend")),
       myGames,
       offersToMe,
@@ -559,14 +589,24 @@ export const scheduleDraft = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, ["admin", "owner"]);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: group } = await db.from("groups").select("assign_method").eq("id", data.groupId).single();
+    const { data: group } = await db.from("groups").select("name, assign_method, draft_scheduled_at").eq("id", data.groupId).single();
     if (group?.assign_method !== "draft") throw new Error("Choose Live draft in Setup first");
     const { data: draft } = await db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle();
     if (draft) throw new Error("A draft has already started for this season");
     if (data.scheduledAt && Date.parse(data.scheduledAt) <= Date.now()) throw new Error("Choose a future draft time");
     const { error } = await db.from("groups").update({ draft_scheduled_at: data.scheduledAt, draft_start_error: null }).eq("id", data.groupId);
     if (error) throw new Error("Couldn't save the draft time");
-    if (data.scheduledAt) await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Live draft scheduled", body: `Draft time: ${new Date(data.scheduledAt).toLocaleString("en-US", { timeZone: "America/Detroit", timeZoneName: "short" })}.`, link: `/g/${data.groupId}/draft`, origin: requestOrigin() });
+    const scheduleAlert = draftScheduleAlert(group.draft_scheduled_at, data.scheduledAt);
+    if (data.scheduledAt && scheduleAlert) {
+      await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), {
+        groupId: data.groupId,
+        kind: "group",
+        title: scheduleAlert === "rescheduled" ? "Live draft rescheduled" : "Live draft scheduled",
+        body: `${group.name}: ${new Date(data.scheduledAt).toLocaleString("en-US", { timeZone: "America/Detroit", timeZoneName: "short" })}.`,
+        link: `/g/${data.groupId}/draft`,
+        origin: requestOrigin(),
+      });
+    }
     return { ok: true };
   });
 
