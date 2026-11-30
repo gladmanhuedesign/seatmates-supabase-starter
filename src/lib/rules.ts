@@ -53,8 +53,27 @@ export const DEFAULT_TIER_ORDER: TierSource[] = ["inner", "group", "outer"];
 export const TIER_LABELS: Record<TierSource, string> = {
   inner: "Inner circle",
   group: "Group members",
-  outer: "Outer circles",
+  outer: "Group members' inner circles",
 };
+
+/**
+ * The holder picks any mix of groups; every picked one hears about the offer at once,
+ * and the picked ones come first so they form a leading block of the tier list.
+ */
+export function offerOrderFor(selected: TierSource[]): TierSource[] {
+  const picked = DEFAULT_TIER_ORDER.filter((t) => selected.includes(t));
+  return [...picked, ...DEFAULT_TIER_ORDER.filter((t) => !selected.includes(t))];
+}
+
+/** How many built tiers open right away: the leading ones from the groups the holder picked. */
+export function openedTierCount(tiers: { source: TierSource }[], selected: TierSource[]): number {
+  let opened = 0;
+  for (const t of tiers) {
+    if (!selected.includes(t.source)) break;
+    opened++;
+  }
+  return opened;
+}
 
 /**
  * Builds the ordered tiers an offer goes to. Each person appears once, in the earliest

@@ -24,9 +24,12 @@ import {
   isPaymentLapsed,
   needsUnclaimedWarning,
   nextHandoffStatus,
+  offerOrderFor,
+  openedTierCount,
   paymentWindowHours,
   seatsToMove,
   splitDues,
+  TIER_LABELS,
   tierWindowHours,
 } from "@/lib/rules";
 
@@ -63,6 +66,26 @@ describe("offer tiers", () => {
   it("follows the holder's changed order and drops empty tiers", () => {
     const tiers = buildTiers(["group", "inner", "outer"], { inner: [], group: ["c"], outer: ["d"] }, "h");
     expect(tiers.map((t) => t.source)).toEqual(["group", "outer"]);
+  });
+  it("names the third tier group members' inner circles", () => {
+    expect(TIER_LABELS.outer).toBe("Group members' inner circles");
+  });
+  it("puts every picked group first, in the default order", () => {
+    expect(offerOrderFor(["group", "outer"])).toEqual(["group", "outer", "inner"]);
+    expect(offerOrderFor(["outer", "inner"])).toEqual(["inner", "outer", "group"]);
+    expect(offerOrderFor(["inner", "group", "outer"])).toEqual(["inner", "group", "outer"]);
+  });
+  it("opens every picked tier at once, and stops at the first unpicked one", () => {
+    const built = buildTiers(offerOrderFor(["inner", "outer"]), { inner: ["a"], group: ["b"], outer: ["c"] }, "h");
+    expect(built.map((t) => t.source)).toEqual(["inner", "outer", "group"]);
+    expect(openedTierCount(built, ["inner", "outer"])).toBe(2);
+    expect(openedTierCount(built, ["inner"])).toBe(1);
+    expect(openedTierCount(built, ["group"])).toBe(0);
+  });
+  it("drops an empty picked tier from the opened block", () => {
+    const built = buildTiers(offerOrderFor(["inner", "group"]), { inner: [], group: ["b"], outer: ["c"] }, "h");
+    expect(built.map((t) => t.source)).toEqual(["group", "outer"]);
+    expect(openedTierCount(built, ["inner", "group"])).toBe(1);
   });
 });
 

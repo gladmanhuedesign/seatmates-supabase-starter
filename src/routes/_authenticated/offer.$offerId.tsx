@@ -180,7 +180,7 @@ function OfferPage() {
               const next = o.status === "open" ? o.tiers.find((t) => t.idx === o.currentTier + 1) : undefined;
               return next ? (
                 <div className="mt-3 space-y-1.5">
-                  <p className="text-xs text-muted-foreground">Nobody else hears about it until you send it on.</p>
+                  <p className="text-xs text-muted-foreground">Groups you didn't pick stay quiet until you send it on.</p>
                   <Button variant="outline" className="w-full" disabled={busy} onClick={() => run(() => widen({ data: { offerId } }), `Sent to ${next.label}`)}>
                     Also offer to {next.label}
                   </Button>

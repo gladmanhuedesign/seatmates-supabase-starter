@@ -2,6 +2,8 @@ import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import {
   HOUR,
   buildTiers,
+  offerOrderFor,
+  openedTierCount,
   TIER_LABELS,
   initialHandoffStatus,
   isPaymentLapsed,
@@ -127,7 +129,7 @@ export async function createOfferRecord(input: {
   priceCents: number;
   note: string;
   claimRule: "award" | "first";
-  order: TierSource[];
+  audiences: TierSource[];
   origin: string | null;
 }) {
   const held = (await holdingsFor(input.groupId, input.gameId))
@@ -150,9 +152,13 @@ export async function createOfferRecord(input: {
   const h = hoursUntil(game.starts_at);
   if (h <= 0) throw new Error("This game has already started");
 
-  const tiers = buildTiers(input.order, await tierSources(input.groupId, input.holderId), input.holderId);
-  if (tiers.length === 0 || tiers[0]?.source !== input.order[0]) {
-    throw new Error(`Nobody in ${TIER_LABELS[input.order[0] ?? "group"]} to offer it to yet. Pick another group or add people first.`);
+  const order = offerOrderFor(input.audiences);
+  const tiers = buildTiers(order, await tierSources(input.groupId, input.holderId), input.holderId);
+  // Every picked group hears at once, so the picked tiers must form the leading block of the list.
+  const opened = openedTierCount(tiers, input.audiences);
+  if (opened === 0) {
+    const names = input.audiences.map((a) => TIER_LABELS[a]).join(", ");
+    throw new Error(`Nobody in ${names} to offer it to yet. Pick another group or add people first.`);
   }
   // The holder decides when it goes further (openNextOfferTier); nothing advances on a timer.
   const deadline = null;
@@ -166,6 +172,7 @@ export async function createOfferRecord(input: {
       price_cents: input.priceCents,
       note: input.note,
       claim_rule: input.claimRule,
+      current_tier: opened - 1,
       tier_deadline: deadline,
     })
     .select("id")
@@ -173,7 +180,7 @@ export async function createOfferRecord(input: {
   if (error || !offer) throw error ?? new Error("Couldn't create the offer");
   const now = new Date().toISOString();
   await db.from("offer_tiers").insert(
-    tiers.map((t, i) => ({ offer_id: offer.id, idx: i, label: t.label, user_ids: t.userIds, opened_at: i === 0 ? now : null })),
+    tiers.map((t, i) => ({ offer_id: offer.id, idx: i, label: t.label, user_ids: t.userIds, opened_at: i < opened ? now : null })),
   );
   const holderName = (await profileNames([input.holderId])).get(input.holderId)?.name ?? "The holder";
   try {
@@ -181,7 +188,7 @@ export async function createOfferRecord(input: {
   } catch {
     // Chat must never block the offer itself.
   }
-  await textOfferTier(offer.id, tiers[0]?.userIds ?? [], input.origin);
+  await textOfferTier(offer.id, [...new Set(tiers.slice(0, opened).flatMap((t) => t.userIds))], input.origin);
   return offer.id;
 }
 

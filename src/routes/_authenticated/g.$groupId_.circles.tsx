@@ -52,7 +52,7 @@ function CirclesPage() {
     <AppShell title={g.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} />
       <p className="mb-5 text-sm text-muted-foreground">
-        When you can't go, offers go to your inner circle first, then group members, then outer circles. To add someone who isn't in the group, send them the friend invite link from Setup.
+        When you can't go, offers go to your inner circle first, then group members, then group members' inner circles. To add someone who isn't in the group, send them the friend invite link from Setup.
       </p>
 
       {data.isMember && (

@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { errMsg, gameDate } from "@/lib/format";
 const AUDIENCE_HINT: Record<TierSource, string> = {
   inner: "Your closest people",
   group: "Everyone in this group",
-  outer: "Group members' inner circles",
+  outer: "Friends of people in this group",
 };
 
 export function OfferDialog({
@@ -39,19 +40,23 @@ export function OfferDialog({
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
   const [first, setFirst] = useState(false);
-  const [audience, setAudience] = useState<TierSource>("inner");
-  // The chosen group hears first; the rest follow only when the holder sends it on.
-  const order: TierSource[] = [audience, ...DEFAULT_TIER_ORDER.filter((t) => t !== audience)];
+  const [audiences, setAudiences] = useState<TierSource[]>(["inner"]);
+  // Every picked group hears at once; the rest follow only when the holder sends it on.
   const [busy, setBusy] = useState(false);
+
+  function toggleAudience(t: TierSource) {
+    setAudiences((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  }
 
   async function submit() {
     if (seats.length === 0) { toast.error("Pick at least one seat"); return; }
+    if (audiences.length === 0) { toast.error("Pick at least one group to offer it to"); return; }
     const dollars = price.trim() === "" ? 0 : Number(price);
     if (!Number.isFinite(dollars) || dollars < 0) { toast.error("Enter a price, or leave it blank for free"); return; }
     setBusy(true);
     try {
       const { id } = await create({
-        data: { groupId, gameId: game.id, seats, priceCents: Math.round(dollars * 100), note, claimRule: first ? "first" : "award", order },
+        data: { groupId, gameId: game.id, seats, priceCents: Math.round(dollars * 100), note, claimRule: first ? "first" : "award", audiences },
       });
       await qc.invalidateQueries();
       onOpenChange(false);
@@ -101,19 +106,20 @@ export function OfferDialog({
           </div>
           <div>
             <Label>Offer it to</Label>
-            <div role="radiogroup" className="mt-2 space-y-1.5">
+            <div role="group" aria-label="Offer it to" className="mt-2 space-y-1.5">
               {DEFAULT_TIER_ORDER.map((t) => {
-                const on = audience === t;
+                const on = audiences.includes(t);
                 return (
                   <button
                     key={t}
                     type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setAudience(t)}
+                    aria-pressed={on}
+                    onClick={() => toggleAudience(t)}
                     className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left ${on ? "border-primary bg-primary/10" : "bg-card"}`}
                   >
-                    <span className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-primary bg-primary" : "border-muted-foreground"}`} />
+                    <span className={`flex size-4 shrink-0 items-center justify-center rounded border-2 ${on ? "border-primary bg-primary" : "border-muted-foreground"}`}>
+                      {on && <Check className="size-3 text-primary-foreground" />}
+                    </span>
                     <span className="min-w-0">
                       <span className="block font-semibold">{TIER_LABELS[t]}</span>
                       <span className="block text-xs text-muted-foreground">{AUDIENCE_HINT[t]}</span>
@@ -122,7 +128,7 @@ export function OfferDialog({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">Only they get notified. It won't go to anyone else until you send it on from the offer page.</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">Everyone you pick gets notified now. It won't go to anyone else until you send it on from the offer page.</p>
           </div>
           <label className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5">
             <span>

@@ -33,7 +33,11 @@ export const createOffer = createServerFn({ method: "POST" })
         priceCents: z.number().int().min(0).max(10_000_000),
         note: z.string().trim().max(300),
         claimRule: z.enum(["award", "first"]),
-        order: z.array(z.enum(["inner", "group", "outer"])).length(3),
+        audiences: z
+          .array(z.enum(["inner", "group", "outer"]))
+          .min(1)
+          .max(3)
+          .refine((a) => new Set(a).size === a.length, "Pick each group once"),
       })
       .parse(d),
   )
