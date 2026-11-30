@@ -1,15 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
-import { Search, Star, Volume2, VolumeX, X } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Search, Star, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDraftPanels } from "@/hooks/use-draft-panels";
 import { useDraftSound } from "@/hooks/use-draft-sound";
+import type { PanelId } from "@/lib/draft-panels";
 import { groupQuery } from "@/lib/queries";
 import { clockLabel, filterDraftGames, monthKeyOf, shareTotal, slotsOfOrder, toggleIn } from "@/lib/draft-view";
 import { getDraft, getFavorites, pickGame, setDraftPickSeconds, startDraft, toggleFavorite } from "@/lib/groups.functions";
@@ -156,6 +158,7 @@ function DraftRoom({
   const [days, setDays] = useState<number[]>([]);
   const [monthSel, setMonthSel] = useState<string[]>([]);
   const [favOnly, setFavOnly] = useState(false);
+  const panels = useDraftPanels(groupId);
   const sound = useDraftSound(d.status === "open" && d.isMyTurn ? `${groupId}:${d.currentIdx}` : null);
   const qc = useQueryClient();
   const fetchFavs = useServerFn(getFavorites);
@@ -409,56 +412,108 @@ function DraftRoom({
         </main>
 
         <aside className="order-2 border-t p-4 lg:order-3 lg:overflow-y-auto lg:border-l lg:border-t-0">
-          <p className="mb-2 text-sm font-semibold">By weekday</p>
-          <div className="mb-5 overflow-hidden rounded-lg bg-card text-sm">
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b px-3 py-1.5 font-mono text-[11px] uppercase text-muted-foreground">
-              <span>Day</span><span>Mine</span><span>Left</span>
-            </div>
-            {WEEK_ORDER.map((w, i) => (
-              <div key={w} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 py-1.5">
-                <span>{DAYS[w]}</span>
-                <span className="w-8 text-right font-mono font-bold text-primary">{myByDay[i]}</span>
-                <span className="w-8 text-right font-mono text-muted-foreground">{leftByDay[i]}</span>
+          <Panel
+            id="weekday"
+            title="By weekday"
+            collapsed={panels.collapsed}
+            onToggle={panels.toggle}
+          >
+            <div className="overflow-hidden rounded-lg bg-card text-sm">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b px-3 py-1.5 font-mono text-[11px] uppercase text-muted-foreground">
+                <span>Day</span><span>Mine</span><span>Left</span>
               </div>
-            ))}
-          </div>
-          <p className="mb-2 text-sm font-semibold">My favorites · {favLeft.length} still open</p>
-          {favLeft.length === 0 ? (
-            <p className="mb-5 text-sm text-muted-foreground">{favs.size ? "All your favorites have been picked." : "Star games to track them here."}</p>
-          ) : (
-            <div className="mb-5 flex flex-col gap-2">
-              {favLeft.map((g) => (
-                <div key={g.id} className="flex items-center gap-2 rounded-lg bg-card p-2">
-                  <DateStub iso={g.startsAt} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">vs {g.opponent}</p>
-                    <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
-                  </div>
-                  {canPick && <Button size="sm" disabled={busy} onClick={() => onPick(g.id)}>Pick</Button>}
+              {WEEK_ORDER.map((w, i) => (
+                <div key={w} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 py-1.5">
+                  <span>{DAYS[w]}</span>
+                  <span className="w-8 text-right font-mono font-bold text-primary">{myByDay[i]}</span>
+                  <span className="w-8 text-right font-mono text-muted-foreground">{leftByDay[i]}</span>
                 </div>
               ))}
             </div>
-          )}
-          <p className="mb-2 text-sm font-semibold">My picks · {mine.length} of {myTotal}</p>
-          {mine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {myTotal ? `You'll end up with ${myTotal} game${myTotal === 1 ? "" : "s"}.` : "You haven't picked yet."}
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {mine.map((p) => (
-                <div key={p.gameId} className="flex items-center gap-2 rounded-lg bg-card p-2">
-                  <DateStub iso={p.startsAt!} />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">vs {p.opponent}</p>
-                    <p className="text-xs text-muted-foreground">{gameTime(p.startsAt!)}</p>
+          </Panel>
+          <Panel
+            id="favorites"
+            title={`My favorites · ${favLeft.length} still open`}
+            collapsed={panels.collapsed}
+            onToggle={panels.toggle}
+          >
+            {favLeft.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{favs.size ? "All your favorites have been picked." : "Star games to track them here."}</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {favLeft.map((g) => (
+                  <div key={g.id} className="flex items-center gap-2 rounded-lg bg-card p-2">
+                    <DateStub iso={g.startsAt} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">vs {g.opponent}</p>
+                      <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
+                    </div>
+                    {canPick && <Button size="sm" disabled={busy} onClick={() => onPick(g.id)}>Pick</Button>}
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </Panel>
+          <Panel
+            id="picks"
+            title={`My picks · ${mine.length} of ${myTotal}`}
+            collapsed={panels.collapsed}
+            onToggle={panels.toggle}
+          >
+            {mine.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {myTotal ? `You'll end up with ${myTotal} game${myTotal === 1 ? "" : "s"}.` : "You haven't picked yet."}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {mine.map((p) => (
+                  <div key={p.gameId} className="flex items-center gap-2 rounded-lg bg-card p-2">
+                    <DateStub iso={p.startsAt!} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">vs {p.opponent}</p>
+                      <p className="text-xs text-muted-foreground">{gameTime(p.startsAt!)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
         </aside>
       </div>
     </div>
+  );
+}
+
+/** One collapsible block in the draft summary column; the title keeps its counts either way. */
+function Panel({
+  id, title, collapsed, onToggle, children,
+}: {
+  id: PanelId;
+  title: string;
+  collapsed: Record<PanelId, boolean>;
+  onToggle: (id: PanelId) => void;
+  children: ReactNode;
+}) {
+  const open = !collapsed[id];
+  return (
+    <section className="mb-5 last:mb-0">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`draft-panel-${id}`}
+          onClick={() => onToggle(id)}
+          className="flex w-full items-center justify-between gap-2 text-sm font-semibold"
+        >
+          <span className="min-w-0 truncate text-left">{title}</span>
+          <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`} />
+        </button>
+      </h2>
+      {open && (
+        <div id={`draft-panel-${id}`} className="mt-2">
+          {children}
+        </div>
+      )}
+    </section>
   );
 }

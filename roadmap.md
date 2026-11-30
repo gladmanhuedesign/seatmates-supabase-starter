@@ -14,6 +14,7 @@
 
 ## New this ask
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
+- [x] Collapsible By weekday / My favorites / My picks panels in the draft room, remembered per group on this device
 
 ## Done this round
 - [x] Remove draft auto-pick alerts and add once-per-member in-app reminders one hour and five minutes before start; reuse the existing minute-level draft check
