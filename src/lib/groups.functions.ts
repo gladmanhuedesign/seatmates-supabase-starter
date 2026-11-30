@@ -817,12 +817,17 @@ export const getDraft = createServerFn({ method: "POST" })
           .filter((g) => !picked.has(g.id))
           .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
           .map((g) => ({ id: g.id, startsAt: g.starts_at, opponent: g.opponent_name, logo: g.opponent_logo })),
-        picks: picks.map((p) => ({
+        picks: picks.map((p) => {
+          const g = (games ?? []).find((x) => x.id === p.gameId);
+          return {
           gameId: p.gameId,
+          startsAt: g?.starts_at ?? null,
+          opponent: g?.opponent_name ?? "",
           userId: p.userId,
           name: names.get(p.userId)?.name ?? "",
           at: p.at,
-        })),
+          };
+        }),
         order: ((draft.pick_order ?? []) as string[]).map((id) => ({ userId: id, name: names.get(id)?.name ?? "" })),
       } as DraftView,
     };
@@ -836,7 +841,7 @@ type DraftView = {
   isAdmin: boolean;
   me: string;
   remaining: { id: string; startsAt: string; opponent: string; logo: string | null }[];
-  picks: { gameId: string; userId: string; name: string; at: string }[];
+  picks: { gameId: string; startsAt: string | null; opponent: string; userId: string; name: string; at: string }[];
   order: { userId: string; name: string }[];
 };
 

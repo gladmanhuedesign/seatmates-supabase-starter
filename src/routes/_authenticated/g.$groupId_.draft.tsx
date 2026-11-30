@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { Button } from "@/components/ui/button";
 import { groupQuery } from "@/lib/queries";
 import { getDraft, pickGame, startDraft } from "@/lib/groups.functions";
-import { errMsg, gameTime, memberBg } from "@/lib/format";
+import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/draft")({
   head: () => ({
@@ -79,13 +80,12 @@ function DraftPage() {
   const pickerId = d?.currentUserId ?? null;
   const pickerPrefs = !pickerId ? {} : pickerId === data.me ? data.myPrefs : data.memberPrefs?.[pickerId] ?? {};
 
-  return (
+  if (draft.isLoading || !d) return (
     <AppShell title={data.group.name} back={<GroupBack />}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
-      {draft.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading the draft…</p>
-      ) : !d ? (
+      {draft.isLoading || !d ? (
+        draft.isLoading ? <p className="text-sm text-muted-foreground">Loading the draft…</p> : (
         <Card className="space-y-3 p-4">
           <div>
             <p className="font-semibold">{scheduled ? "Draft scheduled" : "No draft yet"}</p>
@@ -113,87 +113,178 @@ function DraftPage() {
             <p className="text-sm text-muted-foreground">{scheduled ? "Waiting for the scheduled start and completed season setup." : "An admin needs to schedule or start it."}</p>
           )}
         </Card>
-      ) : (
-        <div className="space-y-4">
+        )
+      ) : null}
+    </AppShell>
+  );
+
+  return (
+    <DraftRoom
+      groupId={groupId}
+      groupName={data.group.name}
+      d={d}
+      me={data.me}
+      prefs={pickerPrefs}
+      busy={busy}
+      colorOf={colorOf}
+      nameOf={nameOf}
+      onPick={onPick}
+    />
+  );
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const monthKey = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short" });
+
+type Draft = NonNullable<Awaited<ReturnType<typeof getDraft>>["draft"]>;
+
+function DraftRoom({
+  groupId, groupName, d, me, prefs, busy, colorOf, nameOf, onPick,
+}: {
+  groupId: string; groupName: string; d: Draft; me: string; prefs: Record<string, string>; busy: boolean;
+  colorOf: (id: string) => number; nameOf: (id: string) => string; onPick: (gameId: string) => void;
+}) {
+  const [day, setDay] = useState<number | null>(null);
+  const [month, setMonth] = useState<string | null>(null);
+  const months = useMemo(() => [...new Set(d.remaining.map((g) => monthKey(g.startsAt)))], [d.remaining]);
+  const mine = d.picks.filter((p) => p.userId === me && p.startsAt).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!));
+  const myByDay = WEEK_ORDER.map((w) => mine.filter((p) => new Date(p.startsAt!).getDay() === w).length);
+  const leftByDay = WEEK_ORDER.map((w) => d.remaining.filter((g) => new Date(g.startsAt).getDay() === w).length);
+  const rank = (id: string) => (prefs[id] === "want" ? 0 : prefs[id] === "cant" ? 2 : 1);
+  const games = d.remaining
+    .filter((g) => (day === null || new Date(g.startsAt).getDay() === day) && (month === null || monthKey(g.startsAt) === month))
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.startsAt.localeCompare(b.startsAt));
+  const canPick = d.status === "open" && (d.isMyTurn || d.isAdmin);
+  const forSomeoneElse = d.currentUserId && d.currentUserId !== me;
+  const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-background text-foreground">
+      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-3">
+        <Button asChild variant="outline" size="sm">
+          <Link to="/g/$groupId" params={{ groupId }}><X /> Exit</Link>
+        </Button>
+        <div className="min-w-0 text-center">
+          <p className="truncate font-display font-bold">{groupName} · Live draft</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {d.status === "open" ? `Pick ${d.currentIdx + 1} of ${d.order.length} · ${d.remaining.length} left` : `Complete · ${d.picks.length} games handed out`}
+          </p>
+        </div>
+        {d.status === "open" ? (
+          <div className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${d.isMyTurn ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
+            <span className={`size-2.5 rounded-full ${memberBg(colorOf(d.currentUserId ?? ""))}`} />
+            <span className="max-w-32 truncate">{d.isMyTurn ? "Your turn" : `${nameOf(d.currentUserId ?? "")}'s turn`}</span>
+          </div>
+        ) : <span />}
+      </header>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:overflow-hidden">
+        <aside className="order-3 border-t p-4 lg:order-1 lg:overflow-y-auto lg:border-r lg:border-t-0">
+          <p className="mb-2 text-sm font-semibold">Pick feed</p>
+          {d.picks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No picks yet.</p>
+          ) : (
+            <ol className="flex flex-col gap-2">
+              {[...d.picks].map((p, i) => ({ p, i })).reverse().map(({ p, i }) => (
+                <li key={`${p.gameId}-${i}`} className="rounded-lg bg-card p-2.5 text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs text-muted-foreground">#{i + 1}</span>
+                    <span className={`size-2.5 shrink-0 rounded-full ${memberBg(colorOf(p.userId))}`} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{p.userId === me ? "You" : p.name || "Member"}</span>
+                  </div>
+                  <p className="mt-1 truncate text-muted-foreground">
+                    vs {p.opponent || "game"}{p.startsAt ? ` · ${gameDate(p.startsAt)}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </aside>
+
+        <main className="order-1 min-w-0 p-4 lg:order-2 lg:overflow-y-auto">
           {d.status === "open" ? (
-            <Card className="p-4">
-              {d.isMyTurn ? (
-                <>
-                  <p className="font-mono text-xs uppercase text-primary">Your turn</p>
-                  <p className="text-2xl font-bold">Pick a game</p>
-                  <p className="text-sm text-muted-foreground">{d.remaining.length} left · pick {d.currentIdx + 1} of {d.order.length}</p>
-                </>
-              ) : (
-                <>
-                  <p className="font-mono text-xs uppercase text-muted-foreground">Waiting</p>
-                  <p className="flex items-center gap-2 text-2xl font-bold">
-                    <span className={`size-3 rounded-full ${memberBg(colorOf(d.currentUserId ?? ""))}`} />
-                    {d.currentUserId ? nameOf(d.currentUserId) : "Nobody"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    pick {d.currentIdx + 1} of {d.order.length} · {d.remaining.length} games left
-                  </p>
-                </>
+            <>
+              {forSomeoneElse && d.isAdmin && (
+                <p className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">You're picking for <b>{nameOf(d.currentUserId!)}</b> as admin.</p>
               )}
-            </Card>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <button className={chip(day === null)} onClick={() => setDay(null)}>All days</button>
+                {WEEK_ORDER.map((w) => (
+                  <button key={w} className={chip(day === w)} onClick={() => setDay(day === w ? null : w)}>{DAYS[w]}</button>
+                ))}
+              </div>
+              <div className="mb-4 flex flex-wrap gap-1.5">
+                <button className={chip(month === null)} onClick={() => setMonth(null)}>All months</button>
+                {months.map((m) => (
+                  <button key={m} className={chip(month === m)} onClick={() => setMonth(month === m ? null : m)}>{m}</button>
+                ))}
+              </div>
+              {games.length === 0 ? (
+                <Empty>No games match these filters.</Empty>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {games.map((g) => {
+                    const pref = prefs[g.id];
+                    return (
+                      <Card key={g.id} className={`flex items-center gap-3 p-2.5 ${pref === "want" ? "border-accent ring-1 ring-accent" : ""} ${pref === "cant" ? "opacity-60" : ""}`}>
+                        <DateStub iso={g.startsAt} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">vs {g.opponent}</p>
+                          <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
+                          {pref === "want" && <p className="text-xs font-bold text-accent">★ {d.currentUserId === me ? "you really want this" : "they really want this"}</p>}
+                          {pref === "cant" && <p className="text-xs font-bold text-destructive">{d.currentUserId === me ? "you said can't go" : "they said can't go"}</p>}
+                        </div>
+                        <Button size="sm" variant={canPick ? "default" : "outline"} disabled={!canPick || busy} onClick={() => onPick(g.id)}>
+                          {canPick ? "Pick" : "—"}
+                        </Button>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           ) : (
             <Card className="p-4">
               <p className="font-semibold">Draft complete</p>
               <p className="text-sm text-muted-foreground">{d.picks.length} games handed out.</p>
+              <Link to="/g/$groupId/assign" params={{ groupId }} className="mt-2 inline-block text-sm font-semibold text-primary underline">Split seats by hand</Link>
             </Card>
           )}
+        </main>
 
-          {d.status === "open" && (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold">Games left</p>
-              {d.remaining.length === 0 ? (
-                <Empty>Nothing left to pick.</Empty>
-              ) : (
-                d.remaining.map((g) => {
-                  const canPick = d.isMyTurn || d.isAdmin;
-                  return (
-                    <Card key={g.id} className="flex items-center gap-3 p-2.5">
-                      <DateStub iso={g.startsAt} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">vs {g.opponent}</p>
-                        <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
-                        {pickerPrefs[g.id] === "cant" && (
-                          <p className="text-xs font-bold text-destructive">
-                            {d.currentUserId === data.me ? "you said can't go" : "this person said can't go"}
-                          </p>
-                        )}
-                      </div>
-                      <Button size="sm" variant={canPick ? "default" : "outline"} disabled={!canPick || busy} onClick={() => onPick(g.id)}>
-                        {canPick ? "Pick" : "—"}
-                      </Button>
-                    </Card>
-                  );
-                })
-              )}
+        <aside className="order-2 border-t p-4 lg:order-3 lg:overflow-y-auto lg:border-l lg:border-t-0">
+          <p className="mb-2 text-sm font-semibold">By weekday</p>
+          <div className="mb-5 overflow-hidden rounded-lg bg-card text-sm">
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b px-3 py-1.5 font-mono text-[11px] uppercase text-muted-foreground">
+              <span>Day</span><span>Mine</span><span>Left</span>
             </div>
-          )}
-
-          {d.picks.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold">Picks so far</p>
-              <Card className="divide-y p-1">
-                {d.picks.map((p, i) => (
-                  <div key={`${p.gameId}-${i}`} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <span className="font-mono text-xs text-muted-foreground">{i + 1}</span>
-                    <span className={`size-2.5 rounded-full ${memberBg(colorOf(p.userId))}`} />
-                    <span className="min-w-0 flex-1 truncate font-semibold">{p.name || "Member"}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{new Date(p.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+            {WEEK_ORDER.map((w, i) => (
+              <div key={w} className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 py-1.5">
+                <span>{DAYS[w]}</span>
+                <span className="w-8 text-right font-mono font-bold text-primary">{myByDay[i]}</span>
+                <span className="w-8 text-right font-mono text-muted-foreground">{leftByDay[i]}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mb-2 text-sm font-semibold">My picks · {mine.length}</p>
+          {mine.length === 0 ? (
+            <p className="text-sm text-muted-foreground">You haven't picked yet.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {mine.map((p) => (
+                <div key={p.gameId} className="flex items-center gap-2 rounded-lg bg-card p-2">
+                  <DateStub iso={p.startsAt!} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">vs {p.opponent}</p>
+                    <p className="text-xs text-muted-foreground">{gameTime(p.startsAt!)}</p>
                   </div>
-                ))}
-              </Card>
+                </div>
+              ))}
             </div>
           )}
-
-          <p className="text-xs text-muted-foreground">
-            Whole games only — every seat goes together. <Link to="/g/$groupId/assign" params={{ groupId }} className="font-semibold text-primary underline">Split seats by hand</Link> afterwards.
-          </p>
-        </div>
-      )}
-    </AppShell>
+        </aside>
+      </div>
+    </div>
   );
 }
