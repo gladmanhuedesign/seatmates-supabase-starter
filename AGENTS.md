@@ -50,10 +50,10 @@ use the editor.
 - Each club's two main colors live in `src/lib/team-colors.ts` (keyed `leagueId:code`) and are mirrored into `teams.primary_color` / `teams.secondary_color` when teams sync; screens read them with `colorsFromRow` and draw the team mark only through `src/components/team-badge.tsx`. Why: the native app and exports can read colors straight from the database, and one catalog keeps all 92 clubs consistent.
 - AppShell caps width at `max-w-6xl`; `lead`/`aside` props give the desktop main+sticky-sidebar split; main links sit in the top bar from 700px. Why: desktop layout without losing mobile flow.
 - Notifications: write through `notify()` in `src/lib/notifications.server.ts` (in-app row + email copy via `email.server.ts`, never throws); table is server-only. Why: one place for every event, and failures never block the action.
-- Road games aren't stored: `awayGamesForTeam` fetches them (6h cache); group calendar greys them. Why: context only.
+- Road games aren't stored (`awayGamesForTeam`, 6h cache).
 - Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
 - Home hero rotates Wikimedia photos of 12 fixed teams (`getHomeStadiumPhotos`, public, 24h cache). Why: no stored images.
-- Draft favorites (`game_favorites`) are seeded from "want" preferences by a trigger when a draft opens; afterwards they're independent. Why: covers manual and scheduled starts, and unstarring sticks.
+- `game_favorites` seeded from "want" prefs by trigger when a draft opens. Why: both start paths; unstarring sticks.
