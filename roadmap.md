@@ -10,12 +10,13 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## In progress
-- [ ] Remove auto-pick notifications and add one-hour / about-to-start in-app draft reminders using the existing scheduled-draft check
+- (none)
 
 ## New this ask
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
 
 ## Done this round
+- [x] Remove draft auto-pick alerts and add once-per-member in-app reminders one hour and five minutes before start; reuse the existing minute-level draft check
 - [x] Eight Seattle Kraken sample groups: ready and completed examples for by hand, fair split, random, and live draft
 - [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out
 - [x] Avatar upload: pick a photo, it is cropped to a square and stored in the private `avatars` bucket; shows in chat messages, group member lists, member filter chips, game holder pills, seat rows and the group's member stack, with initials on the member colour as fallback
