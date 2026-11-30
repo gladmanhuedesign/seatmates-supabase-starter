@@ -2,13 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { Search, Star, X } from "lucide-react";
+import { Search, Star, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDraftSound } from "@/hooks/use-draft-sound";
 import { groupQuery } from "@/lib/queries";
 import { clockLabel, filterDraftGames, monthKeyOf, picksUntilTurn, shareTotal, slotsOfOrder, toggleIn } from "@/lib/draft-view";
 import { getDraft, getFavorites, pickGame, setDraftPickSeconds, startDraft, toggleFavorite } from "@/lib/groups.functions";
@@ -155,6 +156,7 @@ function DraftRoom({
   const [days, setDays] = useState<number[]>([]);
   const [monthSel, setMonthSel] = useState<string[]>([]);
   const [favOnly, setFavOnly] = useState(false);
+  const sound = useDraftSound(d.status === "open" && d.isMyTurn ? `${groupId}:${d.currentIdx}` : null);
   const qc = useQueryClient();
   const fetchFavs = useServerFn(getFavorites);
   const flipFav = useServerFn(toggleFavorite);
@@ -273,6 +275,18 @@ function DraftRoom({
                   : `You're on the clock in ${untilMine} pick${untilMine === 1 ? "" : "s"}`}
             </span>
             <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+              <Button
+                variant={sound.enabled ? "secondary" : "ghost"}
+                size="icon"
+                aria-label={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
+                aria-pressed={sound.enabled}
+                title={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
+                onClick={async () => {
+                  if (await sound.toggle() === false) toast.error("Sound couldn't start. Try enabling it again.");
+                }}
+              >
+                {sound.enabled ? <Volume2 /> : <VolumeX />}
+              </Button>
               <span>The clock picks for you if time runs out</span>
               {d.isAdmin && (
                 <label className="flex items-center gap-1.5">
