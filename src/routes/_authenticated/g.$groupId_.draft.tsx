@@ -2,12 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { groupQuery } from "@/lib/queries";
+import { filterDraftGames, monthKeyOf, shareTotal } from "@/lib/draft-view";
 import { getDraft, pickGame, startDraft } from "@/lib/groups.functions";
 import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
@@ -135,7 +137,6 @@ function DraftPage() {
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const monthKey = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short" });
 
 type Draft = NonNullable<Awaited<ReturnType<typeof getDraft>>["draft"]>;
 
@@ -147,14 +148,13 @@ function DraftRoom({
 }) {
   const [day, setDay] = useState<number | null>(null);
   const [month, setMonth] = useState<string | null>(null);
-  const months = useMemo(() => [...new Set(d.remaining.map((g) => monthKey(g.startsAt)))], [d.remaining]);
+  const [query, setQuery] = useState("");
+  const months = useMemo(() => [...new Set(d.remaining.map((g) => monthKeyOf(g.startsAt)))], [d.remaining]);
   const mine = d.picks.filter((p) => p.userId === me && p.startsAt).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!));
   const myByDay = WEEK_ORDER.map((w) => mine.filter((p) => new Date(p.startsAt!).getDay() === w).length);
   const leftByDay = WEEK_ORDER.map((w) => d.remaining.filter((g) => new Date(g.startsAt).getDay() === w).length);
-  const rank = (id: string) => (prefs[id] === "want" ? 0 : prefs[id] === "cant" ? 2 : 1);
-  const games = d.remaining
-    .filter((g) => (day === null || new Date(g.startsAt).getDay() === day) && (month === null || monthKey(g.startsAt) === month))
-    .sort((a, b) => rank(a.id) - rank(b.id) || a.startsAt.localeCompare(b.startsAt));
+  const myTotal = shareTotal(d.order, me);
+  const games = filterDraftGames(d.remaining, { day, month, query, prefs });
   const canPick = d.status === "open" && (d.isMyTurn || d.isAdmin);
   const forSomeoneElse = d.currentUserId && d.currentUserId !== me;
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`;
@@ -208,6 +208,31 @@ function DraftRoom({
               {forSomeoneElse && d.isAdmin && (
                 <p className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">You're picking for <b>{nameOf(d.currentUserId!)}</b> as admin.</p>
               )}
+              <div className="relative mb-2">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by team name"
+                  aria-label="Search games by team name"
+                  className="pl-9 pr-9"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear team search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+              {query.trim() && (
+                <p className="mb-2 text-xs text-muted-foreground">
+                  {`${games.length} of ${d.remaining.length} games left match "${query.trim()}"`}
+                </p>
+              )}
               <div className="mb-2 flex flex-wrap gap-1.5">
                 <button className={chip(day === null)} onClick={() => setDay(null)}>All days</button>
                 {WEEK_ORDER.map((w) => (
@@ -221,7 +246,7 @@ function DraftRoom({
                 ))}
               </div>
               {games.length === 0 ? (
-                <Empty>No games match these filters.</Empty>
+                <Empty>{query.trim() ? `No games left match "${query.trim()}".` : "No games match these filters."}</Empty>
               ) : (
                 <div className="flex flex-col gap-2">
                   {games.map((g) => {
@@ -267,9 +292,11 @@ function DraftRoom({
               </div>
             ))}
           </div>
-          <p className="mb-2 text-sm font-semibold">My picks · {mine.length}</p>
+          <p className="mb-2 text-sm font-semibold">My picks · {mine.length} of {myTotal}</p>
           {mine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You haven't picked yet.</p>
+            <p className="text-sm text-muted-foreground">
+              {myTotal ? `You'll end up with ${myTotal} game${myTotal === 1 ? "" : "s"}.` : "You haven't picked yet."}
+            </p>
           ) : (
             <div className="flex flex-col gap-2">
               {mine.map((p) => (
