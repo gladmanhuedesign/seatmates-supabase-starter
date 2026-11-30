@@ -235,7 +235,8 @@ function DraftRoom({
             {upcoming.map((s, i) => {
               const prev = upcoming[i - 1];
               const onClock = i === 0;
-              const name = s.userId === me ? "You" : nameOf(s.userId);
+              const mine = s.userId === me;
+              const name = mine ? "You" : nameOf(s.userId);
               return (
                 <div key={`${s.idx}-${s.userId}`} className="flex shrink-0 items-stretch gap-2">
                   {i > 0 && prev && prev.round !== s.round && (
@@ -245,12 +246,18 @@ function DraftRoom({
                     </div>
                   )}
                   <div
-                    className={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-1.5 ${onClock ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
+                    className={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-1.5 ${
+                      onClock
+                        ? "bg-primary text-primary-foreground"
+                        : mine
+                          ? "bg-primary/15 text-foreground ring-1 ring-primary/60"
+                          : "bg-secondary text-muted-foreground"
+                    }`}
                     aria-current={onClock ? "step" : undefined}
                   >
-                    <span className="font-mono text-[10px] uppercase">Pick {s.idx + 1}</span>
+                    <span className={`font-mono text-[10px] uppercase ${mine && !onClock ? "font-bold text-primary" : ""}`}>Pick {s.idx + 1}</span>
                     <MemberAvatar name={name} avatar={avatarOf(s.userId)} color={colorOf(s.userId)} size={22} />
-                    <span className="max-w-full truncate text-[11px] font-semibold">{name}</span>
+                    <span className={`max-w-full truncate text-[11px] ${mine && !onClock ? "font-bold text-primary" : "font-semibold"}`}>{name}</span>
                   </div>
                 </div>
               );
