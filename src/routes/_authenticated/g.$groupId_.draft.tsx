@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDraftSound } from "@/hooks/use-draft-sound";
 import { groupQuery } from "@/lib/queries";
-import { clockLabel, filterDraftGames, monthKeyOf, picksUntilTurn, shareTotal, slotsOfOrder, toggleIn } from "@/lib/draft-view";
+import { clockLabel, filterDraftGames, monthKeyOf, shareTotal, slotsOfOrder, toggleIn } from "@/lib/draft-view";
 import { getDraft, getFavorites, pickGame, setDraftPickSeconds, startDraft, toggleFavorite } from "@/lib/groups.functions";
 import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
@@ -186,7 +186,6 @@ function DraftRoom({
   const slots = useMemo(() => slotsOfOrder(d.order), [d.order]);
   const totalRounds = slots.length ? Math.max(...slots.map((s) => s.round)) : 1;
   const upcoming = slots.slice(d.currentIdx, d.currentIdx + 12);
-  const untilMine = picksUntilTurn(d.order, d.currentIdx, me);
   const currentRound = slots[d.currentIdx]?.round ?? 1;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -218,9 +217,34 @@ function DraftRoom({
           </p>
         </div>
         {d.status === "open" ? (
-          <div className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${d.isMyTurn ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
-            <span className={`size-2.5 rounded-full ${memberBg(colorOf(d.currentUserId ?? ""))}`} />
-            <span className="max-w-32 truncate">{d.isMyTurn ? "Your turn" : `${nameOf(d.currentUserId ?? "")}'s turn`}</span>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant={sound.enabled ? "secondary" : "ghost"}
+              size="icon"
+              aria-label={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
+              aria-pressed={sound.enabled}
+              title={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
+              onClick={async () => {
+                if (await sound.toggle() === false) toast.error("Sound couldn't start. Try enabling it again.");
+              }}
+            >
+              {sound.enabled ? <Volume2 /> : <VolumeX />}
+            </Button>
+            {d.isAdmin && (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="hidden sm:inline">Pick length</span>
+                <select
+                  value={d.secondsPerPick}
+                  onChange={(e) => onLength(Number(e.target.value))}
+                  aria-label="Pick length"
+                  className="rounded border border-input bg-background px-1.5 py-1 font-mono"
+                >
+                  {lengthOptions.map((s) => (
+                    <option key={s} value={s}>{s < 60 ? `${s}s` : `${s / 60}m`}</option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         ) : <span />}
       </header>
@@ -266,44 +290,6 @@ function DraftRoom({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs">
-            <span className="font-semibold text-primary">
-              {untilMine === 0
-                ? "You're on the clock now"
-                : untilMine === null
-                  ? "No more picks for you"
-                  : `You're on the clock in ${untilMine} pick${untilMine === 1 ? "" : "s"}`}
-            </span>
-            <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
-              <Button
-                variant={sound.enabled ? "secondary" : "ghost"}
-                size="icon"
-                aria-label={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
-                aria-pressed={sound.enabled}
-                title={sound.enabled ? "Mute turn sound" : "Enable turn sound"}
-                onClick={async () => {
-                  if (await sound.toggle() === false) toast.error("Sound couldn't start. Try enabling it again.");
-                }}
-              >
-                {sound.enabled ? <Volume2 /> : <VolumeX />}
-              </Button>
-              <span>The clock picks for you if time runs out</span>
-              {d.isAdmin && (
-                <label className="flex items-center gap-1.5">
-                  <span>Pick length</span>
-                  <select
-                    value={d.secondsPerPick}
-                    onChange={(e) => onLength(Number(e.target.value))}
-                    className="rounded border border-input bg-background px-1.5 py-0.5 font-mono"
-                  >
-                    {lengthOptions.map((s) => (
-                      <option key={s} value={s}>{s < 60 ? `${s}s` : `${s / 60}m`}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </span>
-          </div>
         </>
       )}
 
