@@ -10,9 +10,10 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## In progress
-- [ ] Create eight Seattle Kraken sample groups: ready and completed examples for manual, auto, random, and draft; reuse Dan plus three fictional members with equal full-season shares.
+- (none)
 
 ## Done this round
+- [x] Eight Seattle Kraken sample groups: ready and completed examples for by hand, fair split, random, and live draft
 - [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out
 - [x] Avatar upload: pick a photo, it is cropped to a square and stored in the private `avatars` bucket; shows in chat messages, group member lists, member filter chips, game holder pills, seat rows and the group's member stack, with initials on the member colour as fallback
 - [x] Settings page: change password (current password checked first), ticket transfer email, three email switches (offers/handoffs, trades, group news) that also gate the emails actually sent, and delete account with typed-email confirmation
