@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { groupQuery } from "@/lib/queries";
-import { filterDraftGames, monthKeyOf, shareTotal, toggleIn } from "@/lib/draft-view";
-import { getDraft, getFavorites, pickGame, startDraft, toggleFavorite } from "@/lib/groups.functions";
+import { clockLabel, filterDraftGames, monthKeyOf, picksUntilTurn, shareTotal, slotsOfOrder, toggleIn } from "@/lib/draft-view";
+import { getDraft, getFavorites, pickGame, setDraftPickSeconds, startDraft, toggleFavorite } from "@/lib/groups.functions";
 import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/draft")({
@@ -49,6 +50,7 @@ function DraftPage() {
   const memberById = new Map(data.members.map((m) => [m.userId, m]));
   const colorOf = (userId: string) => memberById.get(userId)?.color ?? 0;
   const nameOf = (userId: string) => memberById.get(userId)?.name || "Member";
+  const avatarOf = (userId: string) => memberById.get(userId)?.avatar ?? null;
 
   async function onStart() {
     if (!confirm("This clears the current split for your plan's games and starts the draft. Continue?")) return;
@@ -130,6 +132,7 @@ function DraftPage() {
       busy={busy}
       colorOf={colorOf}
       nameOf={nameOf}
+      avatarOf={avatarOf}
       onPick={onPick}
     />
   );
@@ -137,14 +140,17 @@ function DraftPage() {
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+/** Pick lengths an admin can choose, in seconds. */
+const LENGTHS = [30, 60, 120, 300];
 
 type Draft = NonNullable<Awaited<ReturnType<typeof getDraft>>["draft"]>;
 
 function DraftRoom({
-  groupId, groupName, d, me, prefs, busy, colorOf, nameOf, onPick,
+  groupId, groupName, d, me, prefs, busy, colorOf, nameOf, avatarOf, onPick,
 }: {
   groupId: string; groupName: string; d: Draft; me: string; prefs: Record<string, string>; busy: boolean;
-  colorOf: (id: string) => number; nameOf: (id: string) => string; onPick: (gameId: string) => void;
+  colorOf: (id: string) => number; nameOf: (id: string) => string; avatarOf: (id: string) => string | null;
+  onPick: (gameId: string) => void;
 }) {
   const [days, setDays] = useState<number[]>([]);
   const [monthSel, setMonthSel] = useState<string[]>([]);
@@ -174,6 +180,29 @@ function DraftRoom({
   const forSomeoneElse = d.currentUserId && d.currentUserId !== me;
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`;
 
+  // Draft order strip: the slot on the clock plus the picks coming up, with round markers.
+  const slots = useMemo(() => slotsOfOrder(d.order), [d.order]);
+  const totalRounds = slots.length ? Math.max(...slots.map((s) => s.round)) : 1;
+  const upcoming = slots.slice(d.currentIdx, d.currentIdx + 12);
+  const untilMine = picksUntilTurn(d.order, d.currentIdx, me);
+  const currentRound = slots[d.currentIdx]?.round ?? 1;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  const msLeft = d.deadlineAt ? Date.parse(d.deadlineAt) - now : NaN;
+  const lengthOptions = useMemo(() => [...new Set([...LENGTHS, d.secondsPerPick])].sort((a, b) => a - b), [d.secondsPerPick]);
+  const setSeconds = useServerFn(setDraftPickSeconds);
+  const onLength = async (seconds: number) => {
+    try {
+      await setSeconds({ data: { groupId, seconds } });
+      await qc.invalidateQueries({ queryKey: ["draft", groupId] });
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background text-foreground">
       <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-3">
@@ -194,6 +223,69 @@ function DraftRoom({
         ) : <span />}
       </header>
 
+      {d.status === "open" && (
+        <>
+          <div className="flex items-stretch gap-2 overflow-x-auto border-b bg-card/40 px-3 py-2">
+            <div className="flex shrink-0 flex-col justify-center rounded-lg bg-secondary px-3 py-1.5 text-center">
+              <span className="font-mono text-[10px] uppercase text-muted-foreground">Round {currentRound} of {totalRounds}</span>
+              <span className={`font-mono text-lg font-bold leading-tight ${Number.isFinite(msLeft) && msLeft <= 10_000 ? "text-accent" : "text-primary"}`}>
+                {Number.isFinite(msLeft) ? clockLabel(msLeft) : "—"}
+              </span>
+            </div>
+            {upcoming.map((s, i) => {
+              const prev = upcoming[i - 1];
+              const onClock = i === 0;
+              const name = s.userId === me ? "You" : nameOf(s.userId);
+              return (
+                <div key={`${s.idx}-${s.userId}`} className="flex shrink-0 items-stretch gap-2">
+                  {i > 0 && prev && prev.round !== s.round && (
+                    <div className="flex shrink-0 flex-col justify-center rounded-lg border border-dashed px-2.5 text-center">
+                      <span className="font-mono text-[10px] uppercase text-muted-foreground">Round</span>
+                      <span className="font-display text-base font-bold leading-tight">{s.round}</span>
+                    </div>
+                  )}
+                  <div
+                    className={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-1.5 ${onClock ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
+                    aria-current={onClock ? "step" : undefined}
+                  >
+                    <span className="font-mono text-[10px] uppercase">Pick {s.idx + 1}</span>
+                    <MemberAvatar name={name} avatar={avatarOf(s.userId)} color={colorOf(s.userId)} size={22} />
+                    <span className="max-w-full truncate text-[11px] font-semibold">{name}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs">
+            <span className="font-semibold text-primary">
+              {untilMine === 0
+                ? "You're on the clock now"
+                : untilMine === null
+                  ? "No more picks for you"
+                  : `You're on the clock in ${untilMine} pick${untilMine === 1 ? "" : "s"}`}
+            </span>
+            <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
+              <span>The clock picks for you if time runs out</span>
+              {d.isAdmin && (
+                <label className="flex items-center gap-1.5">
+                  <span>Pick length</span>
+                  <select
+                    value={d.secondsPerPick}
+                    onChange={(e) => onLength(Number(e.target.value))}
+                    className="rounded border border-input bg-background px-1.5 py-0.5 font-mono"
+                  >
+                    {lengthOptions.map((s) => (
+                      <option key={s} value={s}>{s < 60 ? `${s}s` : `${s / 60}m`}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </span>
+          </div>
+        </>
+      )}
+
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:overflow-hidden">
         <aside className="order-3 border-t p-4 lg:order-1 lg:overflow-y-auto lg:border-r lg:border-t-0">
           <p className="mb-2 text-sm font-semibold">Pick feed</p>
@@ -207,6 +299,7 @@ function DraftRoom({
                     <span className="font-mono text-xs text-muted-foreground">#{i + 1}</span>
                     <span className={`size-2.5 shrink-0 rounded-full ${memberBg(colorOf(p.userId))}`} />
                     <span className="min-w-0 flex-1 truncate font-semibold">{p.userId === me ? "You" : p.name || "Member"}</span>
+                    {p.auto && <span className="font-mono text-[10px] uppercase text-accent">clock</span>}
                   </div>
                   <p className="mt-1 truncate text-muted-foreground">
                     vs {p.opponent || "game"}{p.startsAt ? ` · ${gameDate(p.startsAt)}` : ""}

@@ -305,7 +305,9 @@ export type Database = {
           game_ids: string[]
           group_id: string
           id: string
+          pick_deadline_at: string | null
           pick_order: string[]
+          pick_seconds: number
           picks: Json
           started_at: string
           status: string
@@ -318,7 +320,9 @@ export type Database = {
           game_ids?: string[]
           group_id: string
           id?: string
+          pick_deadline_at?: string | null
           pick_order?: string[]
+          pick_seconds?: number
           picks?: Json
           started_at?: string
           status?: string
@@ -331,7 +335,9 @@ export type Database = {
           game_ids?: string[]
           group_id?: string
           id?: string
+          pick_deadline_at?: string | null
           pick_order?: string[]
+          pick_seconds?: number
           picks?: Json
           started_at?: string
           status?: string

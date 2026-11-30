@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterDraftGames, opponentMatches, shareTotal } from "@/lib/draft-view";
+import { autoPickChoice, clockLabel, filterDraftGames, opponentMatches, picksUntilTurn, shareTotal, slotsOfOrder } from "@/lib/draft-view";
 
 const GAMES = [
   { id: "a", startsAt: "2027-04-06T23:00:00Z", opponent: "Boston Red Sox" }, // Tue
@@ -57,5 +57,75 @@ describe("draft room filters", () => {
     expect(shareTotal(order, "x")).toBe(2);
     expect(shareTotal(order, "y")).toBe(1);
     expect(shareTotal(order, "nobody")).toBe(0);
+  });
+});
+
+describe("draft order strip", () => {
+  // 3,3,2,2 games: snake rounds of A B C D / D C B A / A B
+  const SNAKE = [
+    { userId: "A" },
+    { userId: "B" },
+    { userId: "C" },
+    { userId: "D" },
+    { userId: "D" },
+    { userId: "C" },
+    { userId: "B" },
+    { userId: "A" },
+    { userId: "A" },
+    { userId: "B" },
+  ];
+
+  it("marks where each round starts", () => {
+    expect(slotsOfOrder(SNAKE).map((s) => s.round)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3]);
+  });
+
+  it("keeps rounds for a member who picks in only some of them", () => {
+    const slots = slotsOfOrder(SNAKE);
+    expect(slots.filter((s) => s.userId === "C").map((s) => s.round)).toEqual([1, 2]);
+    expect(slots.filter((s) => s.userId === "A").map((s) => s.round)).toEqual([1, 2, 3]);
+  });
+
+  it("falls back to one round when the order isn't a clean snake sequence", () => {
+    expect(slotsOfOrder([{ userId: "A" }, { userId: "A" }, { userId: "B" }]).map((s) => s.round)).toEqual([1, 1, 1]);
+  });
+
+  it("counts picks until my next turn", () => {
+    expect(picksUntilTurn(SNAKE, 0, "A")).toBe(0);
+    expect(picksUntilTurn(SNAKE, 1, "A")).toBe(6);
+    expect(picksUntilTurn(SNAKE, 1, "D")).toBe(2);
+    expect(picksUntilTurn(SNAKE, 8, "C")).toBeNull();
+  });
+
+  it("picks a wanted game for someone whose clock ran out", () => {
+    const games = [
+      { id: "early", startsAt: "2027-04-06T23:00:00Z" },
+      { id: "wanted", startsAt: "2027-05-02T23:00:00Z" },
+    ];
+    expect(autoPickChoice(games, { wanted: "want" })).toBe("wanted");
+  });
+
+  it("takes the soonest game a member can go to when they want none", () => {
+    const games = [
+      { id: "later", startsAt: "2027-05-02T23:00:00Z" },
+      { id: "soon", startsAt: "2027-04-06T23:00:00Z" },
+      { id: "cant", startsAt: "2027-04-01T23:00:00Z" },
+    ];
+    expect(autoPickChoice(games, { cant: "cant" })).toBe("soon");
+  });
+
+  it("still picks something when every game is marked can't go", () => {
+    const games = [
+      { id: "b", startsAt: "2027-05-02T23:00:00Z" },
+      { id: "a", startsAt: "2027-04-06T23:00:00Z" },
+    ];
+    expect(autoPickChoice(games, { a: "cant", b: "cant" })).toBe("a");
+    expect(autoPickChoice([], {})).toBeNull();
+  });
+
+  it("shows the clock as minutes and seconds", () => {
+    expect(clockLabel(24_000)).toBe("0:24");
+    expect(clockLabel(60_000)).toBe("1:00");
+    expect(clockLabel(61_000)).toBe("1:01");
+    expect(clockLabel(-5_000)).toBe("0:00");
   });
 });

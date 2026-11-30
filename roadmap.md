@@ -12,6 +12,9 @@
 ## In progress
 - (none)
 
+## New this ask
+- [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
+
 ## Done this round
 - [x] Eight Seattle Kraken sample groups: ready and completed examples for by hand, fair split, random, and live draft
 - [x] Profile hub on phone (bottom-bar Profile opens a page of six choices) and a Profile dropdown in the top bar: Profile, Settings, Payment handles, Help, Admin · Waitlist (admins only), Sign out

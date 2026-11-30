@@ -7,6 +7,7 @@ import { awayGamesForTeam, ensureFreshSchedule, syncTeamGames, syncTeams } from 
 import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
+import { autoPickChoice } from "./draft-view";
 import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
@@ -743,8 +744,94 @@ export const recordDues = createServerFn({ method: "POST" })
   });
 
 // Live draft: everyone picks together, taking turns in a snake order.
-type DraftPick = { gameId: string; userId: string; at: string };
+type DraftPick = { gameId: string; userId: string; at: string; auto?: boolean };
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+/** How long one pick lasts when nobody has chosen a length yet. */
+const DEFAULT_PICK_SECONDS = 60;
+
+/** Records one pick — a person's own tap, or the clock picking for them — and moves to the next slot. */
+async function applyPick(
+  groupId: string,
+  draftId: string,
+  order: string[],
+  currentIdx: number,
+  picks: DraftPick[],
+  gameId: string,
+  holderId: string,
+  auto: boolean,
+) {
+  const { data: pkg } = await db.from("packages").select("seats").eq("group_id", groupId).single();
+  const seats = pkg?.seats ?? [];
+  if (!seats.length) throw new Error("Add your seats in Setup first");
+  const rows = seats.map((seat) => ({ group_id: groupId, team_game_id: gameId, seat, holder_id: holderId }));
+  const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
+  if (error) throw new Error("Couldn't record the pick");
+  const next: DraftPick[] = [...picks, { gameId, userId: holderId, at: new Date().toISOString(), ...(auto ? { auto: true } : {}) }];
+  const nextIdx = currentIdx + 1;
+  const done = nextIdx >= order.length;
+  const { data: row } = await db.from("drafts").select("pick_seconds").eq("id", draftId).maybeSingle();
+  const stored = Number(row?.pick_seconds ?? 0);
+  const seconds = stored > 0 ? stored : DEFAULT_PICK_SECONDS;
+  await db
+    .from("drafts")
+    .update({
+      picks: next,
+      current_idx: nextIdx,
+      status: done ? "complete" : "open",
+      finished_at: done ? new Date().toISOString() : null,
+      pick_deadline_at: done ? null : new Date(Date.now() + seconds * 1000).toISOString(),
+    })
+    .eq("id", draftId);
+  return { done, seconds };
+}
+
+/**
+ * The pick clock: when a pick's time lapses, the draft picks for that person —
+ * a game they really want, otherwise the soonest one they haven't said they
+ * can't go to. Checked on every draft read (the room polls it), so no scheduled
+ * job is needed.
+ */
+async function tickPickClock(groupId: string) {
+  for (let guard = 0; guard < 400; guard++) {
+    const { data: draft } = await db.from("drafts").select("*").eq("group_id", groupId).maybeSingle();
+    if (!draft || draft.status !== "open") return;
+    const deadline = draft.pick_deadline_at ? Date.parse(String(draft.pick_deadline_at)) : NaN;
+    if (!Number.isFinite(deadline) || deadline > Date.now()) return;
+    const order = (draft.pick_order ?? []) as string[];
+    const currentIdx = Number(draft.current_idx ?? 0);
+    const holderId = order[currentIdx];
+    const picks = (draft.picks ?? []) as DraftPick[];
+    const picked = new Set(picks.map((p) => p.gameId));
+    const left = ((draft.game_ids ?? []) as string[]).filter((id) => !picked.has(id));
+    if (!holderId || !left.length) {
+      await db.from("drafts").update({ status: "complete", finished_at: new Date().toISOString(), pick_deadline_at: null }).eq("id", draft.id);
+      return;
+    }
+    const [{ data: prefRows }, { data: gameRows }] = await Promise.all([
+      db.from("game_preferences").select("team_game_id, preference").eq("group_id", groupId).eq("user_id", holderId),
+      db.from("team_games").select("id, starts_at, opponent_name").in("id", left),
+    ]);
+    const prefs: Record<string, string> = {};
+    for (const p of prefRows ?? []) prefs[p.team_game_id] = String(p.preference);
+    const games = (gameRows ?? []).map((g) => ({ id: g.id, startsAt: g.starts_at, opponent: g.opponent_name }));
+    const gameId = autoPickChoice(games, prefs);
+    if (!gameId) return;
+    const game = games.find((g) => g.id === gameId);
+    try {
+      await applyPick(groupId, draft.id, order, currentIdx, picks, gameId, holderId, true);
+    } catch {
+      return;
+    }
+    await notify([holderId], {
+      groupId,
+      kind: "group",
+      title: "The draft clock picked for you",
+      body: `Time ran out, so the draft took ${game ? `vs ${game.opponent}` : "a game"} for you.`,
+      link: `/g/${groupId}/draft`,
+      origin: requestOrigin(),
+    });
+  }
+}
 
 export const startDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -767,6 +854,9 @@ export const startDraft = createServerFn({ method: "POST" })
     if (!games.length) throw new Error("No games in this plan yet");
     const order = draftOrder(roster, games.length);
     if (!order.length) throw new Error("Nobody has a share to draft with");
+    const { data: prev } = await db.from("drafts").select("pick_seconds").eq("group_id", data.groupId).maybeSingle();
+    const storedSeconds = Number(prev?.pick_seconds ?? 0);
+    const seconds = storedSeconds > 0 ? storedSeconds : DEFAULT_PICK_SECONDS;
     await db.from("seat_holdings").delete().eq("group_id", data.groupId).in("team_game_id", games.map((g) => g.id));
     const { error } = await db.from("drafts").upsert(
       {
@@ -777,6 +867,8 @@ export const startDraft = createServerFn({ method: "POST" })
         game_ids: games.map((g) => g.id),
         picks: [],
         finished_at: null,
+        pick_seconds: seconds,
+        pick_deadline_at: new Date(Date.now() + seconds * 1000).toISOString(),
       },
       { onConflict: "group_id" },
     );
@@ -790,6 +882,7 @@ export const getDraft = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
     await db.rpc("tick_scheduled_drafts");
+    await tickPickClock(data.groupId);
     const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
     const { data: schedule } = await db.from("groups").select("draft_scheduled_at, draft_start_error").eq("id", data.groupId).single();
     if (!draft) return { draft: null as null | DraftView, scheduledAt: schedule?.draft_scheduled_at ?? null, startError: schedule?.draft_start_error ?? null };
@@ -826,9 +919,13 @@ export const getDraft = createServerFn({ method: "POST" })
           userId: p.userId,
           name: names.get(p.userId)?.name ?? "",
           at: p.at,
+          auto: Boolean(p.auto),
           };
         }),
         order: ((draft.pick_order ?? []) as string[]).map((id) => ({ userId: id, name: names.get(id)?.name ?? "" })),
+        deadlineAt: draft.pick_deadline_at ? String(draft.pick_deadline_at) : null,
+        secondsPerPick: Number(draft.pick_seconds) > 0 ? Number(draft.pick_seconds) : DEFAULT_PICK_SECONDS,
+        autoPicks: picks.filter((p) => p.auto).length,
       } as DraftView,
     };
   });
@@ -841,8 +938,12 @@ type DraftView = {
   isAdmin: boolean;
   me: string;
   remaining: { id: string; startsAt: string; opponent: string; logo: string | null }[];
-  picks: { gameId: string; startsAt: string | null; opponent: string; userId: string; name: string; at: string }[];
+  picks: { gameId: string; startsAt: string | null; opponent: string; userId: string; name: string; at: string; auto: boolean }[];
   order: { userId: string; name: string }[];
+  /** When the current pick's clock runs out, or null once the draft is over. */
+  deadlineAt: string | null;
+  secondsPerPick: number;
+  autoPicks: number;
 };
 
 export const pickGame = createServerFn({ method: "POST" })
@@ -863,19 +964,27 @@ export const pickGame = createServerFn({ method: "POST" })
     const picks = (draft.picks ?? []) as DraftPick[];
     if (picks.some((p) => p.gameId === data.gameId)) throw new Error("That game is already picked");
     const { data: pkg } = await db.from("packages").select("seats").eq("group_id", data.groupId).single();
-    const seats = pkg?.seats ?? [];
-    if (!seats.length) throw new Error("Add your seats in Setup first");
-    const rows = seats.map((seat) => ({ group_id: data.groupId, team_game_id: data.gameId, seat, holder_id: holderId }));
-    const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
-    if (error) throw new Error("Couldn't record the pick");
-    const next = [...picks, { gameId: data.gameId, userId: holderId, at: new Date().toISOString() }];
-    const nextIdx = currentIdx + 1;
-    const done = nextIdx >= order.length;
+    if (!(pkg?.seats ?? []).length) throw new Error("Add your seats in Setup first");
+    const { done } = await applyPick(data.groupId, draft.id, order, currentIdx, picks, data.gameId, holderId, false);
+    return { ok: true, done };
+  });
+
+/** Admins choose how long each pick lasts; the current picker gets a fresh window. */
+export const setDraftPickSeconds = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, seconds: z.number().int().min(10).max(1800) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId, ["admin", "owner"]);
+    const { data: draft } = await db.from("drafts").select("id, status").eq("group_id", data.groupId).maybeSingle();
+    if (!draft) throw new Error("Start the draft first");
     await db
       .from("drafts")
-      .update({ picks: next, current_idx: nextIdx, status: done ? "complete" : "open", finished_at: done ? new Date().toISOString() : null })
+      .update({
+        pick_seconds: data.seconds,
+        pick_deadline_at: draft.status === "open" ? new Date(Date.now() + data.seconds * 1000).toISOString() : null,
+      })
       .eq("id", draft.id);
-    return { ok: true, done };
+    return { ok: true };
   });
 
 // Circles
