@@ -116,10 +116,9 @@ function HomePage() {
         </Section>
       )}
 
+      {data.offersToMe.length > 0 && (
       <Section title="Games offered to you">
-        {data.offersToMe.length === 0 ? (
-          <Empty>Nothing offered to you right now.</Empty>
-        ) : (
+        {(
           <div className="flex flex-col gap-2.5">
             {data.offersToMe.map((o) => (
               <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
@@ -138,6 +137,7 @@ function HomePage() {
           </div>
         )}
       </Section>
+      )}
 
       {!data.isFriendOnly && (
         <Section title="My next games" action={<Link to="/tickets" className="text-sm font-semibold text-primary">See all</Link>}>
