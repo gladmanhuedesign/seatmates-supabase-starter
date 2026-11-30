@@ -934,6 +934,7 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          event_key: string | null
           group_id: string | null
           id: string
           kind: string
@@ -945,6 +946,7 @@ export type Database = {
         Insert: {
           body?: string
           created_at?: string
+          event_key?: string | null
           group_id?: string | null
           id?: string
           kind: string
@@ -956,6 +958,7 @@ export type Database = {
         Update: {
           body?: string
           created_at?: string
+          event_key?: string | null
           group_id?: string | null
           id?: string
           kind?: string
@@ -1714,6 +1717,10 @@ export type Database = {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
       }
+      draft_reminder_stage: {
+        Args: { p_now: string; p_start: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1725,6 +1732,7 @@ export type Database = {
         Args: { p_group_id: string; p_people: number; p_rebalance: boolean }
         Returns: undefined
       }
+      send_due_draft_reminders: { Args: { p_now?: string }; Returns: undefined }
       signup_allowed: { Args: { _email: string }; Returns: boolean }
       tick_scheduled_drafts: { Args: never; Returns: undefined }
     }

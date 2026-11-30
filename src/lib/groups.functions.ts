@@ -816,20 +816,11 @@ async function tickPickClock(groupId: string) {
     const games = (gameRows ?? []).map((g) => ({ id: g.id, startsAt: g.starts_at, opponent: g.opponent_name }));
     const gameId = autoPickChoice(games, prefs);
     if (!gameId) return;
-    const game = games.find((g) => g.id === gameId);
     try {
       await applyPick(groupId, draft.id, order, currentIdx, picks, gameId, holderId, true);
     } catch {
       return;
     }
-    await notify([holderId], {
-      groupId,
-      kind: "group",
-      title: "The draft clock picked for you",
-      body: `Time ran out, so the draft took ${game ? `vs ${game.opponent}` : "a game"} for you.`,
-      link: `/g/${groupId}/draft`,
-      origin: requestOrigin(),
-    });
   }
 }
 

@@ -10,7 +10,7 @@
 - [ ] Turn on phone sign-in and the Send SMS hook in the Supabase dashboard (waiting on user)
 
 ## In progress
-- (none)
+- [ ] Remove auto-pick notifications and add one-hour / about-to-start in-app draft reminders using the existing scheduled-draft check
 
 ## New this ask
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
