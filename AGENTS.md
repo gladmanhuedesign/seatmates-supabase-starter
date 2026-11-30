@@ -56,3 +56,4 @@ use the editor.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
 - Home hero rotates Wikimedia photos of 12 fixed teams (`getHomeStadiumPhotos`, public, 24h cache). Why: no stored images.
+- Draft favorites (`game_favorites`) are seeded from "want" preferences by a trigger when a draft opens; afterwards they're independent. Why: covers manual and scheduled starts, and unstarring sticks.
