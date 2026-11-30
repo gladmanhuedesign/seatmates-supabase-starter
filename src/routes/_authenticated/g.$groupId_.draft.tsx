@@ -2,15 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { groupQuery } from "@/lib/queries";
-import { filterDraftGames, monthKeyOf, shareTotal } from "@/lib/draft-view";
-import { getDraft, pickGame, startDraft } from "@/lib/groups.functions";
+import { filterDraftGames, monthKeyOf, shareTotal, toggleIn } from "@/lib/draft-view";
+import { getDraft, getFavorites, pickGame, startDraft, toggleFavorite } from "@/lib/groups.functions";
 import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/draft")({
@@ -146,15 +146,30 @@ function DraftRoom({
   groupId: string; groupName: string; d: Draft; me: string; prefs: Record<string, string>; busy: boolean;
   colorOf: (id: string) => number; nameOf: (id: string) => string; onPick: (gameId: string) => void;
 }) {
-  const [day, setDay] = useState<number | null>(null);
-  const [month, setMonth] = useState<string | null>(null);
+  const [days, setDays] = useState<number[]>([]);
+  const [monthSel, setMonthSel] = useState<string[]>([]);
+  const [favOnly, setFavOnly] = useState(false);
+  const qc = useQueryClient();
+  const fetchFavs = useServerFn(getFavorites);
+  const flipFav = useServerFn(toggleFavorite);
+  const favKey = ["draft-favorites", groupId];
+  const favQ = useQuery({ queryKey: favKey, queryFn: () => fetchFavs({ data: { groupId } }) });
+  const favs = useMemo(() => new Set(favQ.data?.ids ?? []), [favQ.data]);
+  const onFav = async (gameId: string) => {
+    const on = !favs.has(gameId);
+    qc.setQueryData(favKey, { ids: on ? [...favs, gameId] : [...favs].filter((x) => x !== gameId) });
+    try { await flipFav({ data: { groupId, gameId, on } }); }
+    catch (e) { toast.error(errMsg(e)); }
+    qc.invalidateQueries({ queryKey: favKey });
+  };
+  const favLeft = d.remaining.filter((g) => favs.has(g.id));
   const [query, setQuery] = useState("");
   const months = useMemo(() => [...new Set(d.remaining.map((g) => monthKeyOf(g.startsAt)))], [d.remaining]);
   const mine = d.picks.filter((p) => p.userId === me && p.startsAt).sort((a, b) => a.startsAt!.localeCompare(b.startsAt!));
   const myByDay = WEEK_ORDER.map((w) => mine.filter((p) => new Date(p.startsAt!).getDay() === w).length);
   const leftByDay = WEEK_ORDER.map((w) => d.remaining.filter((g) => new Date(g.startsAt).getDay() === w).length);
   const myTotal = shareTotal(d.order, me);
-  const games = filterDraftGames(d.remaining, { day, month, query, prefs });
+  const games = filterDraftGames(d.remaining, { days, months: monthSel, query, prefs, onlyIds: favOnly ? favs : null });
   const canPick = d.status === "open" && (d.isMyTurn || d.isAdmin);
   const forSomeoneElse = d.currentUserId && d.currentUserId !== me;
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`;
@@ -234,16 +249,22 @@ function DraftRoom({
                 </p>
               )}
               <div className="mb-2 flex flex-wrap gap-1.5">
-                <button className={chip(day === null)} onClick={() => setDay(null)}>All days</button>
+                <button className={chip(days.length === 0)} onClick={() => setDays([])}>All days</button>
                 {WEEK_ORDER.map((w) => (
-                  <button key={w} className={chip(day === w)} onClick={() => setDay(day === w ? null : w)}>{DAYS[w]}</button>
+                  <button key={w} aria-pressed={days.includes(w)} className={chip(days.includes(w))} onClick={() => setDays(toggleIn(days, w))}>{DAYS[w]}</button>
                 ))}
               </div>
-              <div className="mb-4 flex flex-wrap gap-1.5">
-                <button className={chip(month === null)} onClick={() => setMonth(null)}>All months</button>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                <button className={chip(monthSel.length === 0)} onClick={() => setMonthSel([])}>All months</button>
                 {months.map((m) => (
-                  <button key={m} className={chip(month === m)} onClick={() => setMonth(month === m ? null : m)}>{m}</button>
+                  <button key={m} aria-pressed={monthSel.includes(m)} className={chip(monthSel.includes(m))} onClick={() => setMonthSel(toggleIn(monthSel, m))}>{m}</button>
                 ))}
+              </div>
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <button aria-pressed={favOnly} className={`${chip(favOnly)} inline-flex items-center gap-1.5`} onClick={() => setFavOnly(!favOnly)}>
+                  <Star className={`size-3.5 ${favOnly ? "fill-current" : ""}`} /> Favorites only · {favLeft.length}
+                </button>
+                <span className="text-xs text-muted-foreground">Tap ☆ to favorite a game</span>
               </div>
               {games.length === 0 ? (
                 <Empty>{query.trim() ? `No games left match "${query.trim()}".` : "No games match these filters."}</Empty>
@@ -260,6 +281,15 @@ function DraftRoom({
                           {pref === "want" && <p className="text-xs font-bold text-accent">★ {d.currentUserId === me ? "you really want this" : "they really want this"}</p>}
                           {pref === "cant" && <p className="text-xs font-bold text-destructive">{d.currentUserId === me ? "you said can't go" : "they said can't go"}</p>}
                         </div>
+                        <button
+                          type="button"
+                          aria-pressed={favs.has(g.id)}
+                          aria-label={favs.has(g.id) ? `Remove ${g.opponent} from favorites` : `Favorite ${g.opponent}`}
+                          onClick={() => onFav(g.id)}
+                          className={`shrink-0 rounded-full p-1.5 ${favs.has(g.id) ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
+                        >
+                          <Star className={`size-5 ${favs.has(g.id) ? "fill-current" : ""}`} />
+                        </button>
                         <Button size="sm" variant={canPick ? "default" : "outline"} disabled={!canPick || busy} onClick={() => onPick(g.id)}>
                           {canPick ? "Pick" : "—"}
                         </Button>
@@ -292,6 +322,23 @@ function DraftRoom({
               </div>
             ))}
           </div>
+          <p className="mb-2 text-sm font-semibold">My favorites · {favLeft.length} still open</p>
+          {favLeft.length === 0 ? (
+            <p className="mb-5 text-sm text-muted-foreground">{favs.size ? "All your favorites have been picked." : "Star games to track them here."}</p>
+          ) : (
+            <div className="mb-5 flex flex-col gap-2">
+              {favLeft.map((g) => (
+                <div key={g.id} className="flex items-center gap-2 rounded-lg bg-card p-2">
+                  <DateStub iso={g.startsAt} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">vs {g.opponent}</p>
+                    <p className="text-xs text-muted-foreground">{gameTime(g.startsAt)}</p>
+                  </div>
+                  {canPick && <Button size="sm" disabled={busy} onClick={() => onPick(g.id)}>Pick</Button>}
+                </div>
+              ))}
+            </div>
+          )}
           <p className="mb-2 text-sm font-semibold">My picks · {mine.length} of {myTotal}</p>
           {mine.length === 0 ? (
             <p className="text-sm text-muted-foreground">

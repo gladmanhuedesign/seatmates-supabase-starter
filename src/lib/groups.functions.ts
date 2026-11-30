@@ -1046,3 +1046,26 @@ export const startAssignment = createServerFn({ method: "POST" })
     await notify((await groupMembers(data.groupId)).filter((id) => id !== context.userId), { groupId: data.groupId, kind: "group", title: "Game assignment has started", body: "Answers are locked while games are handed out.", link: `/g/${data.groupId}`, origin: requestOrigin() });
     return { ok: true };
   });
+
+// Private starred games per member (draft watchlist). Only the member sees their own.
+export const getFavorites = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId);
+    const { data: rows } = await db.from("game_favorites").select("team_game_id").eq("group_id", data.groupId).eq("user_id", context.userId);
+    return { ids: (rows ?? []).map((r) => r.team_game_id as string) };
+  });
+
+export const toggleFavorite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid, on: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId);
+    const key = { group_id: data.groupId, team_game_id: data.gameId, user_id: context.userId };
+    const { error } = data.on
+      ? await db.from("game_favorites").upsert(key, { onConflict: "group_id,team_game_id,user_id" })
+      : await db.from("game_favorites").delete().match(key);
+    if (error) throw new Error("Couldn't update favorites");
+    return { ok: true };
+  });

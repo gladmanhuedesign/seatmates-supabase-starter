@@ -8,7 +8,7 @@ const GAMES = [
   { id: "c", startsAt: "2027-05-05T23:00:00Z", opponent: "Red Sox" }, // Wed, May
 ];
 
-const ALL = { day: null, month: null, query: "" };
+const ALL = { days: [] as number[], months: [] as string[], query: "" };
 
 describe("draft room filters", () => {
   it("finds games by team name, ignoring case, spaces and punctuation", () => {
@@ -20,9 +20,18 @@ describe("draft room filters", () => {
   });
 
   it("combines the team search with the weekday and month filters", () => {
-    expect(filterDraftGames(GAMES, { ...ALL, query: "sox", day: 2 }).map((g) => g.id)).toEqual(["a"]);
-    expect(filterDraftGames(GAMES, { ...ALL, query: "sox", month: "May" }).map((g) => g.id)).toEqual(["c"]);
-    expect(filterDraftGames(GAMES, { ...ALL, day: 3 }).map((g) => g.id)).toEqual(["b", "c"]);
+    expect(filterDraftGames(GAMES, { ...ALL, query: "sox", days: [2] }).map((g) => g.id)).toEqual(["a"]);
+    expect(filterDraftGames(GAMES, { ...ALL, query: "sox", months: ["May"] }).map((g) => g.id)).toEqual(["c"]);
+    expect(filterDraftGames(GAMES, { ...ALL, days: [3] }).map((g) => g.id)).toEqual(["b", "c"]);
+  });
+
+  it("allows several weekdays and months at once", () => {
+    expect(filterDraftGames(GAMES, { ...ALL, days: [2, 3] }).map((g) => g.id)).toEqual(["a", "b", "c"]);
+    expect(filterDraftGames(GAMES, { ...ALL, days: [2, 3], months: ["Apr"] }).map((g) => g.id)).toEqual(["a", "b"]);
+  });
+
+  it("shows only favorites when that toggle is on", () => {
+    expect(filterDraftGames(GAMES, { ...ALL, onlyIds: new Set(["c"]) }).map((g) => g.id)).toEqual(["c"]);
   });
 
   it("lists really-want games first and can't-go games last", () => {

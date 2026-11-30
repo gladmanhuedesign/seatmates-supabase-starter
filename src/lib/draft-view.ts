@@ -4,10 +4,12 @@
 export type DraftGameRow = { id: string; startsAt: string; opponent: string };
 
 export type DraftFilter = {
-  /** Weekday index (0 = Sun) or null for all days. */
-  day: number | null;
-  /** Short month label ("Apr") or null for all months. */
-  month: string | null;
+  /** Weekday indexes (0 = Sun); empty = all days. */
+  days: number[];
+  /** Short month labels ("Apr"); empty = all months. */
+  months: string[];
+  /** When set, only these game ids (favorites-only toggle). */
+  onlyIds?: Set<string> | null;
   /** Free-text team name search. */
   query: string;
   /** Per-game preference answers for the current picker: "want" | "cant" | unset. */
@@ -36,12 +38,16 @@ export function filterDraftGames<T extends DraftGameRow>(games: T[], f: DraftFil
   return games
     .filter(
       (g) =>
-        (f.day === null || new Date(g.startsAt).getDay() === f.day) &&
-        (f.month === null || monthKeyOf(g.startsAt) === f.month) &&
+        (f.days.length === 0 || f.days.includes(new Date(g.startsAt).getDay())) &&
+        (f.months.length === 0 || f.months.includes(monthKeyOf(g.startsAt))) &&
+        (!f.onlyIds || f.onlyIds.has(g.id)) &&
         opponentMatches(g.opponent, f.query),
     )
     .sort((a, b) => rank(a) - rank(b) || a.startsAt.localeCompare(b.startsAt));
 }
+
+/** Add or remove a value from a multi-select list. */
+export const toggleIn = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 /** How many games this member ends up with: their slots in the pick order. */
 export function shareTotal(order: { userId: string }[], userId: string) {
