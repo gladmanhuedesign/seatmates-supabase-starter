@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -91,6 +91,9 @@ function PrefsPage() {
     prefs: data.memberPrefs?.[m.userId] ?? {},
   }));
   const nobodyCanGo = new Set(data.isAdmin ? gamesNobodyCanGo(games, rosterMembers) : []);
+  const hasAssignments = data.holdings.some((h) => h.holder_id);
+
+  if (hasAssignments) return <Navigate to="/g/$groupId" params={{ groupId }} replace />;
 
   if (!data.isMember) {
     return (

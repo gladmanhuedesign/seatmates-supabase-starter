@@ -195,6 +195,7 @@ import {
   isMarqueeOpponent,
   isWeekendGame,
   prefsEditable,
+  canEditPreferences,
   quotaCounts,
   randomAssign,
   wantsGame,
@@ -396,6 +397,11 @@ describe("the answer window", () => {
   it("stays closed to changes once the admin starts handing games out", () => {
     expect(prefsEditable(null)).toBe(true);
     expect(prefsEditable("2026-11-27T12:00:00Z")).toBe(false);
+  });
+  it("allows inline changes only after at least one game has been assigned", () => {
+    expect(canEditPreferences(null, false)).toBe(true);
+    expect(canEditPreferences("2026-11-27T12:00:00Z", false)).toBe(false);
+    expect(canEditPreferences("2026-11-27T12:00:00Z", true)).toBe(true);
   });
   it("won't open for the admin until everyone is done or the deadline passes", () => {
     expect(assignmentReady([true, false], "2027-01-01T00:00:00Z", now)).toBe(false);

@@ -21,14 +21,14 @@ export function GroupBack() {
 }
 
 export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isMember: boolean; isAdmin: boolean }) {
+  const { data: group } = useQuery(groupQuery(groupId));
   const tabs = [
     { to: "/g/$groupId" as const, label: "Home", show: true },
-    { to: "/g/$groupId/prefs" as const, label: "Game preferences", show: true },
+    { to: "/g/$groupId/prefs" as const, label: "Game preferences", show: !group?.holdings.some((h) => h.holder_id) },
     { to: "/g/$groupId/trades" as const, label: "Trades", show: isMember },
     { to: "/g/$groupId/circles" as const, label: "Circles", show: true },
     { to: "/g/$groupId/ledger" as const, label: "Ledger", show: isAdmin },
   ].filter((t) => t.show);
-  const { data: group } = useQuery(groupQuery(groupId));
   const manage = [
     { to: "/g/$groupId/draft" as const, label: "Live draft", show: isMember && !!group?.draftOpen },
     { to: "/g/$groupId/assign" as const, label: "Assign games", show: isAdmin },

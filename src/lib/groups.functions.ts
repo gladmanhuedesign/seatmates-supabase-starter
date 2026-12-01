@@ -8,7 +8,7 @@ import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
 import { homeDraftCards } from "./home-drafts";
-import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, draftScheduleAlert, type AssignGame, type Preference, type Sport } from "./rules";
+import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, canEditPreferences, validPlannedSize, scheduledDraftDue, draftScheduleAlert, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
 export type PlanType = "full" | "subset";
@@ -1064,8 +1064,13 @@ export const setPreference = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, MEMBER_ROLES);
-    const { data: g } = await db.from("groups").select("assign_started_at").eq("id", data.groupId).single();
-    if (!prefsEditable(g?.assign_started_at ?? null)) throw new Error("Games have started being handed out, so answers are locked");
+    const [{ data: g }, { data: assigned }] = await Promise.all([
+      db.from("groups").select("assign_started_at").eq("id", data.groupId).single(),
+      db.from("seat_holdings").select("id").eq("group_id", data.groupId).not("holder_id", "is", null).limit(1),
+    ]);
+    if (!canEditPreferences(g?.assign_started_at ?? null, !!assigned?.length)) {
+      throw new Error("Answers are locked until games have been assigned");
+    }
     const plan = await planGameRows(data.groupId);
     if (!plan.some((x) => x.id === data.gameId)) throw new Error("That game isn't in this group's plan");
     if (data.preference === null) {

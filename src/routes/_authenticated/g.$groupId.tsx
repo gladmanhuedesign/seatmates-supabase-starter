@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { CalendarDays, List, TriangleAlert } from "lucide-react";
+import { Ban, CalendarDays, Heart, List, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { awayGamesQuery, groupQuery } from "@/lib/queries";
 import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
-import { calendarDayChoice } from "@/lib/rules";
+import { calendarDayChoice, canEditPreferences } from "@/lib/rules";
+import { GamePreferenceControl } from "@/components/game-preference-control";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
 
@@ -58,6 +59,8 @@ function SeasonPage() {
     }
     return map;
   }, [data.holdings]);
+  const hasAssignments = data.holdings.some((h) => h.holder_id);
+  const canEditPrefs = data.isMember && canEditPreferences(data.group.assignStartedAt, hasAssignments);
 
   const games = data.games.filter((g) => {
     if (!data.isMember && !holdingsByGame.has(g.id)) return false;
@@ -97,7 +100,7 @@ function SeasonPage() {
           peopleCount={data.group.peopleCount}
           prefDeadline={data.group.prefDeadline}
           assignStartedAt={data.group.assignStartedAt}
-          hasAssignments={data.holdings.some((h) => h.holder_id)}
+          hasAssignments={hasAssignments}
           gameCount={data.games.length}
           assignMethod={data.group.assignMethod}
         />
@@ -169,11 +172,16 @@ function SeasonPage() {
             const holders = [...new Set((holdingsByGame.get(g.id) ?? []).map((h) => h.holder_id))];
             const first = holders[0] ? memberById.get(holders[0]) : undefined;
             const names = holders.map((id) => (id === data.me ? "You" : (id && memberById.get(id)?.name) || "Unassigned"));
+            const preference = data.myPrefs[g.id];
             return (
               <div
                 className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
               >
-                <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px]">· {gs.length} games</span>}</span>
+                <span className="flex w-full items-center gap-1">
+                  <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px]">· {gs.length} games</span>}</span>
+                  {preference === "cant" && <Ban aria-label="You can't go" className="ml-auto size-3 shrink-0" />}
+                  {preference === "want" && <Heart aria-label="You really want this game" className="ml-auto size-3 shrink-0" />}
+                </span>
                 <span className="w-full truncate text-[9px] font-semibold opacity-90 md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
                 <div className="hidden min-w-0 leading-tight md:block">
                   <p className="font-mono text-[10px] opacity-90">{gameTime(g.starts_at)}</p>
@@ -224,6 +232,16 @@ function SeasonPage() {
                     {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
                 </button>
+                {canEditPrefs && (
+                  <div className="mt-2 border-t pt-2">
+                    <GamePreferenceControl
+                      groupId={groupId}
+                      gameId={g.id}
+                      gameLabel={`${g.opponent_name} on ${gameDate(g.starts_at)}`}
+                      value={data.myPrefs[g.id]}
+                    />
+                  </div>
+                )}
                 {data.isMember && new Date(g.starts_at).getTime() > Date.now() && (() => {
                   const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
                   const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
@@ -275,6 +293,8 @@ function SeasonPage() {
           me={data.me}
           offers={data.offers.filter((o) => o.team_game_id === selected.id)}
           reservedSeats={data.reservations.filter((r) => r.team_game_id === selected.id).map((r) => r.seat)}
+          preference={data.myPrefs[selected.id]}
+          canEditPreference={canEditPrefs}
           onClose={() => navigate({ search: ({ game: _omit, ...p }) => p })}
         />
       )}
@@ -285,7 +305,7 @@ function SeasonPage() {
 type Member = { userId: string; name: string; avatar?: string | null; color: number };
 
 function GameSheet({
-  groupId, game, seats, pkgSeats, memberById, me, offers, reservedSeats, onClose,
+  groupId, game, seats, pkgSeats, memberById, me, offers, reservedSeats, preference, canEditPreference, onClose,
 }: {
   groupId: string;
   game: { id: string; starts_at: string; opponent_name: string; moved_at: string | null; previous_starts_at: string | null };
@@ -295,6 +315,8 @@ function GameSheet({
   me: string;
   offers: { id: string; seats: string[]; holder_id: string }[];
   reservedSeats: string[];
+  preference: "cant" | "want" | undefined;
+  canEditPreference: boolean;
   onClose: () => void;
 }) {
   const offeredSeats = new Set([...offers.flatMap((o) => o.seats), ...reservedSeats]);
@@ -313,6 +335,14 @@ function GameSheet({
         <div className="space-y-4 px-4 pb-6">
           {reservedSeats.length > 0 && <p className="text-sm font-semibold text-accent">Seats {reservedSeats.join(", ")} reserved for a trade awaiting exchange confirmation.</p>}
           {game.moved_at && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">This game moved{game.previous_starts_at ? ` from ${gameDate(game.previous_starts_at)}` : ""}.</p>}
+          {canEditPreference && (
+            <GamePreferenceControl
+              groupId={groupId}
+              gameId={game.id}
+              gameLabel={`${game.opponent_name} on ${gameDate(game.starts_at)}`}
+              value={preference}
+            />
+          )}
           <div className="grid grid-cols-2 gap-2">
             {allSeats.map((seat) => {
               const h = seats.find((s) => s.seat === seat);

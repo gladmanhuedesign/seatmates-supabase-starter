@@ -309,6 +309,11 @@ export function prefsEditable(assignStartedAt: string | null): boolean {
   return assignStartedAt === null;
 }
 
+/** Once games are assigned, members can update answers inline without changing the allocation. */
+export function canEditPreferences(assignStartedAt: string | null, hasAssignments: boolean): boolean {
+  return prefsEditable(assignStartedAt) || hasAssignments;
+}
+
 /** Every member with a share has pressed done. */
 export function allSubmitted(submitted: boolean[]): boolean {
   return submitted.length > 0 && submitted.every(Boolean);
