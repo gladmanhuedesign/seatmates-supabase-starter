@@ -138,7 +138,9 @@ export function AppShell({
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
             <div className="pointer-events-auto mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 py-3 text-chalk sm:px-6">
-              <Logo className="drop-shadow" />
+              <Link to="/home" aria-label="Rowbird home" className="rounded-lg transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/70">
+                <Logo className="drop-shadow" />
+              </Link>
               <div className="flex shrink-0 items-center gap-2">
                 <TopNav onHero />
                 <HeaderIcons onHero />
@@ -150,7 +152,9 @@ export function AppShell({
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            <Logo />
+            <Link to="/home" aria-label="Rowbird home" className="rounded-lg transition hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+              <Logo />
+            </Link>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <TopNav />
