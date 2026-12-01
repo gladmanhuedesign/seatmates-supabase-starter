@@ -1,8 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { TradeComposer } from "@/components/trade-composer";
-import { Button } from "@/components/ui/button";
+import { TradeCloseButton } from "@/components/trade-close-button";
 import { groupQuery, tradesQuery } from "@/lib/queries";
 
 type Search = { to?: string; game?: string };
@@ -46,9 +45,7 @@ function NewTradePage() {
             <p className="truncate font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">{group.group.name}</p>
             <h1 className="truncate font-display text-2xl font-extrabold">{search.to ? "Propose a swap" : "New trade"}</h1>
           </div>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/g/$groupId/trades" params={{ groupId }}><X /> Close</Link>
-          </Button>
+          <TradeCloseButton groupId={groupId} />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
