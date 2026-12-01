@@ -57,7 +57,7 @@ export function GameDetailSheet({
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl p-0 [&>button]:hidden">
+      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl p-0 [&>button]:hidden">
         <header className="relative h-72 shrink-0 overflow-hidden bg-linear-to-br from-field to-background sm:h-80">
           {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full scale-110 object-cover blur-[3px] brightness-[0.55]" />}
           <div className="absolute inset-0 bg-linear-to-b from-black/50 via-black/40 to-background" />
