@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { circlesQuery, groupQuery } from "@/lib/queries";
 import { addCircleContact, removeCircleContact, updateCircleContact } from "@/lib/groups.functions";
 import { errMsg } from "@/lib/format";
+import { formatPhone } from "@/lib/phone-format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
   staticData: { sitemap: false },
@@ -32,7 +33,38 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
 });
 
 type Contact = { id: string; ownerId: string; ownerName: string; firstName: string; lastName: string; email: string | null; phone: string | null };
-const EMPTY = { firstName: "", lastName: "", email: "", phone: "" };
+type Form = { firstName: string; lastName: string; email: string; phone: string };
+const EMPTY: Form = { firstName: "", lastName: "", email: "", phone: "" };
+
+function validate(f: Form) {
+  if (!f.firstName.trim() || !f.lastName.trim()) { toast.error("Add a first and last name"); return false; }
+  if (!f.email.trim() && !f.phone.trim()) { toast.error("Add an email or phone number"); return false; }
+  return true;
+}
+
+function ContactFields({ form, setForm, idPrefix, children }: { form: Form; setForm: (f: Form) => void; idPrefix: string; children: React.ReactNode }) {
+  return (
+    <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.3fr_1fr_auto]">
+      <div>
+        <Label htmlFor={`${idPrefix}-first`} className="text-xs">First name</Label>
+        <Input id={`${idPrefix}-first`} className="mt-1" maxLength={40} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}-last`} className="text-xs">Last name</Label>
+        <Input id={`${idPrefix}-last`} className="mt-1" maxLength={40} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}-email`} className="text-xs">Email</Label>
+        <Input id={`${idPrefix}-email`} type="email" className="mt-1" maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}-phone`} className="text-xs">Phone</Label>
+        <Input id={`${idPrefix}-phone`} type="tel" inputMode="tel" placeholder="(555) 555-5555" className="mt-1" maxLength={30} value={form.phone} onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })} />
+      </div>
+      <div className="flex gap-2 sm:col-span-2 sm:justify-end lg:col-span-1">{children}</div>
+    </div>
+  );
+}
 
 function CirclesPage() {
   const { groupId } = Route.useParams();
@@ -44,16 +76,28 @@ function CirclesPage() {
   const remove = useServerFn(removeCircleContact);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (!form.firstName.trim() || !form.lastName.trim()) { toast.error("Add a first and last name"); return; }
-    if (!form.email.trim() && !form.phone.trim()) { toast.error("Add an email or phone number"); return; }
+    if (!validate(form)) return;
     setBusy(true);
     try {
-      if (editingId) await update({ data: { contactId: editingId, contact: form } });
-      else await add({ data: { groupId, contact: form } });
+      await add({ data: { groupId, contact: form } });
       setForm(EMPTY);
+      await qc.invalidateQueries({ queryKey: ["circles", groupId] });
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveEdit() {
+    if (!editingId || !validate(editForm)) return;
+    setBusy(true);
+    try {
+      await update({ data: { contactId: editingId, contact: editForm } });
       setEditingId(null);
       await qc.invalidateQueries({ queryKey: ["circles", groupId] });
     } catch (e) {
@@ -86,48 +130,36 @@ function CirclesPage() {
       {data.isMember && (
         <Section title="My inner circle">
           <Card className="p-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="c-first">First name</Label>
-                <Input id="c-first" className="mt-1.5" maxLength={40} value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="c-last">Last name</Label>
-                <Input id="c-last" className="mt-1.5" maxLength={40} value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="c-email">Email</Label>
-                <Input id="c-email" type="email" className="mt-1.5" maxLength={255} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="c-phone">Phone</Label>
-                <Input id="c-phone" type="tel" className="mt-1.5" maxLength={30} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-              <p className="min-w-0 text-xs text-muted-foreground">Add an email, a phone number, or both, so we can reach them.</p>
-              <div className="flex shrink-0 gap-2">
-                {editingId && <Button variant="ghost" onClick={() => { setEditingId(null); setForm(EMPTY); }}>Cancel</Button>}
-                <Button disabled={busy} onClick={save}>{editingId ? "Save" : <><Plus /> Add</>}</Button>
-              </div>
-            </div>
+            <ContactFields form={form} setForm={setForm} idPrefix="c">
+              <Button disabled={busy} onClick={save}><Plus /> Add</Button>
+            </ContactFields>
+            <p className="mt-2 text-xs text-muted-foreground">Add an email, a phone number, or both, so we can reach them.</p>
           </Card>
           <div className="mt-3 flex flex-col gap-2">
             {data.mine.length === 0 ? (
               <Empty>Nobody yet. Add the friends and family you'd hand a game to first.</Empty>
             ) : (
-              data.mine.map((c) => (
-                <Card key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{c.firstName} {c.lastName}</p>
-                    <p className="truncate text-xs text-muted-foreground">{[c.email, c.phone].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${c.firstName} ${c.lastName}`} onClick={() => { setEditingId(c.id); setForm({ firstName: c.firstName, lastName: c.lastName, email: c.email ?? "", phone: c.phone ?? "" }); }}><Pencil /></Button>
-                    <Button size="icon" variant="ghost" className="size-8" aria-label={`Remove ${c.firstName} ${c.lastName}`} onClick={() => drop(c)}><Trash2 /></Button>
-                  </div>
-                </Card>
-              ))
+              data.mine.map((c) =>
+                editingId === c.id ? (
+                  <Card key={c.id} className="p-3">
+                    <ContactFields form={editForm} setForm={setEditForm} idPrefix={`e-${c.id}`}>
+                      <Button variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>
+                      <Button disabled={busy} onClick={saveEdit}>Save</Button>
+                    </ContactFields>
+                  </Card>
+                ) : (
+                  <Card key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{c.firstName} {c.lastName}</p>
+                      <p className="truncate text-xs text-muted-foreground">{[c.email, c.phone ? formatPhone(c.phone) : null].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <Button size="icon" variant="ghost" className="size-8" aria-label={`Edit ${c.firstName} ${c.lastName}`} onClick={() => { setEditingId(c.id); setEditForm({ firstName: c.firstName, lastName: c.lastName, email: c.email ?? "", phone: c.phone ? formatPhone(c.phone) : "" }); }}><Pencil /></Button>
+                      <Button size="icon" variant="ghost" className="size-8" aria-label={`Remove ${c.firstName} ${c.lastName}`} onClick={() => drop(c)}><Trash2 /></Button>
+                    </div>
+                  </Card>
+                ),
+              )
             )}
           </div>
         </Section>
