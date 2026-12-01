@@ -11,7 +11,8 @@
 
 ## In progress
 - [x] Circles: one inner circle of contacts per member (first/last name + email and/or phone), group-wide circle from everyone's contacts, no outer circle; details owner-only
-- [ ] Offer claim links for contacts without accounts: claim without signing up, with a nudge to join; sending waits on email domain / Telnyx keys
+- [x] Offer claim links for contacts without accounts (claim/pass page, nudge to join, holder notified)
+- [ ] Actually delivering claim links by email/text — waits on the email domain and Telnyx keys
 
 ## New this ask
 - [x] Waitlist team picker: one A–Z list ordered by city with the league beside each name, plus "Other team" that asks for a typed team name and league
