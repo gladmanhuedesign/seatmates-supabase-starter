@@ -4,3 +4,5 @@
 - Game card header uses `findStadiumInteriorPhoto` (inside-venue Commons photo, falls back to the outside photo). Why: user wanted interior shots.
 - Offers notify only holder-selected recipients; inner/group subsets allowed, outer all-or-nothing; expansion uses `expandOfferRecord`. Payment deadlines tick lazily in `tickOffers`. Why: holder controls reach.
 - Notifications: write through `notify()` in `src/lib/notifications.server.ts` (in-app row + email copy via `email.server.ts`, never throws); table is server-only. Why: one place for every event, and failures never block the action.
+- Draft clocks: SQL `tick_draft_clocks` (cron 15s, 2s grace); manual picks via locked `draft_manual_pick`. Why: runs unattended; manual beats auto.
+- Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
