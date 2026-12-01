@@ -44,7 +44,7 @@ use the editor.
 - Sign-in codes: Supabase Send SMS hook → `/api/public/sms-hook` (Standard Webhooks signature) → Telnyx. Offer/award texts use the same Telnyx sender and never block the flow on failure.
 - Design: always-dark "charcoal scoreboard" palette in `:root` (charcoal surfaces, scoreboard green primary, amber accent), Bricolage Grotesque + JetBrains Mono; member colors are `--member-0..7` tokens. Pages with a hero pass `hero` to AppShell so the image runs edge to edge behind the top bar. Why: user chose one dark look for everyone.
 - Chat/trade tables deny browser access; `accept_trade` reserves seats and `confirm_trade` atomically moves them after receipt/payment confirmation. Why: private access and consistent multi-game exchanges.
-- ChatPanel fullScreen for inbox conversations; embedded offer chats stay panel mode. Why: one message flow, two layouts.
+- ChatPanel: fullScreen in inbox, panel when embedded. Why: one flow, two layouts.
 - Stadium banners use Apple MapKit JS Look Around (user's choice over Google), loaded in the browser via `src/lib/mapkit-loader.ts`; tokens are ES256 JWTs signed server-side from `APPLE_MAPKIT_*` secrets. Stadium coordinates are found once by Apple search and cached on `teams.venue_lat/lng`; admins can override per group (`groups.view_lat/lng`). Why: no per-request key exposure, and one lookup per team.
 - Group header photo comes from Wikimedia Commons (team article infobox venue → venue lead image, credited under the image); `HEADER_STYLE` in `src/components/group-hero.tsx` flips back to Apple Look Around, which is also the automatic fallback when no photo is found. Why: user wanted real stadium photos while keeping Look Around for rollback.
 - Each club's two main colors live in `src/lib/team-colors.ts` (keyed `leagueId:code`) and are mirrored into `teams.primary_color` / `teams.secondary_color` when teams sync; screens read them with `colorsFromRow` and draw the team mark only through `src/components/team-badge.tsx`. Why: the native app and exports can read colors straight from the database, and one catalog keeps all 92 clubs consistent.
@@ -55,5 +55,5 @@ use the editor.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
-- Home hero rotates Wikimedia photos of 12 fixed teams (`getHomeStadiumPhotos`, public, 24h cache). Why: no stored images.
+- Home hero: Wikimedia photos of 12 teams (`getHomeStadiumPhotos`, 24h cache). Why: no stored images.
 - `game_favorites` seeded from "want" prefs by trigger when a draft opens. Why: both start paths; unstarring sticks.
