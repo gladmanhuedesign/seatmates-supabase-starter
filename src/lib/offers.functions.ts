@@ -28,10 +28,11 @@ const offerSelectionSchema = z.object({
   innerUserIds: z.array(uuid).max(200),
   groupUserIds: z.array(uuid).max(12),
   includeOuter: z.boolean(),
+  innerContactIds: z.array(uuid).max(200).optional(),
 }).superRefine((value, ctx) => {
   if (new Set(value.innerUserIds).size !== value.innerUserIds.length) ctx.addIssue({ code: "custom", path: ["innerUserIds"], message: "Pick each person once" });
   if (new Set(value.groupUserIds).size !== value.groupUserIds.length) ctx.addIssue({ code: "custom", path: ["groupUserIds"], message: "Pick each person once" });
-  if (!value.includeOuter && value.innerUserIds.length + value.groupUserIds.length === 0) ctx.addIssue({ code: "custom", message: "Pick at least one person" });
+  if (!value.includeOuter && value.innerUserIds.length + value.groupUserIds.length + (value.innerContactIds?.length ?? 0) === 0) ctx.addIssue({ code: "custom", message: "Pick at least one person" });
 });
 
 export const createOffer = createServerFn({ method: "POST" })
@@ -96,6 +97,7 @@ export const getOfferAudience = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId);
     const excluded = new Set<string>([context.userId]);
+    const invited = new Set<string>();
     if (data.offerId) {
       const { data: offer } = await db
         .from("offers")
@@ -107,6 +109,8 @@ export const getOfferAudience = createServerFn({ method: "POST" })
       if (offer.status !== "open") throw new Error("This offer isn't open");
       const tiers = offer.offer_tiers as { user_ids: string[]; opened_at: string | null }[];
       for (const id of tiers.filter((t) => t.opened_at !== null).flatMap((t) => t.user_ids)) excluded.add(id);
+      const { data: sent } = await db.from("offer_contact_invites").select("contact_id").eq("offer_id", data.offerId);
+      for (const row of sent ?? []) invited.add(row.contact_id);
     }
     const sources = await tierSources(data.groupId, context.userId);
     const clean = (ids: string[]) => [...new Set(ids)].filter((id) => !excluded.has(id));
@@ -124,7 +128,17 @@ export const getOfferAudience = createServerFn({ method: "POST" })
       avatar: names.get(id)?.avatar ?? null,
       color: colors.get(id) ?? 0,
     });
-    return { inner: inner.map(person), group: group.map(person), outerCount: outer.length };
+    const { data: contactRows } = await db
+      .from("circle_contacts")
+      .select("id, owner_user_id, first_name, last_name")
+      .eq("group_id", data.groupId)
+      .order("created_at");
+    const freshContacts = (contactRows ?? []).filter((c) => !invited.has(c.id));
+    const innerContacts = freshContacts
+      .filter((c) => c.owner_user_id === context.userId)
+      .map((c) => ({ userId: c.id, name: `${c.first_name} ${c.last_name}`, avatar: null, color: 0 }));
+    const outerContacts = freshContacts.filter((c) => c.owner_user_id !== context.userId).length;
+    return { inner: inner.map(person), group: group.map(person), innerContacts, outerCount: outer.length + outerContacts };
   });
 
 export const getOffer = createServerFn({ method: "POST" })

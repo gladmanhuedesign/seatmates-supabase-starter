@@ -56,9 +56,10 @@ function OfferGamePage() {
   const [note, setNote] = useState("");
   const [first, setFirst] = useState(false);
   const [selection, setSelection] = useState<OfferSelection>(() => ({
-    innerUserIds: audience.inner.map((p) => p.userId),
+    innerUserIds: [],
     groupUserIds: [],
     includeOuter: false,
+    innerContactIds: audience.innerContacts.map((p) => p.userId),
   }));
   const [busy, setBusy] = useState(false);
 
@@ -90,7 +91,7 @@ function OfferGamePage() {
   async function submit() {
     if (!game) return;
     if (seats.length === 0) { toast.error("Pick at least one seat"); return; }
-    if (!selection.includeOuter && selection.innerUserIds.length + selection.groupUserIds.length === 0) {
+    if (!selection.includeOuter && (selection.innerContactIds?.length ?? 0) + selection.groupUserIds.length === 0) {
       toast.error("Pick at least one person or audience");
       return;
     }

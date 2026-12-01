@@ -23,6 +23,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
+import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups_.new'
@@ -113,6 +114,11 @@ const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ClaimTokenRoute = ClaimTokenRouteImport.update({
+  id: '/claim/$token',
+  path: '/claim/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
   id: '/join/$code',
@@ -245,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
+  '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/_authenticated/groups_/new': typeof AuthenticatedGroupsNewRoute
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/tickets'
+    | '/claim/$token'
     | '/join/$code'
     | '/g/$groupId'
     | '/groups/new'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/profile'
     | '/tickets'
+    | '/claim/$token'
     | '/join/$code'
     | '/g/$groupId'
     | '/groups/new'
@@ -425,6 +436,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
     | '/_authenticated/tickets'
+    | '/claim/$token'
     | '/join/$code'
     | '/_authenticated/g/$groupId'
     | '/_authenticated/groups_/new'
@@ -455,6 +467,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WaitlistRoute: typeof WaitlistRoute
+  ClaimTokenRoute: typeof ClaimTokenRoute
   JoinCodeRoute: typeof JoinCodeRoute
   ApiPublicSmsHookRoute: typeof ApiPublicSmsHookRoute
 }
@@ -558,6 +571,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tickets'
       preLoaderRoute: typeof AuthenticatedTicketsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/claim/$token': {
+      id: '/claim/$token'
+      path: '/claim/$token'
+      fullPath: '/claim/$token'
+      preLoaderRoute: typeof ClaimTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/join/$code': {
       id: '/join/$code'
@@ -783,6 +803,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WaitlistRoute: WaitlistRoute,
+  ClaimTokenRoute: ClaimTokenRoute,
   JoinCodeRoute: JoinCodeRoute,
   ApiPublicSmsHookRoute: ApiPublicSmsHookRoute,
 }

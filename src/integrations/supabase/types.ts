@@ -103,6 +103,68 @@ export type Database = {
           },
         ]
       }
+      circle_contacts: {
+        Row: {
+          created_at: string
+          email: string | null
+          first_name: string
+          group_id: string
+          id: string
+          last_name: string
+          owner_user_id: string
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          first_name: string
+          group_id: string
+          id?: string
+          last_name: string
+          owner_user_id: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          group_id?: string
+          id?: string
+          last_name?: string
+          owner_user_id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circle_contacts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circle_contacts_owner_user_id_fkey"
+            columns: ["owner_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circle_contacts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       circle_members: {
         Row: {
           circle_id: string
@@ -999,6 +1061,58 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_contact_invites: {
+        Row: {
+          claimed_at: string | null
+          contact_id: string
+          created_at: string
+          id: string
+          offer_id: string
+          passed_at: string | null
+          sent_via: string[]
+          token: string
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          contact_id: string
+          created_at?: string
+          id?: string
+          offer_id: string
+          passed_at?: string | null
+          sent_via?: string[]
+          token: string
+          viewed_at?: string | null
+        }
+        Update: {
+          claimed_at?: string | null
+          contact_id?: string
+          created_at?: string
+          id?: string
+          offer_id?: string
+          passed_at?: string | null
+          sent_via?: string[]
+          token?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_contact_invites_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "circle_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_contact_invites_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
             referencedColumns: ["id"]
           },
         ]

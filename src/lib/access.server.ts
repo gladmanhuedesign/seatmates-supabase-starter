@@ -19,6 +19,7 @@ import { signedAvatarUrls } from "./avatar.server";
 import { sendText } from "./sms.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
+import { sendEmail } from "./email.server";
 
 export type Role = "owner" | "admin" | "member" | "friend";
 export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
@@ -96,6 +97,67 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
   );
 }
 
+/** Contacts (people without accounts) in the holder's inner circle and in everyone else's. */
+export async function contactSources(groupId: string, holderId: string) {
+  const { data } = await db.from("circle_contacts").select("id, owner_user_id").eq("group_id", groupId);
+  const rows = data ?? [];
+  return {
+    inner: rows.filter((r) => r.owner_user_id === holderId).map((r) => r.id),
+    outer: rows.filter((r) => r.owner_user_id !== holderId).map((r) => r.id),
+  };
+}
+
+function newClaimToken() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/**
+ * Creates claim links for contacts who haven't heard about this offer yet and sends them by
+ * email/text when those are set up. Never throws for delivery trouble. Returns how many were added.
+ */
+export async function inviteOfferContacts(offerId: string, contactIds: string[], origin: string | null): Promise<number> {
+  if (contactIds.length === 0) return 0;
+  const { data: already } = await db.from("offer_contact_invites").select("contact_id").eq("offer_id", offerId);
+  const seen = new Set((already ?? []).map((r) => r.contact_id));
+  const fresh = [...new Set(contactIds)].filter((id) => !seen.has(id));
+  if (fresh.length === 0) return 0;
+  const rows = fresh.map((contact_id) => ({ offer_id: offerId, contact_id, token: newClaimToken() }));
+  const { error } = await db.from("offer_contact_invites").insert(rows);
+  if (error) throw new Error("Couldn't add those contacts");
+  try {
+    const [{ data: offer }, { data: contacts }] = await Promise.all([
+      db.from("offers").select("holder_id, price_cents, seats, team_games(starts_at, opponent_name)").eq("id", offerId).single(),
+      db.from("circle_contacts").select("id, first_name, email, phone").in("id", fresh),
+    ]);
+    if (!offer || !origin) return fresh.length;
+    const holder = (await profileNames([offer.holder_id])).get(offer.holder_id)?.name ?? "A friend";
+    const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
+    const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+    const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
+    const summary = `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price})`;
+    await Promise.all(
+      rows.map(async (row) => {
+        const c = (contacts ?? []).find((x) => x.id === row.contact_id);
+        if (!c) return;
+        const link = `${origin}/claim/${row.token}`;
+        const via: string[] = [];
+        if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`))) via.push("text");
+        if (c.email && (await sendEmail(c.email, `${holder} offered you a game`, `<p>Hi ${escapeHtml(c.first_name)},</p><p>${escapeHtml(holder)} offered you ${escapeHtml(summary)}.</p><p><a href="${link}">Claim it or pass</a></p>`))) via.push("email");
+        if (via.length) await db.from("offer_contact_invites").update({ sent_via: via }).eq("token", row.token);
+      }),
+    );
+  } catch (e) {
+    console.error("[offers] contact delivery failed", e);
+  }
+  return fresh.length;
+}
+
 /** Seats each user holds for a game in a group. */
 export async function holdingsFor(groupId: string, gameId: string) {
   const { data } = await db
@@ -165,16 +227,21 @@ export async function createOfferRecord(input: {
 
   if (!input.selection && !input.audiences?.length) throw new Error("Pick at least one person to offer it to");
   const sources = await tierSources(input.groupId, input.holderId);
+  const contacts = await contactSources(input.groupId, input.holderId);
+  let contactIds: string[] = [];
   if (input.selection) {
     const error = offerSelectionError(input.selection, sources);
     if (error) throw new Error(error);
+    const picked = input.selection.innerContactIds ?? [];
+    if (picked.some((id) => !contacts.inner.includes(id))) throw new Error("Someone you picked is no longer in your inner circle");
+    contactIds = [...picked, ...(input.selection.includeOuter ? contacts.outer : [])];
   }
   const tiers = input.selection
     ? buildSelectedTiers(input.selection, sources, input.holderId)
     : buildTiers(offerOrderFor(input.audiences ?? []), sources, input.holderId);
   // Selective offers contain only opened rows. Legacy offers keep their ordered future tiers.
   const opened = input.selection ? tiers.length : openedTierCount(tiers, input.audiences ?? []);
-  if (opened === 0) {
+  if (opened === 0 && contactIds.length === 0) {
     const names = (input.audiences ?? []).map((a) => TIER_LABELS[a]).join(", ");
     throw new Error(names ? `Nobody in ${names} to offer it to yet. Pick another group or add people first.` : "Pick at least one person with access to this offer");
   }
@@ -207,6 +274,7 @@ export async function createOfferRecord(input: {
     // Chat must never block the offer itself.
   }
   await textOfferTier(offer.id, [...new Set(tiers.slice(0, opened).flatMap((t) => t.userIds))], input.origin);
+  await inviteOfferContacts(offer.id, contactIds, input.origin);
   return offer.id;
 }
 
@@ -225,7 +293,14 @@ export async function expandOfferRecord(offerId: string, holderId: string, selec
   if (error) throw new Error(error);
   const reached = new Set(existing.filter((t) => t.opened_at !== null).flatMap((t) => t.user_ids));
   const selected = buildSelectedTiers(selection, sources, holderId, reached);
-  if (!selected.length) throw new Error("Everyone you picked has already heard about this offer");
+  const contacts = await contactSources(o.group_id, holderId);
+  const pickedContacts = selection.innerContactIds ?? [];
+  if (pickedContacts.some((id) => !contacts.inner.includes(id))) throw new Error("Someone you picked is no longer in your inner circle");
+  const contactCount = await inviteOfferContacts(offerId, [...pickedContacts, ...(selection.includeOuter ? contacts.outer : [])], origin);
+  if (!selected.length) {
+    if (contactCount > 0) return { count: contactCount };
+    throw new Error("Everyone you picked has already heard about this offer");
+  }
 
   const nextIdx = Math.max(o.current_tier, ...existing.map((t) => t.idx)) + 1;
   const now = new Date().toISOString();
@@ -247,7 +322,7 @@ export async function expandOfferRecord(offerId: string, holderId: string, selec
   await db.from("offer_tiers").delete().eq("offer_id", offerId).is("opened_at", null);
   const userIds = [...new Set(selected.flatMap((t) => t.userIds))];
   await textOfferTier(offerId, userIds, origin);
-  return { count: userIds.length };
+  return { count: userIds.length + contactCount };
 }
 
 /** Advances expired tiers and lapses unpaid awards for a set of offers. Safe to run any time. */

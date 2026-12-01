@@ -220,7 +220,7 @@ function OfferExpansion({ offerId, groupId, onClose }: { offerId: string; groupI
   const qc = useQueryClient();
   const expand = useServerFn(expandOffer);
   const audienceQuery = useQuery(offerAudienceQuery(groupId, offerId));
-  const [selection, setSelection] = useState<OfferSelection>({ innerUserIds: [], groupUserIds: [], includeOuter: false });
+  const [selection, setSelection] = useState<OfferSelection>({ innerUserIds: [], groupUserIds: [], includeOuter: false, innerContactIds: [] });
   const [busy, setBusy] = useState(false);
 
   async function submit() {

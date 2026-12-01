@@ -8,7 +8,7 @@ import type { OfferSelection } from "@/lib/rules";
 
 type Audience = Awaited<ReturnType<typeof getOfferAudience>>;
 type Person = Audience["inner"][number];
-type SelectionKey = "innerUserIds" | "groupUserIds";
+type SelectionKey = "innerContactIds" | "groupUserIds";
 
 export function OfferRecipientPicker({
   audience,
@@ -22,14 +22,14 @@ export function OfferRecipientPicker({
   disabled?: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const individualCount = new Set([...value.innerUserIds, ...value.groupUserIds]).size;
+  const individualCount = new Set([...(value.innerContactIds ?? []), ...value.groupUserIds]).size;
 
   function togglePeople(key: SelectionKey, people: Person[], checked: boolean) {
     onChange({ ...value, [key]: checked ? people.map((p) => p.userId) : [] });
   }
 
   function togglePerson(key: SelectionKey, userId: string, checked: boolean) {
-    const current = value[key];
+    const current = value[key] ?? [];
     onChange({
       ...value,
       [key]: checked ? [...new Set([...current, userId])] : current.filter((id) => id !== userId),
@@ -51,9 +51,9 @@ export function OfferRecipientPicker({
 
       <AudienceSection
         title="Your inner circle"
-        description="Choose everyone or only specific people."
-        people={audience.inner}
-        selectionKey="innerUserIds"
+        description="Choose everyone or only specific people. People without a Rowbird account get a link to claim it."
+        people={audience.innerContacts}
+        selectionKey="innerContactIds"
         query={query}
         value={value}
         disabled={disabled}
@@ -77,7 +77,7 @@ export function OfferRecipientPicker({
         <div className="flex items-start gap-3">
           <Checkbox
             id="offer-outer"
-            aria-label="Select all group members' inner circles"
+            aria-label="Select the whole group-wide circle"
             checked={value.includeOuter}
             disabled={disabled || audience.outerCount === 0}
             onCheckedChange={(checked) => onChange({ ...value, includeOuter: checked === true })}
@@ -86,10 +86,10 @@ export function OfferRecipientPicker({
           <label htmlFor="offer-outer" className="min-w-0 flex-1 cursor-pointer">
             <span className="flex items-center gap-2 font-semibold">
               <UsersRound className="size-4 shrink-0 text-primary" />
-              Group members’ inner circles
+              Group-wide circle
             </span>
             <span className="mt-1 block text-sm text-muted-foreground">
-              All or nothing: everyone in these circles receives the offer. Individual selection isn’t available here.
+              All or nothing: everyone in other members' inner circles receives the offer. Individual selection isn’t available here.
             </span>
             <span className="mt-1.5 block text-xs font-semibold text-muted-foreground">
               {audience.outerCount} {audience.outerCount === 1 ? "person" : "people"} available
@@ -101,7 +101,7 @@ export function OfferRecipientPicker({
       <div className="rounded-lg bg-secondary/60 px-3 py-2.5 text-sm">
         <p className="font-semibold">
           {individualCount} {individualCount === 1 ? "individual" : "individuals"} selected
-          {value.includeOuter && audience.outerCount > 0 ? " plus the whole group members’ inner circles audience" : ""}
+          {value.includeOuter && audience.outerCount > 0 ? " plus the whole group-wide circle" : ""}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Only newly selected people are notified. Recipients won’t see who else received the offer.
@@ -134,7 +134,7 @@ function AudienceSection({
 }) {
   const normalized = query.trim().toLowerCase();
   const filtered = normalized ? people.filter((p) => p.name.toLowerCase().includes(normalized)) : people;
-  const selected = value[selectionKey];
+  const selected = value[selectionKey] ?? [];
   const allSelected = people.length > 0 && people.every((p) => selected.includes(p.userId));
 
   return (

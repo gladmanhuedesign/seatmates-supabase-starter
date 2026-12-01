@@ -951,83 +951,95 @@ export const setDraftPickSeconds = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// Circles
+// Circles: each member keeps one inner circle of contacts; together they make up the group-wide circle.
+const contactInput = z
+  .object({
+    firstName: z.string().trim().min(1, "Add a first name").max(40),
+    lastName: z.string().trim().min(1, "Add a last name").max(40),
+    email: z.string().trim().max(255).email("Enter a valid email").or(z.literal("")),
+    phone: z.string().trim().max(30).regex(/^[+\d\s().-]*$/, "Enter a valid phone number"),
+  })
+  .refine((c) => c.email !== "" || c.phone !== "", { message: "Add an email or phone number" });
+
 export const getCircles = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
     const isAdmin = roles.includes("admin") || roles.includes("owner");
-    const { data: circles } = await db
-      .from("circles")
-      .select("id, name, kind, owner_user_id, rank, circle_members(user_id)")
+    const { data: rows, error } = await db
+      .from("circle_contacts")
+      .select("id, owner_user_id, first_name, last_name, email, phone, created_at")
       .eq("group_id", data.groupId)
-      .order("rank");
-    const all = (circles ?? []) as unknown as { id: string; name: string; kind: string; owner_user_id: string | null; circle_members: { user_id: string }[] }[];
-    const { data: people } = await db.from("group_members").select("user_id").eq("group_id", data.groupId);
-    const names = await profileNames((people ?? []).map((p) => p.user_id));
-    const mineOrGroup = all.filter((c) => c.owner_user_id === context.userId || c.owner_user_id === null);
-    const memberOf = all.filter((c) => c.circle_members.some((m) => m.user_id === context.userId));
+      .order("created_at");
+    if (error) throw new Error("Couldn't load circles");
+    const owners = [...new Set((rows ?? []).map((r) => r.owner_user_id))];
+    const names = await profileNames(owners);
+    const contacts = (rows ?? []).map((r) => {
+      // Contact details are private to the circle's owner; others see names only.
+      const canSeeDetails = r.owner_user_id === context.userId;
+      return {
+        id: r.id,
+        ownerId: r.owner_user_id,
+        ownerName: names.get(r.owner_user_id)?.name ?? "",
+        firstName: r.first_name,
+        lastName: r.last_name,
+        email: canSeeDetails ? r.email : null,
+        phone: canSeeDetails ? r.phone : null,
+      };
+    });
     return {
+      me: context.userId,
       isAdmin,
       isMember: roles.some((r) => MEMBER_ROLES.includes(r)),
-      people: (people ?? []).filter((p) => p.user_id !== context.userId).map((p) => ({ userId: p.user_id, name: names.get(p.user_id)?.name ?? "" })),
-      circles: mineOrGroup.map((c) => ({
-        id: c.id,
-        name: c.name,
-        kind: c.kind,
-        scope: c.owner_user_id ? ("mine" as const) : ("group" as const),
-        members: c.circle_members.map((m) => ({ userId: m.user_id, name: names.get(m.user_id)?.name ?? "" })),
-      })),
-      inCircles: memberOf.length,
+      mine: contacts.filter((c) => c.ownerId === context.userId),
+      groupWide: contacts,
     };
   });
 
-export const createCircle = createServerFn({ method: "POST" })
+export const addCircleContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ groupId: uuid, name: z.string().trim().min(1).max(40), kind: z.enum(["inner", "outer"]), scope: z.enum(["mine", "group"]) }).parse(d))
+  .inputValidator((d) => z.object({ groupId: uuid, contact: contactInput }).parse(d))
   .handler(async ({ data, context }) => {
-    if (data.scope === "group") await requireRole(data.groupId, context.userId, ["admin", "owner"]);
-    else await requireRole(data.groupId, context.userId, MEMBER_ROLES);
-    const { count } = await db.from("circles").select("id", { count: "exact", head: true }).eq("group_id", data.groupId);
-    await db.from("circles").insert({
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
+    const { error } = await db.from("circle_contacts").insert({
       group_id: data.groupId,
-      owner_user_id: data.scope === "mine" ? context.userId : null,
-      name: data.name,
-      kind: data.scope === "group" ? "outer" : data.kind,
-      rank: count ?? 0,
+      owner_user_id: context.userId,
+      first_name: data.contact.firstName,
+      last_name: data.contact.lastName,
+      email: data.contact.email || null,
+      phone: data.contact.phone || null,
     });
+    if (error) throw new Error(error.code === "23505" ? "That email is already in your inner circle" : "Couldn't add that person");
     return { ok: true };
   });
 
-async function requireCircleEditor(circleId: string, userId: string) {
-  const { data: c } = await db.from("circles").select("group_id, owner_user_id").eq("id", circleId).single();
-  if (!c) throw new Error("Circle not found");
-  if (c.owner_user_id === null) await requireRole(c.group_id, userId, ["admin", "owner"]);
-  else if (c.owner_user_id !== userId) throw new Error("That's not your circle");
-  return c.group_id;
-}
-
-export const deleteCircle = createServerFn({ method: "POST" })
+export const updateCircleContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ circleId: uuid }).parse(d))
+  .inputValidator((d) => z.object({ contactId: uuid, contact: contactInput }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireCircleEditor(data.circleId, context.userId);
-    await db.from("circles").delete().eq("id", data.circleId);
+    const { data: row } = await db.from("circle_contacts").select("owner_user_id").eq("id", data.contactId).maybeSingle();
+    if (!row || row.owner_user_id !== context.userId) throw new Error("That's not in your inner circle");
+    const { error } = await db
+      .from("circle_contacts")
+      .update({
+        first_name: data.contact.firstName,
+        last_name: data.contact.lastName,
+        email: data.contact.email || null,
+        phone: data.contact.phone || null,
+      })
+      .eq("id", data.contactId);
+    if (error) throw new Error(error.code === "23505" ? "That email is already in your inner circle" : "Couldn't save that person");
     return { ok: true };
   });
 
-export const setCircleMember = createServerFn({ method: "POST" })
+export const removeCircleContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ circleId: uuid, userId: uuid, add: z.boolean() }).parse(d))
+  .inputValidator((d) => z.object({ contactId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
-    const groupId = await requireCircleEditor(data.circleId, context.userId);
-    if (data.add) {
-      await requireRole(groupId, data.userId);
-      await db.from("circle_members").upsert({ circle_id: data.circleId, user_id: data.userId }, { ignoreDuplicates: true });
-    } else {
-      await db.from("circle_members").delete().eq("circle_id", data.circleId).eq("user_id", data.userId);
-    }
+    const { data: row } = await db.from("circle_contacts").select("owner_user_id").eq("id", data.contactId).maybeSingle();
+    if (!row || row.owner_user_id !== context.userId) throw new Error("That's not in your inner circle");
+    await db.from("circle_contacts").delete().eq("id", data.contactId);
     return { ok: true };
   });
 

@@ -68,8 +68,8 @@ describe("offer tiers", () => {
     const tiers = buildTiers(["group", "inner", "outer"], { inner: [], group: ["c"], outer: ["d"] }, "h");
     expect(tiers.map((t) => t.source)).toEqual(["group", "outer"]);
   });
-  it("names the third tier group members' inner circles", () => {
-    expect(TIER_LABELS.outer).toBe("Group members' inner circles");
+  it("names the third tier the group-wide circle", () => {
+    expect(TIER_LABELS.outer).toBe("Group-wide circle");
   });
   it("puts every picked group first, in the default order", () => {
     expect(offerOrderFor(["group", "outer"])).toEqual(["group", "outer", "inner"]);

@@ -53,12 +53,14 @@ export type OfferSelection = {
   innerUserIds: string[];
   groupUserIds: string[];
   includeOuter: boolean;
+  /** Inner-circle contacts without accounts; they get a claim link instead of an in-app offer. */
+  innerContactIds?: string[] | undefined;
 };
 export const DEFAULT_TIER_ORDER: TierSource[] = ["inner", "group", "outer"];
 export const TIER_LABELS: Record<TierSource, string> = {
   inner: "Inner circle",
   group: "Group members",
-  outer: "Group members' inner circles",
+  outer: "Group-wide circle",
 };
 
 /**

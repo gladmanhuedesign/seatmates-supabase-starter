@@ -1,0 +1,102 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { MarketingShell } from "@/components/marketing-shell";
+import { Button } from "@/components/ui/button";
+import { answerContactClaim, getContactClaim } from "@/lib/contact-claims.functions";
+import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
+
+export const Route = createFileRoute("/claim/$token")({
+  staticData: { sitemap: false },
+  head: () => ({
+    meta: [
+      { name: "robots", content: "noindex" },
+      { title: "A game for you — Rowbird" },
+      { name: "description", content: "A friend offered you a game." },
+      { property: "og:title", content: "A game for you — Rowbird" },
+      { property: "og:description", content: "A friend offered you a game." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ClaimPage,
+});
+
+function ClaimPage() {
+  const { token } = Route.useParams();
+  const qc = useQueryClient();
+  const load = useServerFn(getContactClaim);
+  const answer = useServerFn(answerContactClaim);
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["contact-claim", token],
+    queryFn: () => load({ data: { token } }),
+    retry: false,
+  });
+  const [busy, setBusy] = useState(false);
+
+  async function respond(a: "claim" | "pass") {
+    setBusy(true);
+    try {
+      await answer({ data: { token, answer: a } });
+      await qc.invalidateQueries({ queryKey: ["contact-claim", token] });
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <MarketingShell>
+      <section className="mx-auto max-w-lg px-5 py-14">
+        {isPending ? (
+          <p className="text-muted-foreground">Loading…</p>
+        ) : isError || !data ? (
+          <>
+            <h1 className="font-display text-3xl font-extrabold">This link isn't valid</h1>
+            <p className="mt-3 text-muted-foreground">Ask the friend who sent it for a new one.</p>
+          </>
+        ) : (
+          <>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Hi {data.firstName}</p>
+            <h1 className="mt-2 font-display text-4xl font-extrabold leading-tight">{data.holder} offered you a game</h1>
+            <div className="mt-6 rounded-xl border bg-card p-5">
+              <p className="font-display text-xl font-bold">
+                {data.team ? `${data.team} vs ${data.opponent ?? "TBD"}` : `vs ${data.opponent ?? "TBD"}`}
+              </p>
+              {data.startsAt && <p className="mt-1 text-muted-foreground">{gameDate(data.startsAt)} · {gameTime(data.startsAt)}</p>}
+              <p className="mt-3 text-sm">
+                Seat{data.seats.length === 1 ? "" : "s"} {data.seats.join(", ")} · {data.priceCents > 0 ? formatMoneySafe(data.priceCents) : "Free"}
+              </p>
+              {data.note && <p className="mt-2 text-sm text-muted-foreground">“{data.note}”</p>}
+            </div>
+
+            {data.answer === "claim" ? (
+              <p className="mt-6 rounded-lg bg-primary/10 p-4 text-sm">You're in line for it. {data.holder} has your contact details and will reach out to sort out payment and tickets.</p>
+            ) : data.answer === "pass" ? (
+              <p className="mt-6 rounded-lg bg-secondary p-4 text-sm">You passed on this one. Thanks for letting {data.holder} know.</p>
+            ) : !data.open ? (
+              <p className="mt-6 rounded-lg bg-secondary p-4 text-sm">Sorry, this game isn't available anymore.</p>
+            ) : (
+              <>
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  <Button className="h-12" disabled={busy} onClick={() => respond("claim")}>I'll take it</Button>
+                  <Button className="h-12" variant="outline" disabled={busy} onClick={() => respond("pass")}>Pass</Button>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">If you take it, we'll share your name and contact details with {data.holder} so you can sort out payment and tickets.</p>
+              </>
+            )}
+
+            <div className="mt-10 rounded-xl border border-dashed p-5">
+              <p className="font-semibold">Get first dibs next time</p>
+              <p className="mt-1 text-sm text-muted-foreground">With a Rowbird account you can see offers, pay and get tickets in one place. You don't need one to claim this game.</p>
+              <Button asChild variant="secondary" className="mt-3"><Link to="/waitlist">Join Rowbird</Link></Button>
+            </div>
+          </>
+        )}
+      </section>
+    </MarketingShell>
+  );
+}
