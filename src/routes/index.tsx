@@ -3,11 +3,14 @@ import { ArrowRight, CalendarDays, HandCoins, MessagesSquare, Repeat2, Send, Use
 import { CtaBand, MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { StadiumHeroBg } from "@/components/stadium-hero-bg";
+import ogPreview from "@/assets/og-preview.mp4.asset.json";
+
+const ogVideoUrl = `https://rowbird.app${ogPreview.url}`;
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () =>
-    marketingHead(
+  head: () => {
+    const head = marketingHead(
       "/",
       "Rowbird: split season tickets with friends (MLB, NBA, NHL)",
       "Share a season-ticket package with friends or family? Rowbird splits the games fairly, runs a season ticket draft, handles trades and keeps everyone paid.",
@@ -29,7 +32,16 @@ export const Route = createFileRoute("/")({
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         },
       ],
-    ),
+    );
+    head.meta.push(
+      { property: "og:video", content: ogVideoUrl },
+      { property: "og:video:secure_url", content: ogVideoUrl },
+      { property: "og:video:type", content: "video/mp4" },
+      { property: "og:video:width", content: "1200" },
+      { property: "og:video:height", content: "630" },
+    );
+    return head;
+  },
   component: Landing,
 });
 
