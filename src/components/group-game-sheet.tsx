@@ -1,8 +1,7 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { GameDetailSheet } from "@/components/game-detail-sheet";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { groupQuery } from "@/lib/queries";
 import { canEditPreferences } from "@/lib/rules";
 import { colorsFromRow } from "@/lib/team-colors";
@@ -38,21 +37,28 @@ export function GroupGameSheet({ groupId, gameId, onClose }: { groupId: string; 
   );
 }
 
-/** Shown in the game panel's place while the game's details load. */
+/** Blurred backdrop with a spinner while the game's details load; the game panel slides in once ready. */
 function GameSheetLoading({ onClose, failed }: { onClose: () => void; failed: boolean }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col items-center justify-center gap-4 rounded-t-2xl">
-        <SheetTitle className="sr-only">Game details</SheetTitle>
-        {failed ? (
-          <SheetDescription className="text-sm text-muted-foreground">We couldn't load this game. Close and try again.</SheetDescription>
-        ) : (
-          <>
-            <Loader2 className="size-10 animate-spin text-primary" aria-hidden />
-            <SheetDescription className="text-sm text-muted-foreground" role="status">Loading game…</SheetDescription>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+    <div
+      className="fixed inset-0 z-50 flex animate-in fade-in-0 flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+      role="status"
+      aria-live="polite"
+    >
+      {failed ? (
+        <p className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">We couldn't load this game. Tap to close.</p>
+      ) : (
+        <>
+          <Loader2 className="size-10 animate-spin text-primary" aria-hidden />
+          <span className="text-sm font-medium text-chalk/80">Loading game…</span>
+        </>
+      )}
+    </div>
   );
 }
