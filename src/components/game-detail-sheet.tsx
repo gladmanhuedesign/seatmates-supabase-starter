@@ -1,4 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { createOffer } from "@/lib/offers.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { Ban, Heart, X } from "lucide-react";
@@ -37,6 +41,10 @@ export function GameDetailSheet({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const create = useServerFn(createOffer);
+  const [offerTo, setOfferTo] = useState<Member | null>(null);
+  const [sending, setSending] = useState(false);
   const fetchPhoto = useServerFn(getStadiumInteriorPhoto);
   const { data: photoData } = useQuery({
     queryKey: ["stadium-interior-photo", home.name],
@@ -131,6 +139,17 @@ export function GameDetailSheet({
                           <span className="text-xs text-muted-foreground">No answer</span>
                         )}
                       </span>
+                      {future && ownsAny && (
+                        <span className="flex shrink-0 gap-1.5">
+                          <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: m.userId, game: game.id } })}>Trade to</Button>
+                          {mySeats.length > 0 && (
+                            <Button size="sm" className="h-8 px-2.5 text-xs" onClick={() => setOfferTo(m)}>Offer it to</Button>
+                          )}
+                        </span>
+                      )}
+                      {future && !ownsAny && seats.some((s) => s.holder_id === m.userId) && (
+                        <Button size="sm" className="h-8 shrink-0 px-2.5 text-xs" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: m.userId, game: game.id } })}>Request trade</Button>
+                      )}
                     </li>
                   );
                 })}
@@ -159,6 +178,40 @@ export function GameDetailSheet({
           </footer>
         )}
       </SheetContent>
+      <AlertDialog open={!!offerTo} onOpenChange={(o) => !o && !sending && setOfferTo(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Offer this game to {offerTo?.name || "this member"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {offerTo?.name || "They"} will be notified right away about {mySeats.length > 1 ? `seats ${mySeats.join(", ")}` : `seat ${mySeats[0] ?? ""}`} for {game.opponent_name} on {gameDate(game.starts_at)}. Nobody else is told.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={sending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={sending}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!offerTo) return;
+                setSending(true);
+                try {
+                  const { id } = await create({ data: { groupId, gameId: game.id, seats: mySeats, priceCents: 0, note: "", claimRule: "award", selection: { innerUserIds: [], groupUserIds: [offerTo.userId], includeOuter: false, innerContactIds: [] } } });
+                  await qc.invalidateQueries();
+                  toast.success(`Offered to ${offerTo.name || "member"}`);
+                  setOfferTo(null);
+                  navigate({ to: "/offer/$offerId", params: { offerId: id } });
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Couldn't send the offer");
+                } finally {
+                  setSending(false);
+                }
+              }}
+            >
+              {sending ? "Sending…" : "Yes, offer it"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
