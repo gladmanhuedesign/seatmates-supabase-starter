@@ -43,7 +43,11 @@ export function filterWaitlistTeams(teams: readonly WaitlistTeam[], search: stri
   return teams.filter((team) => `${team.name} ${team.league}`.toLocaleLowerCase("en").includes(query));
 }
 
-/** A custom team is offered only after a non-empty search has no matches. */
-export function shouldOfferOtherTeam(search: string, matchCount: number): boolean {
-  return search.trim().length > 0 && matchCount === 0;
+/**
+ * The "tell us what you're looking for" escape hatch appears as soon as
+ * something is typed — even when the search returns matches, because the
+ * team someone wants (say Detroit City FC) may not be in the list.
+ */
+export function shouldOfferOtherTeam(search: string): boolean {
+  return search.trim().length > 0;
 }

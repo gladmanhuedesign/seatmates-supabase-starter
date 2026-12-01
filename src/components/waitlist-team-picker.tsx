@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -66,15 +66,20 @@ export function WaitlistTeamPicker({ teams, value, onSelect }: Props) {
                 <span className="ml-auto pl-3 text-xs opacity-60">{team.league}</span>
               </CommandItem>
             ))}
-            {shouldOfferOtherTeam(search, matches.length) && (
-              <div className="space-y-2 p-3 text-center text-sm">
-                <p className="text-muted-foreground">No teams match “{search.trim()}”.</p>
-                <Button type="button" variant="secondary" className="h-auto w-full whitespace-normal py-2.5" onClick={chooseOther}>
-                  Other — use “{search.trim()}”
-                </Button>
-              </div>
+            {matches.length === 0 && (
+              <p className="px-3 py-3 text-sm text-muted-foreground">No teams match “{search.trim()}”.</p>
             )}
           </CommandList>
+          {shouldOfferOtherTeam(search) && (
+            <button
+              type="button"
+              onClick={chooseOther}
+              className="flex w-full items-center gap-2 border-t border-border/70 px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <Plus className="size-4 shrink-0" />
+              <span>Don&apos;t see your team? Tell us what you&apos;re looking for</span>
+            </button>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

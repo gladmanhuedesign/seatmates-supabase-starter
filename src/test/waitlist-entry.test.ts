@@ -60,9 +60,10 @@ describe("waitlist entry rules", () => {
     expect(filterWaitlistTeams(teams, "Chicago Dogs")).toEqual([]);
   });
 
-  it("offers Other only for a non-empty search with no matches", () => {
-    expect(shouldOfferOtherTeam("Chicago Dogs", 0)).toBe(true);
-    expect(shouldOfferOtherTeam("", 0)).toBe(false);
-    expect(shouldOfferOtherTeam("Detroit", 2)).toBe(false);
+  it("offers Other for any typed search, even when teams match", () => {
+    expect(shouldOfferOtherTeam("Chicago Dogs")).toBe(true);
+    expect(shouldOfferOtherTeam("detroit")).toBe(true);
+    expect(shouldOfferOtherTeam("   ")).toBe(false);
+    expect(shouldOfferOtherTeam("")).toBe(false);
   });
 });
