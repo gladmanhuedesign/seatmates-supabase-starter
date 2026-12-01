@@ -18,7 +18,7 @@ export async function serveStadiumImage(source: string, fetchImage: typeof fetch
   if (!url) return new Response("Invalid image source", { status: 400, headers: { "Cache-Control": "no-store" } });
   try {
     const options: RequestInit & { cf: { cacheEverything: boolean; cacheTtl: number } } = {
-      redirect: "error", headers: { "User-Agent": "Rowbird/1.0 (https://rowbird.app)" },
+      redirect: "manual", headers: { "User-Agent": "Rowbird/1.0 (https://rowbird.app)" },
       cf: { cacheEverything: true, cacheTtl: IMAGE_CACHE_SECONDS },
     };
     const upstream = await fetchImage(url.href, options);
