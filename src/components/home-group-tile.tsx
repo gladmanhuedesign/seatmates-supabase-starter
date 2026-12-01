@@ -31,7 +31,7 @@ export function HomeGroupTile({ group }: { group: Group }) {
   const showPhoto = photo && failedUrl !== photo.url;
 
   return (
-    <article className="group relative isolate overflow-hidden rounded-lg border border-transparent bg-field shadow-card transition-colors hover:border-primary/60">
+    <article className="group relative isolate overflow-hidden rounded-lg border border-transparent bg-field shadow-card transition-colors hover:border-chalk/30">
       <Link
         to="/g/$groupId"
         params={{ groupId: group.id }}
