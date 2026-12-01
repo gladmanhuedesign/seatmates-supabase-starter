@@ -7,7 +7,7 @@ import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 import { requestOrigin } from "./origin.server";
-import { formatMoney, tradeSeatsLocked, tradeTermsError, tradeCompletionReady } from "./rules";
+import { formatMoney, tradeSeatsLocked, tradeTermsError, tradeCompletionReady, type Preference } from "./rules";
 
 const uuid = z.string().uuid();
 const termsSchema = z.object({
@@ -221,7 +221,7 @@ export const getTrades = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId, MEMBER_ROLES);
     const isAdmin = roles.includes("owner") || roles.includes("admin");
-    const [{ data: roleRows }, { data: holdingRows }, { data: offerRows }, { data: postRows }] =
+    const [{ data: roleRows }, { data: holdingRows }, { data: offerRows }, { data: postRows }, { data: preferenceRows }] =
       await Promise.all([
         db
           .from("group_roles")
@@ -245,8 +245,18 @@ export const getTrades = createServerFn({ method: "POST" })
           .eq("group_id", data.groupId)
           .eq("status", "open")
           .order("created_at", { ascending: false }),
+        db
+          .from("game_preferences")
+          .select("user_id, team_game_id, preference")
+          .eq("group_id", data.groupId),
       ]);
     const memberIds = [...new Set((roleRows ?? []).map((r) => r.user_id))];
+    const memberPrefs: Record<string, Record<string, Preference>> = {};
+    for (const row of preferenceRows ?? []) {
+      const prefs = memberPrefs[row.user_id] ?? {};
+      prefs[row.team_game_id] = row.preference as Preference;
+      memberPrefs[row.user_id] = prefs;
+    }
     const names = await profileNames([...memberIds, ...(postRows ?? []).map((p) => p.user_id)]);
     const gameMap = new Map<
       string,
@@ -298,6 +308,7 @@ export const getTrades = createServerFn({ method: "POST" })
       me: context.userId,
       isAdmin,
       members: memberIds.map((id) => ({ userId: id, name: names.get(id)?.name ?? "Member" })),
+      memberPrefs,
       games: [...gameMap.values()].sort((a, b) => a.game.startsAt.localeCompare(b.game.startsAt)),
       offers: [...(offerRows ?? []), ...(reserved ?? []).map((r) => ({ team_game_id: r.team_game_id, holder_id: r.holder_id, seats: [r.seat] }))],
       trades,

@@ -16,7 +16,7 @@
 
 ## New this ask
 - [x] Allow preference updates on assigned games from the group Home list and calendar details; hide and redirect the full Game preferences page
-- [ ] Show the other member's preferences in the trade builder; waiting for the requested visibility scope
+- [x] Show the selected member's preferences and can't-go answers beside every selectable game in the trade builder
 - [x] Waitlist team picker: one A–Z list ordered by city with the league beside each name, plus "Other team" that asks for a typed team name and league
 - [x] Keep Home's stadium-light vignette; remove the added team-color group-page gradients while preserving stadium headers and charcoal backgrounds
 - [x] Full-page Can't go offer flow with searchable inner-circle/group-member subsets, all-or-nothing group members' inner circles, private recipient lists, and individual/whole-audience expansion without re-notifying existing recipients

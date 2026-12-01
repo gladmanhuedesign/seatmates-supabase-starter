@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeftRight, Check } from "lucide-react";
+import { ArrowLeftRight, Ban, Check, Heart, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { counterTrade, createTrade, type getTrades, type TradeView } from "@/lib/trades.functions";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
-import { tradeTermsError } from "@/lib/rules";
+import { tradeTermsError, type Preference } from "@/lib/rules";
 
 type TradeData = Awaited<ReturnType<typeof getTrades>>;
 type CashFrom = "proposer" | "recipient" | null;
@@ -170,6 +170,7 @@ export function TradeComposer({
         selected={theirs}
         offers={data.offers}
         userId={recipientId}
+        preferences={data.memberPrefs[recipientId]}
         onToggle={(id) => toggle("theirs", id)}
       />
       </div>
@@ -273,6 +274,7 @@ function GamePicker({
   selected,
   offers,
   userId,
+  preferences,
   onToggle,
 }: {
   tall?: boolean;
@@ -281,6 +283,7 @@ function GamePicker({
   selected: string[];
   offers: { team_game_id: string; holder_id: string; seats: string[] }[];
   userId: string;
+  preferences?: Record<string, Preference> | undefined;
   onToggle: (id: string) => void;
 }) {
   return (
@@ -297,6 +300,7 @@ function GamePicker({
         <div className={`${tall ? "max-h-[55vh]" : "max-h-56"} space-y-1.5 overflow-y-auto pr-1`}>
           {games.map((game) => {
             const active = selected.includes(game.id);
+            const preference = preferences?.[game.id];
             const locked = offers.some(
               (o) =>
                 o.team_game_id === game.id &&
@@ -322,6 +326,18 @@ function GamePicker({
                   <span className="block text-xs text-muted-foreground">
                     {gameDate(game.startsAt)} · {gameTime(game.startsAt)}
                   </span>
+                  {preferences && (
+                    <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      preference === "cant"
+                        ? "bg-destructive/15 text-destructive"
+                        : preference === "want"
+                          ? "bg-primary/15 text-primary"
+                          : "bg-secondary text-muted-foreground"
+                    }`}>
+                      {preference === "cant" ? <Ban className="size-3" /> : preference === "want" ? <Heart className="size-3" /> : <Minus className="size-3" />}
+                      {preference === "cant" ? "Can't go" : preference === "want" ? "Really wants this" : "No stated preference"}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 text-right text-xs font-semibold">
                   {locked
