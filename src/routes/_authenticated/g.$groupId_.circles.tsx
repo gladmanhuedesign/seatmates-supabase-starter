@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, Empty, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
@@ -13,6 +13,8 @@ import { circlesQuery, groupQuery } from "@/lib/queries";
 import { addCircleContact, removeCircleContact, updateCircleContact } from "@/lib/groups.functions";
 import { errMsg } from "@/lib/format";
 import { formatPhone } from "@/lib/phone-format";
+import { groupWideByOwner, type CircleContact } from "@/lib/circle-view";
+import { useCollapse } from "@/hooks/use-collapse";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
   staticData: { sitemap: false },
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
   component: CirclesPage,
 });
 
-type Contact = { id: string; ownerId: string; ownerName: string; firstName: string; lastName: string; email: string | null; phone: string | null };
+type Contact = CircleContact;
 type Form = { firstName: string; lastName: string; email: string; phone: string };
 const EMPTY: Form = { firstName: "", lastName: "", email: "", phone: "" };
 
@@ -78,6 +80,7 @@ function CirclesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const groupWideOpen = useCollapse(`rowbird:circles-groupwide:${groupId}`);
 
   async function save() {
     if (!validate(form)) return;
@@ -117,8 +120,8 @@ function CirclesPage() {
     }
   }
 
-  const byOwner = new Map<string, Contact[]>();
-  for (const c of data.groupWide) byOwner.set(c.ownerId, [...(byOwner.get(c.ownerId) ?? []), c]);
+  const groupWide = groupWideByOwner(data.groupWide, data.me);
+  const listedCount = groupWide.reduce((n, g) => n + g.contacts.length, 0);
 
   return (
     <AppShell title={g.group.name} back={<GroupBack />}>
@@ -165,28 +168,50 @@ function CirclesPage() {
         </Section>
       )}
 
-      <Section title="Group-wide circle">
-        {data.groupWide.length === 0 ? (
-          <Empty>Nobody yet. Everyone's inner circle shows up here.</Empty>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {[...byOwner.entries()].map(([ownerId, list]) => (
-              <Card key={ownerId} className="p-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {ownerId === data.me ? "Your inner circle" : `${list[0]?.ownerName || "Member"}'s inner circle`}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {list.map((c) => (
-                    <span key={c.id} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold" title={[c.email, c.phone].filter(Boolean).join(" · ") || undefined}>
-                      {c.firstName} {c.lastName}
-                    </span>
-                  ))}
-                </div>
-              </Card>
-            ))}
+      <section className="mb-7">
+        <h2 className="mb-2.5">
+          <button
+            type="button"
+            aria-expanded={groupWideOpen.open}
+            aria-controls="group-wide-circle"
+            onClick={groupWideOpen.toggle}
+            className="flex w-full items-center justify-between gap-3 text-left"
+          >
+            <span className="font-display text-lg font-bold">
+              Group-wide circle
+              <span className="ml-2 text-sm font-semibold text-muted-foreground">{listedCount} {listedCount === 1 ? "person" : "people"}</span>
+            </span>
+            <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${groupWideOpen.open ? "" : "-rotate-90"}`} />
+          </button>
+        </h2>
+        {groupWideOpen.open && (
+          <div id="group-wide-circle">
+            {groupWide.length === 0 ? (
+              <Empty>Nobody else has added anyone yet. You're in the group-wide circle automatically.</Empty>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {groupWide.map((group) => (
+                  <Card key={group.ownerId} className="p-3">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      {group.ownerName}'s inner circle
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.contacts.map((c) => (
+                        <span key={c.id} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold" title={[c.email, c.phone].filter(Boolean).join(" · ") || undefined}>
+                          {c.firstName} {c.lastName}
+                        </span>
+                      ))}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Everyone in the group is part of this circle automatically, so your own inner circle isn't listed here.
+            </p>
           </div>
         )}
-      </Section>
+      </section>
     </AppShell>
   );
 }
