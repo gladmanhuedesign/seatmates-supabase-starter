@@ -68,7 +68,7 @@ export function GameDetailSheet({
           <div className="absolute inset-x-0 bottom-0 space-y-4 px-5 pb-4 text-center sm:px-7">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
               <TeamSide name={game.opponent_name} leagueId={home.leagueId} colors={awayColors} />
-              <span className="font-display text-2xl text-chalk/70">@</span>
+              <span className="font-display text-2xl text-chalk/70 sm:text-3xl">@</span>
               <TeamSide name={home.name} leagueId={home.leagueId} colors={home.colors} />
             </div>
             <div className="space-y-1">
@@ -167,7 +167,7 @@ function TeamSide({ name, leagueId, colors }: { name: string; leagueId: number |
   return (
     <div className="flex min-w-0 flex-col items-center gap-2">
       <TeamBadge leagueId={leagueId} colors={colors} size={52} className="shrink-0 drop-shadow-lg" />
-      <span className="min-w-0 font-display text-lg leading-tight text-chalk drop-shadow sm:text-2xl">{name}</span>
+      <span className="min-w-0 font-display text-2xl leading-tight tracking-tight text-chalk drop-shadow sm:text-4xl">{name}</span>
     </div>
   );
 }
