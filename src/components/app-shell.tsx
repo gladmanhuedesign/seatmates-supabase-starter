@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { Bell, Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
+import { chatInboxQuery, groupQuery, notificationsQuery } from "@/lib/queries";
+import { colorsFromRow } from "@/lib/team-colors";
 import { ProfileMenu } from "@/components/profile-menu";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -128,8 +129,19 @@ export function AppShell({
   asideFirst?: boolean;
   children: ReactNode;
 }) {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const params = useParams({ strict: false });
+  // Observe the group already loaded by the page; decoration must not fetch data.
+  const { data: groupData } = useQuery({ ...groupQuery(params.groupId ?? ""), enabled: false });
+  const colors = params.groupId ? colorsFromRow(groupData?.group.team) : null;
+  const backgroundClass = colors ? "app-background-team" : pathname === "/home" ? "app-background-home" : "";
+  const backgroundTokens = colors ? {
+    "--page-team-primary": colors.primary,
+    "--page-team-secondary": colors.secondary,
+  } as CSSProperties : undefined;
+
   return (
-    <div className="min-h-screen bg-background pb-24 min-[700px]:pb-10">
+    <div className={`min-h-screen bg-background pb-24 min-[700px]:pb-10 ${backgroundClass}`} style={backgroundTokens}>
       {hero ? (
         <header className={`relative w-full overflow-hidden ${heroSize === "short" ? "h-32 sm:h-40" : "h-56 sm:h-72"}`}>
           {hero}

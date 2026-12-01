@@ -13,6 +13,7 @@
 - (none)
 
 ## New this ask
+- [x] Subtle stadium-light vignette on Home and team-tinted individual group pages, preserving charcoal cards and stadium headers
 - [x] Full-page Can't go offer flow with searchable inner-circle/group-member subsets, all-or-nothing group members' inner circles, private recipient lists, and individual/whole-audience expansion without re-notifying existing recipients
 - [x] Verified 118 tests, TypeScript, clean preview build, and existing opened-tier data compatibility; signed-in visual testing remains unavailable with this user-managed Supabase
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out

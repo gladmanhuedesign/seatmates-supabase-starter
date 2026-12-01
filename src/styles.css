@@ -126,6 +126,10 @@
   --field-foreground: oklch(0.95 0.02 150);
   --chalk: oklch(0.97 0 0);
   --tile-scrim: oklch(0.12 0 0);
+  --stadium-light: oklch(0.5 0.055 150);
+  --stadium-light-edge: oklch(0.36 0.015 165);
+  --page-team-primary: var(--stadium-light);
+  --page-team-secondary: var(--stadium-light-edge);
   --member-0: oklch(0.68 0.15 150);
   --member-1: oklch(0.66 0.19 28);
   --member-2: oklch(0.66 0.14 255);
@@ -140,6 +144,26 @@
 /* The app is always dark: the palette lives in :root, so .dark adds nothing. */
 .dark {
   color-scheme: dark;
+}
+
+/* Broad, static light falloff, not floating decorative lights. */
+.app-background-home {
+  background-image: radial-gradient(ellipse 100% 780px at 50% -160px,
+    color-mix(in oklch, var(--stadium-light) 32%, var(--background)) 0%,
+    color-mix(in oklch, var(--stadium-light-edge) 18%, var(--background)) 48%,
+    var(--background) 100%);
+  background-repeat: no-repeat;
+}
+
+/* Team colors wash the page edges, fading back to charcoal below the content. */
+.app-background-team {
+  background-image:
+    linear-gradient(180deg, transparent 0%, var(--background) 100%),
+    linear-gradient(115deg,
+      color-mix(in oklch, var(--page-team-primary) 26%, var(--background)),
+      color-mix(in oklch, var(--page-team-secondary) 18%, var(--background)));
+  background-size: 100% 1100px;
+  background-repeat: no-repeat;
 }
 
 @layer base {
