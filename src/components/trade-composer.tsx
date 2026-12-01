@@ -27,14 +27,17 @@ export function TradeComposer({
   groupId,
   original,
   initialRecipientId,
-  initialRequestedGameId,
+  initialGameId,
+  layout = "sheet",
   onDone,
 }: {
   data: TradeData;
   groupId: string;
   original?: TradeView;
   initialRecipientId?: string | undefined;
-  initialRequestedGameId?: string | undefined;
+  /** A game to start selected: goes on your side if you hold it, otherwise on the holder's side. */
+  initialGameId?: string | undefined;
+  layout?: "sheet" | "page";
   onDone: () => void;
 }) {
   const navigate = useNavigate();
@@ -43,20 +46,24 @@ export function TradeComposer({
   const counter = useServerFn(counterTrade);
   const others = data.members.filter((m) => m.userId !== data.me);
   const fixedRecipient = original?.proposerId;
+  const initial = useMemo(
+    () => initialSelection(data, initialGameId, initialRecipientId),
+    // Only the first render's values matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const [recipientId, setRecipientId] = useState(
-    fixedRecipient ?? initialRecipientId ?? others[0]?.userId ?? "",
+    fixedRecipient ?? initial.recipientId ?? others[0]?.userId ?? "",
   );
   const [mine, setMine] = useState<string[]>(() =>
     original
       ? original.items.filter((i) => i.holderId === original.recipientId).map((i) => i.gameId)
-      : [],
+      : initial.mine,
   );
   const [theirs, setTheirs] = useState<string[]>(() =>
     original
       ? original.items.filter((i) => i.holderId === original.proposerId).map((i) => i.gameId)
-      : initialRequestedGameId
-        ? [initialRequestedGameId]
-        : [],
+      : initial.theirs,
   );
   const [cashFrom, setCashFrom] = useState<CashFrom>(() => {
     if (!original || original.cashCents === 0) return null;
@@ -115,9 +122,17 @@ export function TradeComposer({
     }
   }
 
+  const page = layout === "page";
+  const recipientName = others.find((m) => m.userId === recipientId)?.name ?? "They";
+  const submitButton = (
+    <Button className={page ? "h-12 w-full sm:w-auto sm:px-8" : "h-12 w-full"} disabled={busy || !recipientId} onClick={submit}>
+      {original ? "Send counteroffer" : "Propose trade"}
+    </Button>
+  );
+
   return (
-    <div className="space-y-5">
-      <div>
+    <div className={page ? "space-y-6 pb-28" : "space-y-5"}>
+      <div className={page ? "max-w-sm" : ""}>
         <Label htmlFor="trade-person">Trade with</Label>
         <Select value={recipientId} onValueChange={chooseRecipient} disabled={!!original}>
           <SelectTrigger id="trade-person" className="mt-1.5 h-11">
@@ -133,7 +148,9 @@ export function TradeComposer({
         </Select>
       </div>
 
+      <div className={page ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-start" : "space-y-5"}>
       <GamePicker
+        tall={page}
         title="You give"
         games={myGames}
         selected={mine}
@@ -141,19 +158,23 @@ export function TradeComposer({
         userId={data.me}
         onToggle={(id) => toggle("mine", id)}
       />
-      <div className="flex justify-center">
+      <div className={page ? "flex justify-center lg:pt-10" : "flex justify-center"}>
         <span className="rounded-full bg-secondary p-2">
           <ArrowLeftRight className="size-4" />
         </span>
       </div>
       <GamePicker
-        title={`${others.find((m) => m.userId === recipientId)?.name ?? "They"} give`}
+        tall={page}
+        title={`${recipientName} give${recipientName === "They" ? "" : "s"}`}
         games={theirGames}
         selected={theirs}
         offers={data.offers}
         userId={recipientId}
         onToggle={(id) => toggle("theirs", id)}
       />
+      </div>
+
+      <div className={page ? "grid gap-5 lg:grid-cols-2" : "space-y-5"}>
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
         <div>
@@ -203,11 +224,36 @@ export function TradeComposer({
           placeholder="Anything to explain about the swap?"
         />
       </div>
-      <Button className="h-12 w-full" disabled={busy || !recipientId} onClick={submit}>
-        {original ? "Send counteroffer" : "Propose trade"}
-      </Button>
+      </div>
+      {page ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur">
+          <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
+            <p className="min-w-0 truncate text-sm text-muted-foreground">
+              You give <span className="font-bold text-foreground">{mine.length}</span> · {recipientName} give{recipientName === "They" ? "" : "s"}{" "}
+              <span className="font-bold text-foreground">{theirs.length}</span>
+              {cashFrom && cashCentsPreview(cash) > 0 ? ` · ${formatMoneySafe(cashCentsPreview(cash))} cash` : ""}
+            </p>
+            {submitButton}
+          </div>
+        </div>
+      ) : (
+        submitButton
+      )}
     </div>
   );
+}
+
+export function initialSelection(data: TradeData, gameId: string | undefined, preferredRecipient: string | undefined) {
+  const entry = gameId ? data.games.find((g) => g.game.id === gameId) : undefined;
+  if (!entry) return { recipientId: preferredRecipient, mine: [] as string[], theirs: [] as string[] };
+  if (entry.holders.some((h) => h.userId === data.me)) {
+    return { recipientId: preferredRecipient, mine: [entry.game.id], theirs: [] as string[] };
+  }
+  const holder =
+    entry.holders.find((h) => h.userId === preferredRecipient) ??
+    entry.holders.find((h) => h.userId !== data.me);
+  if (!holder) return { recipientId: preferredRecipient, mine: [] as string[], theirs: [] as string[] };
+  return { recipientId: holder.userId, mine: [] as string[], theirs: [entry.game.id] };
 }
 
 function gamesFor(data: TradeData, userId: string) {
@@ -221,6 +267,7 @@ function gamesFor(data: TradeData, userId: string) {
 type ComposerGame = TradeData["games"][number]["game"] & { seats: string[] };
 
 function GamePicker({
+  tall = false,
   title,
   games,
   selected,
@@ -228,6 +275,7 @@ function GamePicker({
   userId,
   onToggle,
 }: {
+  tall?: boolean;
   title: string;
   games: ComposerGame[];
   selected: string[];
@@ -246,7 +294,7 @@ function GamePicker({
           No games to offer.
         </p>
       ) : (
-        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+        <div className={`${tall ? "max-h-[55vh]" : "max-h-56"} space-y-1.5 overflow-y-auto pr-1`}>
           {games.map((game) => {
             const active = selected.includes(game.id);
             const locked = offers.some(

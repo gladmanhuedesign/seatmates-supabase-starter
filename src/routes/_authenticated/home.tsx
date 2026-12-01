@@ -175,7 +175,7 @@ function HomePage() {
                       <Link to="/g/$groupId/offer/$gameId" params={{ groupId: g.groupId, gameId: g.gameId }}>Offer it up</Link>
                     </Button>
                     <Button asChild size="sm" variant="ghost">
-                      <Link to="/g/$groupId/trades" params={{ groupId: g.groupId }} search={{ new: true, game: g.gameId }}>
+                      <Link to="/g/$groupId/trades/new" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
                         <ArrowLeftRight className="size-4" /> Trade it
                       </Link>
                     </Button>

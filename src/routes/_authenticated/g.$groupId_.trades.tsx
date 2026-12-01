@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
-import { TradeComposer } from "@/components/trade-composer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,13 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import {
   closeTradePost,
   createTradePost,
@@ -57,6 +49,16 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/trades")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  beforeLoad: ({ search, params }) => {
+    // Older links opened the composer as a sheet with ?new=1; send them to the full page.
+    if (search.new) {
+      throw redirect({
+        to: "/g/$groupId/trades/new",
+        params: { groupId: params.groupId },
+        search: { ...(search.to ? { to: search.to } : {}), ...(search.game ? { game: search.game } : {}) },
+      });
+    }
+  },
   loader: ({ context, params }) =>
     Promise.all([
       context.queryClient.ensureQueryData(groupQuery(params.groupId)),
@@ -76,8 +78,6 @@ const STATUS: Record<TradeView["status"], string> = {
 
 function TradesPage() {
   const { groupId } = Route.useParams();
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
   const { data: group } = useSuspenseQuery(groupQuery(groupId));
   const { data } = useSuspenseQuery(tradesQuery(groupId));
   const qc = useQueryClient();
@@ -85,13 +85,14 @@ function TradesPage() {
   const pending = data.trades.filter((t) => t.status === "pending");
   const past = data.trades.filter((t) => t.status !== "pending");
   const exchanging = past.filter((t) => t.status === "accepted");
-  const closeComposer = () => navigate({ search: {} });
 
   return (
     <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
       <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} />
-      <Button className="mb-6 h-11 w-full" onClick={() => navigate({ search: { new: true } })}>
-        <Plus /> Propose a trade
+      <Button asChild className="mb-6 h-11 w-full">
+        <Link to="/g/$groupId/trades/new" params={{ groupId }}>
+          <Plus /> Propose a trade
+        </Link>
       </Button>
 
       <Section title="Open trade board">
@@ -130,14 +131,10 @@ function TradesPage() {
                       <X /> Remove
                     </Button>
                   ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        navigate({ search: { new: true, to: post.userId, game: post.gameId } })
-                      }
-                    >
-                      <ArrowLeftRight /> Propose a swap
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/g/$groupId/trades/new" params={{ groupId }} search={{ to: post.userId, game: post.gameId }}>
+                        <ArrowLeftRight /> Propose a swap
+                      </Link>
                     </Button>
                   )}
                 </div>
@@ -164,27 +161,6 @@ function TradesPage() {
 
       <NewBoardPost data={data} groupId={groupId} />
 
-      <Sheet open={!!search.new} onOpenChange={(open) => !open && closeComposer()}>
-        <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto rounded-t-2xl">
-          <SheetHeader>
-            <SheetTitle className="font-display text-2xl">
-              {search.to ? "Propose a swap" : "New trade"}
-            </SheetTitle>
-            <SheetDescription>
-              Pick any games on either side, add cash if you like, and send it to one member.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-8">
-            <TradeComposer
-              data={data}
-              groupId={groupId}
-              initialRecipientId={search.to}
-              initialRequestedGameId={search.game}
-              onDone={closeComposer}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
     </AppShell>
   );
 }

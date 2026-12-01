@@ -232,14 +232,14 @@ function SeasonPage() {
                     return (
                       <div className="mt-2 flex gap-2 border-t pt-2">
                         <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
-                        <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true } })}>Trade it</Button>
+                        <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { game: g.id } })}>Trade it</Button>
                       </div>
                     );
                   }
                   if (other && !reserved) {
                     return (
                       <div className="mt-2 flex gap-2 border-t pt-2">
-                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true, to: other, game: g.id } })}>Request to trade</Button>
+                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Request to trade</Button>
                       </div>
                     );
                   }
