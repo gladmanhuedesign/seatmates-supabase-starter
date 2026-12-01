@@ -8,6 +8,7 @@ import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell
 import { homeQuery } from "@/lib/queries";
 import { gameDate, gameTime } from "@/lib/format";
 import { useState } from "react";
+import { GroupGameSheet } from "@/components/group-game-sheet";
 import { TeamBadge } from "@/components/team-badge";
 import { badgeInk, type TeamColors } from "@/lib/team-colors";
 
@@ -42,6 +43,7 @@ function TicketsPage() {
   const view = search.view ?? "list";
   const calGames = data.myGames.map((g) => ({ ...g, id: `${g.groupId}-${g.gameId}`, starts_at: g.startsAt, opponent_name: g.opponent }));
   const [picked, setPicked] = useState<typeof calGames | null>(null);
+  const [openGame, setOpenGame] = useState<{ groupId: string; gameId: string } | null>(null);
   return (
     <AppShell title="My tickets">
       {inProgress.length > 0 && (
@@ -93,7 +95,7 @@ function TicketsPage() {
         ) : (
           <div className="flex flex-col gap-2.5">
             {data.myGames.map((g, i) => (
-              <Link key={`${g.groupId}-${g.gameId}`} to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
+              <button type="button" key={`${g.groupId}-${g.gameId}`} className="block w-full cursor-pointer text-left" onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })}>
                 <Card className={`flex items-center gap-3 border-l-4 p-3 ${i === 0 ? "border-primary" : ""}`} style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}>
                   <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                   <DateStub iso={g.startsAt} />
@@ -105,7 +107,7 @@ function TicketsPage() {
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Card>
-              </Link>
+              </button>
             ))}
           </div>
         )}
@@ -130,14 +132,13 @@ function TicketsPage() {
                   <p>{g.groupName} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")}</p>
                   {g.moved && <p className="font-bold text-accent">Game moved</p>}
                 </div>
-                <Button asChild size="sm" className="w-full">
-                  <Link to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>Open in group</Link>
-                </Button>
+                <Button size="sm" className="w-full" onClick={() => { setPicked(null); setOpenGame({ groupId: g.groupId, gameId: g.gameId }); }}>Open game</Button>
               </Card>
             ))}
           </div>
         </SheetContent>
       </Sheet>
+      {openGame && <GroupGameSheet groupId={openGame.groupId} gameId={openGame.gameId} onClose={() => setOpenGame(null)} />}
     </AppShell>
   );
 }
