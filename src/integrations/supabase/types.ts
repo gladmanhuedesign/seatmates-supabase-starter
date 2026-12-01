@@ -1750,6 +1750,10 @@ export type Database = {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
       }
+      draft_manual_pick: {
+        Args: { p_draft: string; p_game: string; p_idx: number }
+        Returns: boolean
+      }
       draft_reminder_stage: {
         Args: { p_now: string; p_start: string }
         Returns: string
@@ -1767,6 +1771,10 @@ export type Database = {
       }
       send_due_draft_reminders: { Args: { p_now?: string }; Returns: undefined }
       signup_allowed: { Args: { _email: string }; Returns: boolean }
+      tick_draft_clocks: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       tick_scheduled_drafts: {
         Args: Record<PropertyKey, never>
         Returns: undefined

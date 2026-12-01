@@ -51,6 +51,7 @@ use the editor.
 - AppShell caps width at `max-w-6xl`; `lead`/`aside` props give the desktop main+sticky-sidebar split; main links sit in the top bar from 700px. Why: desktop layout without losing mobile flow.
 - Notifications: write through `notify()` in `src/lib/notifications.server.ts` (in-app row + email copy via `email.server.ts`, never throws); table is server-only. Why: one place for every event, and failures never block the action.
 - Road games aren't stored (`awayGamesForTeam`, 6h cache).
+- Draft pick clocks run in SQL (`tick_draft_clocks`, pg_cron every 15s, also on room reads); manual picks go through locked `draft_manual_pick`, and the clock waits 2s past the deadline. Why: drafts must keep going with nobody connected, and a manual pick always beats an auto-pick.
 - Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.

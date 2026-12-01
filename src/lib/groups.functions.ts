@@ -7,7 +7,6 @@ import { awayGamesForTeam, ensureFreshSchedule, syncTeamGames, syncTeams } from 
 import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
-import { autoPickChoice } from "./draft-view";
 import { homeDraftCards } from "./home-drafts";
 import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, validPlannedSize, scheduledDraftDue, draftScheduleAlert, type AssignGame, type Preference, type Sport } from "./rules";
 
@@ -790,78 +789,12 @@ const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 const DEFAULT_PICK_SECONDS = 60;
 
 /** Records one pick — a person's own tap, or the clock picking for them — and moves to the next slot. */
-async function applyPick(
-  groupId: string,
-  draftId: string,
-  order: string[],
-  currentIdx: number,
-  picks: DraftPick[],
-  gameId: string,
-  holderId: string,
-  auto: boolean,
-) {
-  const { data: pkg } = await db.from("packages").select("seats").eq("group_id", groupId).single();
-  const seats = pkg?.seats ?? [];
-  if (!seats.length) throw new Error("Add your seats in Setup first");
-  const rows = seats.map((seat) => ({ group_id: groupId, team_game_id: gameId, seat, holder_id: holderId }));
-  const { error } = await db.from("seat_holdings").upsert(rows, { onConflict: "group_id,team_game_id,seat" });
-  if (error) throw new Error("Couldn't record the pick");
-  const next: DraftPick[] = [...picks, { gameId, userId: holderId, at: new Date().toISOString(), ...(auto ? { auto: true } : {}) }];
-  const nextIdx = currentIdx + 1;
-  const done = nextIdx >= order.length;
-  const { data: row } = await db.from("drafts").select("pick_seconds").eq("id", draftId).maybeSingle();
-  const stored = Number(row?.pick_seconds ?? 0);
-  const seconds = stored > 0 ? stored : DEFAULT_PICK_SECONDS;
-  await db
-    .from("drafts")
-    .update({
-      picks: next,
-      current_idx: nextIdx,
-      status: done ? "complete" : "open",
-      finished_at: done ? new Date().toISOString() : null,
-      pick_deadline_at: done ? null : new Date(Date.now() + seconds * 1000).toISOString(),
-    })
-    .eq("id", draftId);
-  return { done, seconds };
-}
-
 /**
- * The pick clock: when a pick's time lapses, the draft picks for that person —
- * a game they really want, otherwise the soonest one they haven't said they
- * can't go to. Checked on every draft read (the room polls it), so no scheduled
- * job is needed.
+ * The pick clock lives in the database (`tick_draft_clocks`, run every 15s by
+ * pg_cron and on each room read), so drafts keep going with nobody connected.
  */
-async function tickPickClock(groupId: string) {
-  for (let guard = 0; guard < 400; guard++) {
-    const { data: draft } = await db.from("drafts").select("*").eq("group_id", groupId).maybeSingle();
-    if (!draft || draft.status !== "open") return;
-    const deadline = draft.pick_deadline_at ? Date.parse(String(draft.pick_deadline_at)) : NaN;
-    if (!Number.isFinite(deadline) || deadline > Date.now()) return;
-    const order = (draft.pick_order ?? []) as string[];
-    const currentIdx = Number(draft.current_idx ?? 0);
-    const holderId = order[currentIdx];
-    const picks = (draft.picks ?? []) as DraftPick[];
-    const picked = new Set(picks.map((p) => p.gameId));
-    const left = ((draft.game_ids ?? []) as string[]).filter((id) => !picked.has(id));
-    if (!holderId || !left.length) {
-      await db.from("drafts").update({ status: "complete", finished_at: new Date().toISOString(), pick_deadline_at: null }).eq("id", draft.id);
-      return;
-    }
-    const [{ data: prefRows }, { data: gameRows }] = await Promise.all([
-      db.from("game_preferences").select("team_game_id, preference").eq("group_id", groupId).eq("user_id", holderId),
-      db.from("team_games").select("id, starts_at, opponent_name").in("id", left),
-    ]);
-    const prefs: Record<string, string> = {};
-    for (const p of prefRows ?? []) prefs[p.team_game_id] = String(p.preference);
-    const games = (gameRows ?? []).map((g) => ({ id: g.id, startsAt: g.starts_at, opponent: g.opponent_name }));
-    const gameId = autoPickChoice(games, prefs);
-    if (!gameId) return;
-    try {
-      await applyPick(groupId, draft.id, order, currentIdx, picks, gameId, holderId, true);
-    } catch {
-      return;
-    }
-  }
+async function tickPickClock() {
+  await db.rpc("tick_draft_clocks");
 }
 
 export const startDraft = createServerFn({ method: "POST" })
@@ -913,7 +846,7 @@ export const getDraft = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
     await db.rpc("tick_scheduled_drafts");
-    await tickPickClock(data.groupId);
+    await tickPickClock();
     const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
     const { data: schedule } = await db.from("groups").select("draft_scheduled_at, draft_start_error").eq("id", data.groupId).single();
     if (!draft) return { draft: null as null | DraftView, scheduledAt: schedule?.draft_scheduled_at ?? null, startError: schedule?.draft_start_error ?? null };
@@ -994,9 +927,9 @@ export const pickGame = createServerFn({ method: "POST" })
     if (!gameIds.includes(data.gameId)) throw new Error("That game isn't in this draft");
     const picks = (draft.picks ?? []) as DraftPick[];
     if (picks.some((p) => p.gameId === data.gameId)) throw new Error("That game is already picked");
-    const { data: pkg } = await db.from("packages").select("seats").eq("group_id", data.groupId).single();
-    if (!(pkg?.seats ?? []).length) throw new Error("Add your seats in Setup first");
-    const { done } = await applyPick(data.groupId, draft.id, order, currentIdx, picks, data.gameId, holderId, false);
+    // Locked in the database so a manual pick always wins over the clock.
+    const { data: done, error } = await db.rpc("draft_manual_pick", { p_draft: draft.id, p_idx: currentIdx, p_game: data.gameId });
+    if (error) throw new Error(error.message || "Couldn't record the pick");
     return { ok: true, done };
   });
 
