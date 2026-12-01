@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortTeamsByCity, waitlistEntrySchema } from "@/lib/waitlist-entry";
+import { filterWaitlistTeams, shouldOfferOtherTeam, sortTeamsByCity, waitlistEntrySchema } from "@/lib/waitlist-entry";
 
 const base = { first_name: "Dan", last_name: "Corcoran", email: "dan@example.com", group_size: 4 };
 const KNOWN_TEAM = "00000000-0000-0000-0000-000000000000";
@@ -46,5 +46,23 @@ describe("waitlist entry rules", () => {
       "New York Islanders",
       "New York Yankees",
     ]);
+  });
+
+  it("filters locally by city, team name or league", () => {
+    const teams = [
+      { id: "1", name: "Detroit Pistons", league: "NBA" },
+      { id: "2", name: "Detroit Red Wings", league: "NHL" },
+      { id: "3", name: "Boston Bruins", league: "NHL" },
+    ];
+    expect(filterWaitlistTeams(teams, "detroit").map((team) => team.id)).toEqual(["1", "2"]);
+    expect(filterWaitlistTeams(teams, "red wings").map((team) => team.id)).toEqual(["2"]);
+    expect(filterWaitlistTeams(teams, "NHL").map((team) => team.id)).toEqual(["2", "3"]);
+    expect(filterWaitlistTeams(teams, "Chicago Dogs")).toEqual([]);
+  });
+
+  it("offers Other only for a non-empty search with no matches", () => {
+    expect(shouldOfferOtherTeam("Chicago Dogs", 0)).toBe(true);
+    expect(shouldOfferOtherTeam("", 0)).toBe(false);
+    expect(shouldOfferOtherTeam("Detroit", 2)).toBe(false);
   });
 });

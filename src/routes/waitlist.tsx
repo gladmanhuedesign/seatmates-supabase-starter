@@ -7,7 +7,7 @@ import { MarketingShell, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { WaitlistTeamPicker } from "@/components/waitlist-team-picker";
 import { joinWaitlist, listWaitlistTeams } from "@/lib/waitlist.functions";
 import { OTHER_TEAM, waitlistEntrySchema, type WaitlistEntry } from "@/lib/waitlist-entry";
 
@@ -76,19 +76,16 @@ function Waitlist() {
             <div className="space-y-1.5"><Label htmlFor="wl-email">Email</Label><Input id="wl-email" type="email" autoComplete="email" maxLength={200} value={form.email} onChange={set("email")} className="h-12" /></div>
             <div className="space-y-1.5">
               <Label htmlFor="wl-team">Season ticket team</Label>
-              <Select value={form.team_id} onValueChange={(v) => setForm({ ...form, team_id: v })}>
-                <SelectTrigger id="wl-team" className="h-12"><SelectValue placeholder="Pick your team" /></SelectTrigger>
-                <SelectContent>
-                  {teams.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}
-                      <span className="ml-2 text-xs text-muted-foreground">{t.league}</span>
-                    </SelectItem>
-                  ))}
-                  <SelectSeparator />
-                  <SelectItem value={OTHER_TEAM}>Other team</SelectItem>
-                </SelectContent>
-              </Select>
+              <WaitlistTeamPicker
+                teams={teams}
+                value={form.team_id}
+                onSelect={(teamId, customTeam) => setForm((current) => ({
+                  ...current,
+                  team_id: teamId,
+                  custom_team: teamId === OTHER_TEAM ? (customTeam ?? "") : "",
+                  custom_league: teamId === OTHER_TEAM ? current.custom_league : "",
+                }))}
+              />
             </div>
             {other && (
               <div className="grid grid-cols-2 gap-3">

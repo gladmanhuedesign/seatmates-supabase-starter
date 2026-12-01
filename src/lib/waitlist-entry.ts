@@ -35,3 +35,15 @@ export type WaitlistTeam = { id: string; name: string; league: string };
 export function sortTeamsByCity<T extends { name: string }>(teams: readonly T[]): T[] {
   return [...teams].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
+
+/** Fast, local matching against the already-loaded A–Z team list. */
+export function filterWaitlistTeams(teams: readonly WaitlistTeam[], search: string): WaitlistTeam[] {
+  const query = search.trim().toLocaleLowerCase("en");
+  if (!query) return [...teams];
+  return teams.filter((team) => `${team.name} ${team.league}`.toLocaleLowerCase("en").includes(query));
+}
+
+/** A custom team is offered only after a non-empty search has no matches. */
+export function shouldOfferOtherTeam(search: string, matchCount: number): boolean {
+  return search.trim().length > 0 && matchCount === 0;
+}
