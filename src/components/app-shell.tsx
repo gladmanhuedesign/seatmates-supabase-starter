@@ -138,10 +138,9 @@ export function AppShell({
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
             <div className="pointer-events-auto mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 py-3 text-chalk sm:px-6">
-              {back}
+              <Logo className="drop-shadow" />
               <div className="flex shrink-0 items-center gap-2">
                 <TopNav onHero />
-                {action}
                 <HeaderIcons onHero />
               </div>
             </div>
@@ -151,18 +150,25 @@ export function AppShell({
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            {back}
-            {title ? <h1 className="truncate font-display text-2xl font-extrabold">{title}</h1> : <Logo />}
+            <Logo />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <TopNav />
-            {action}
             <HeaderIcons />
           </div>
         </div>
       </header>
       )}
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        {((!hero && title) || back || action) && (
+          <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              {back}
+              {!hero && title && <h1 className="truncate font-display text-2xl font-extrabold sm:text-3xl">{title}</h1>}
+            </div>
+            {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+          </div>
+        )}
         {lead}
         {aside ? (
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
