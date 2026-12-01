@@ -14,6 +14,7 @@ import { awayGamesQuery, groupQuery } from "@/lib/queries";
 import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
 import { calendarDayChoice, canEditPreferences } from "@/lib/rules";
 import { GamePreferenceControl } from "@/components/game-preference-control";
+import { GamePreferenceMenu, GamePreferenceStatus } from "@/components/game-preference-menu";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
 
@@ -232,36 +233,38 @@ function SeasonPage() {
                     {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
                 </button>
-                {canEditPrefs && (
-                  <div className="mt-2 border-t pt-2">
-                    <GamePreferenceControl
-                      groupId={groupId}
-                      gameId={g.id}
-                      gameLabel={`${g.opponent_name} on ${gameDate(g.starts_at)}`}
-                      value={data.myPrefs[g.id]}
-                    />
-                  </div>
-                )}
-                {data.isMember && new Date(g.starts_at).getTime() > Date.now() && (() => {
+                {data.isMember && (canEditPrefs || new Date(g.starts_at).getTime() > Date.now()) && (() => {
                   const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
                   const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
                   const other = holders.find((id) => id && id !== data.me);
-                  if (myFree.length) {
-                    return (
-                      <div className="mt-2 flex gap-2 border-t pt-2">
-                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
-                        <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { game: g.id } })}>Trade it</Button>
-                      </div>
-                    );
-                  }
-                  if (other && !reserved) {
-                    return (
-                      <div className="mt-2 flex gap-2 border-t pt-2">
+                  const future = new Date(g.starts_at).getTime() > Date.now();
+                  const canOffer = future && myFree.length > 0;
+                  const canRequest = future && !canOffer && !!other && !reserved;
+                  if (!canOffer && !canRequest && !canEditPrefs) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
+                      {canOffer && (
+                        <>
+                          <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
+                          <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { game: g.id } })}>Trade it</Button>
+                        </>
+                      )}
+                      {canRequest && other && (
                         <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Request to trade</Button>
-                      </div>
-                    );
-                  }
-                  return null;
+                      )}
+                      {canEditPrefs && (
+                        <div className="ml-auto flex items-center gap-1">
+                          <GamePreferenceStatus value={data.myPrefs[g.id]} />
+                          <GamePreferenceMenu
+                            groupId={groupId}
+                            gameId={g.id}
+                            gameLabel={`${g.opponent_name} on ${gameDate(g.starts_at)}`}
+                            value={data.myPrefs[g.id]}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
                 })()}
               </Card>
             );
