@@ -1,14 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { MarketingShell, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { joinWaitlist, listWaitlistTeams } from "@/lib/waitlist.functions";
+import { OTHER_TEAM, waitlistEntrySchema, type WaitlistEntry } from "@/lib/waitlist-entry";
 
 const teamsQuery = queryOptions({ queryKey: ["waitlist-teams"], queryFn: () => listWaitlistTeams(), staleTime: 60 * 60 * 1000 });
 
@@ -22,25 +23,26 @@ export const Route = createFileRoute("/waitlist")({
 function Waitlist() {
   const { data: teams } = useSuspenseQuery(teamsQuery);
   const join = useServerFn(joinWaitlist);
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", team_id: "", group_size: "4" });
-  const byLeague = useMemo(() => {
-    const m = new Map<string, typeof teams>();
-    for (const t of teams) m.set(t.league, [...(m.get(t.league) ?? []), t]);
-    return [...m.entries()].sort();
-  }, [teams]);
+  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", team_id: "", group_size: "4", custom_team: "", custom_league: "" });
+  const other = form.team_id === OTHER_TEAM;
   const mut = useMutation({
-    mutationFn: (d: { first_name: string; last_name: string; email: string; team_id: string; group_size: number }) => join({ data: d }),
+    mutationFn: (d: WaitlistEntry) => join({ data: d }),
     onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
   });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.first_name.trim() || !form.last_name.trim()) { toast.error("Add your first and last name"); return; }
-    if (!form.email.includes("@")) { toast.error("Enter your email"); return; }
-    if (!form.team_id) { toast.error("Pick your team"); return; }
-    const size = Number(form.group_size);
-    if (!Number.isInteger(size) || size < 1 || size > 50) { toast.error("Group size should be between 1 and 50"); return; }
-    mut.mutate({ ...form, group_size: size });
+    const parsed = waitlistEntrySchema.safeParse({
+      first_name: form.first_name,
+      last_name: form.last_name,
+      email: form.email,
+      team_id: other ? null : (form.team_id || null),
+      custom_team: other ? form.custom_team : null,
+      custom_league: other ? form.custom_league : null,
+      group_size: Number(form.group_size),
+    });
+    if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the form"); return; }
+    mut.mutate(parsed.data);
   }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
@@ -60,7 +62,6 @@ function Waitlist() {
                   ? "That email is already on the waitlist. We'll be in touch when your spot opens."
                   : "Thanks! We'll email you as soon as your group can get in."}
             </p>
-            
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-5">
@@ -78,15 +79,29 @@ function Waitlist() {
               <Select value={form.team_id} onValueChange={(v) => setForm({ ...form, team_id: v })}>
                 <SelectTrigger id="wl-team" className="h-12"><SelectValue placeholder="Pick your team" /></SelectTrigger>
                 <SelectContent>
-                  {byLeague.map(([league, list]) => (
-                    <SelectGroup key={league}>
-                      <SelectLabel>{league}</SelectLabel>
-                      {list.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                    </SelectGroup>
+                  {teams.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                      <span className="ml-2 text-xs text-muted-foreground">{t.league}</span>
+                    </SelectItem>
                   ))}
+                  <SelectSeparator />
+                  <SelectItem value={OTHER_TEAM}>Other team</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+            {other && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="wl-custom-team">Team name</Label>
+                  <Input id="wl-custom-team" maxLength={60} value={form.custom_team} onChange={set("custom_team")} className="h-12" placeholder="Chicago Dogs" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="wl-custom-league">League</Label>
+                  <Input id="wl-custom-league" maxLength={24} value={form.custom_league} onChange={set("custom_league")} className="h-12" placeholder="MLB" />
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="wl-size">People in your group</Label>
               <Input id="wl-size" type="number" inputMode="numeric" min={1} max={50} value={form.group_size} onChange={set("group_size")} className="h-12 w-32" />

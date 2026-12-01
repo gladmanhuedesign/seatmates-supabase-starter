@@ -1684,6 +1684,8 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           created_at: string
+          custom_league: string | null
+          custom_team: string | null
           email: string
           first_name: string
           group_size: number
@@ -1698,6 +1700,8 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           created_at?: string
+          custom_league?: string | null
+          custom_team?: string | null
           email: string
           first_name: string
           group_size: number
@@ -1711,6 +1715,8 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           created_at?: string
+          custom_league?: string | null
+          custom_team?: string | null
           email?: string
           first_name?: string
           group_size?: number

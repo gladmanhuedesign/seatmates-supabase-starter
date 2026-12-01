@@ -13,6 +13,7 @@
 - (none)
 
 ## New this ask
+- [x] Waitlist team picker: one A–Z list ordered by city with the league beside each name, plus "Other team" that asks for a typed team name and league
 - [x] Keep Home's stadium-light vignette; remove the added team-color group-page gradients while preserving stadium headers and charcoal backgrounds
 - [x] Full-page Can't go offer flow with searchable inner-circle/group-member subsets, all-or-nothing group members' inner circles, private recipient lists, and individual/whole-audience expansion without re-notifying existing recipients
 - [x] Verified 118 tests, TypeScript, clean preview build, and existing opened-tier data compatibility; signed-in visual testing remains unavailable with this user-managed Supabase
