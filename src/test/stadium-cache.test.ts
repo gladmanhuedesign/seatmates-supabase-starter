@@ -52,7 +52,7 @@ describe("stadium image delivery", () => {
     const response = await serveStadiumImage(source, fetchImage);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe(`public, max-age=${IMAGE_CACHE_SECONDS}`);
-    expect(fetchImage).toHaveBeenCalledWith(source, expect.objectContaining({ redirect: "error", cf: { cacheEverything: true, cacheTtl: IMAGE_CACHE_SECONDS } }));
+    expect(fetchImage).toHaveBeenCalledWith(source, expect.objectContaining({ redirect: "manual", cf: { cacheEverything: true, cacheTtl: IMAGE_CACHE_SECONDS } }));
   });
   it("does not fetch invalid URLs or cache failures", async () => {
     const fetchImage = vi.fn<typeof fetch>().mockResolvedValue(new Response("error", { status: 429 }));
