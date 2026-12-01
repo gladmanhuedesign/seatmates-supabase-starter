@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeftRight, Ban, Check, Heart, Minus } from "lucide-react";
+import { ArrowLeftRight, Ban, Check, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -156,6 +156,10 @@ export function TradeComposer({
         selected={mine}
         offers={data.offers}
         userId={data.me}
+        prefLines={[
+          { label: "You", prefs: data.memberPrefs[data.me] },
+          { label: recipientName === "They" ? "They" : recipientName, prefs: data.memberPrefs[recipientId] },
+        ]}
         onToggle={(id) => toggle("mine", id)}
       />
       <div className={page ? "flex justify-center lg:pt-10" : "flex justify-center"}>
@@ -170,7 +174,10 @@ export function TradeComposer({
         selected={theirs}
         offers={data.offers}
         userId={recipientId}
-        preferences={data.memberPrefs[recipientId]}
+        prefLines={[
+          { label: recipientName === "They" ? "They" : recipientName, prefs: data.memberPrefs[recipientId] },
+          { label: "You", prefs: data.memberPrefs[data.me] },
+        ]}
         onToggle={(id) => toggle("theirs", id)}
       />
       </div>
@@ -274,7 +281,7 @@ function GamePicker({
   selected,
   offers,
   userId,
-  preferences,
+  prefLines = [],
   onToggle,
 }: {
   tall?: boolean;
@@ -283,7 +290,7 @@ function GamePicker({
   selected: string[];
   offers: { team_game_id: string; holder_id: string; seats: string[] }[];
   userId: string;
-  preferences?: Record<string, Preference> | undefined;
+  prefLines?: { label: string; prefs?: Record<string, Preference> | undefined }[];
   onToggle: (id: string) => void;
 }) {
   return (
@@ -300,7 +307,10 @@ function GamePicker({
         <div className={`${tall ? "max-h-[55vh]" : "max-h-56"} space-y-1.5 overflow-y-auto pr-1`}>
           {games.map((game) => {
             const active = selected.includes(game.id);
-            const preference = preferences?.[game.id];
+            const marks = prefLines.flatMap((line) => {
+              const pref = line.prefs?.[game.id];
+              return pref === "cant" || pref === "want" ? [{ label: line.label, pref }] : [];
+            });
             const locked = offers.some(
               (o) =>
                 o.team_game_id === game.id &&
@@ -326,16 +336,16 @@ function GamePicker({
                   <span className="block text-xs text-muted-foreground">
                     {gameDate(game.startsAt)} · {gameTime(game.startsAt)}
                   </span>
-                  {preferences && (
-                    <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      preference === "cant"
-                        ? "bg-destructive/15 text-destructive"
-                        : preference === "want"
-                          ? "bg-primary/15 text-primary"
-                          : "bg-secondary text-muted-foreground"
-                    }`}>
-                      {preference === "cant" ? <Ban className="size-3" /> : preference === "want" ? <Heart className="size-3" /> : <Minus className="size-3" />}
-                      {preference === "cant" ? "Can't go" : preference === "want" ? "Really wants this" : "No stated preference"}
+                  {marks.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {marks.map((m) => (
+                        <span key={m.label} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${m.pref === "cant" ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
+                          {m.pref === "cant" ? <Ban className="size-3" /> : <Heart className="size-3" />}
+                          {m.label === "You"
+                            ? m.pref === "cant" ? "You can't go" : "You really want"
+                            : m.pref === "cant" ? `${m.label} can't go` : `${m.label} really wants`}
+                        </span>
+                      ))}
                     </span>
                   )}
                 </span>
