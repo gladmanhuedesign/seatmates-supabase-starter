@@ -2,3 +2,5 @@
 - Stadium photos share persisted public metadata and a Wikimedia-only image endpoint with browser/edge caching. Why: reuse photos across tiles, headers and reloads without caching private data.
 - The full-page trade Close control returns through router history, with group trades as a direct-entry fallback. Why: preserve the originating page and its filters.
 - Game card header uses `findStadiumInteriorPhoto` (inside-venue Commons photo, falls back to the outside photo). Why: user wanted interior shots.
+- Offers notify only holder-selected recipients; inner/group subsets allowed, outer all-or-nothing; expansion uses `expandOfferRecord`. Payment deadlines tick lazily in `tickOffers`. Why: holder controls reach.
+- Notifications: write through `notify()` in `src/lib/notifications.server.ts` (in-app row + email copy via `email.server.ts`, never throws); table is server-only. Why: one place for every event, and failures never block the action.
