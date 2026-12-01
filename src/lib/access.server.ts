@@ -1,6 +1,7 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import {
   HOUR,
+  buildSelectedTiers,
   buildTiers,
   offerOrderFor,
   openedTierCount,
@@ -11,6 +12,7 @@ import {
   seatsToMove,
   tierWindowHours,
   type HandoffStatus,
+  type OfferSelection,
   type TierSource,
 } from "./rules";
 import { signedAvatarUrls } from "./avatar.server";
@@ -121,6 +123,14 @@ export async function tierSources(groupId: string, holderId: string): Promise<Re
   return { inner, group: members, outer };
 }
 
+function offerSelectionError(selection: OfferSelection, sources: Record<TierSource, string[]>): string | null {
+  const inner = new Set(sources.inner);
+  const group = new Set(sources.group);
+  if (selection.innerUserIds.some((id) => !inner.has(id))) return "Someone you picked is no longer in your inner circle";
+  if (selection.groupUserIds.some((id) => !group.has(id))) return "Someone you picked is no longer in this group";
+  return null;
+}
+
 export async function createOfferRecord(input: {
   groupId: string;
   gameId: string;
@@ -129,7 +139,8 @@ export async function createOfferRecord(input: {
   priceCents: number;
   note: string;
   claimRule: "award" | "first";
-  audiences: TierSource[];
+  audiences?: TierSource[];
+  selection?: OfferSelection;
   origin: string | null;
 }) {
   const held = (await holdingsFor(input.groupId, input.gameId))
@@ -152,13 +163,20 @@ export async function createOfferRecord(input: {
   const h = hoursUntil(game.starts_at);
   if (h <= 0) throw new Error("This game has already started");
 
-  const order = offerOrderFor(input.audiences);
-  const tiers = buildTiers(order, await tierSources(input.groupId, input.holderId), input.holderId);
-  // Every picked group hears at once, so the picked tiers must form the leading block of the list.
-  const opened = openedTierCount(tiers, input.audiences);
+  if (!input.selection && !input.audiences?.length) throw new Error("Pick at least one person to offer it to");
+  const sources = await tierSources(input.groupId, input.holderId);
+  if (input.selection) {
+    const error = offerSelectionError(input.selection, sources);
+    if (error) throw new Error(error);
+  }
+  const tiers = input.selection
+    ? buildSelectedTiers(input.selection, sources, input.holderId)
+    : buildTiers(offerOrderFor(input.audiences ?? []), sources, input.holderId);
+  // Selective offers contain only opened rows. Legacy offers keep their ordered future tiers.
+  const opened = input.selection ? tiers.length : openedTierCount(tiers, input.audiences ?? []);
   if (opened === 0) {
-    const names = input.audiences.map((a) => TIER_LABELS[a]).join(", ");
-    throw new Error(`Nobody in ${names} to offer it to yet. Pick another group or add people first.`);
+    const names = (input.audiences ?? []).map((a) => TIER_LABELS[a]).join(", ");
+    throw new Error(names ? `Nobody in ${names} to offer it to yet. Pick another group or add people first.` : "Pick at least one person with access to this offer");
   }
   // The holder decides when it goes further (openNextOfferTier); nothing advances on a timer.
   const deadline = null;
@@ -190,6 +208,46 @@ export async function createOfferRecord(input: {
   }
   await textOfferTier(offer.id, [...new Set(tiers.slice(0, opened).flatMap((t) => t.userIds))], input.origin);
   return offer.id;
+}
+
+/** Adds exact people or whole audiences to an open offer without re-notifying anyone already reached. */
+export async function expandOfferRecord(offerId: string, holderId: string, selection: OfferSelection, origin: string | null) {
+  const { data: o } = await db
+    .from("offers")
+    .select("id, group_id, holder_id, status, current_tier, offer_tiers(idx, user_ids, opened_at)")
+    .eq("id", offerId)
+    .single();
+  if (!o || o.holder_id !== holderId) throw new Error("Only the holder can do that");
+  if (o.status !== "open") throw new Error("This offer isn't open");
+  const existing = o.offer_tiers as { idx: number; user_ids: string[]; opened_at: string | null }[];
+  const sources = await tierSources(o.group_id, holderId);
+  const error = offerSelectionError(selection, sources);
+  if (error) throw new Error(error);
+  const reached = new Set(existing.filter((t) => t.opened_at !== null).flatMap((t) => t.user_ids));
+  const selected = buildSelectedTiers(selection, sources, holderId, reached);
+  if (!selected.length) throw new Error("Everyone you picked has already heard about this offer");
+
+  const nextIdx = Math.max(o.current_tier, ...existing.map((t) => t.idx)) + 1;
+  const now = new Date().toISOString();
+  const rows = selected.map((tier, i) => ({ offer_id: offerId, idx: nextIdx + i, label: tier.label, user_ids: tier.userIds, opened_at: now }));
+  const { data: inserted, error: insertError } = await db.from("offer_tiers").insert(rows).select("id");
+  if (insertError || !inserted) throw insertError ?? new Error("Couldn't add those people");
+  const lastIdx = nextIdx + rows.length - 1;
+  const { data: moved } = await db
+    .from("offers")
+    .update({ current_tier: lastIdx, tier_deadline: null })
+    .eq("id", offerId)
+    .eq("current_tier", o.current_tier)
+    .select("id");
+  if (!moved?.length) {
+    await db.from("offer_tiers").delete().in("id", inserted.map((t) => t.id));
+    throw new Error("This offer just changed. Refresh and try again.");
+  }
+  // Once the holder uses selective expansion, the detailed picker replaces old pending tiers.
+  await db.from("offer_tiers").delete().eq("offer_id", offerId).is("opened_at", null);
+  const userIds = [...new Set(selected.flatMap((t) => t.userIds))];
+  await textOfferTier(offerId, userIds, origin);
+  return { count: userIds.length };
 }
 
 /** Advances expired tiers and lapses unpaid awards for a set of offers. Safe to run any time. */
@@ -290,14 +348,14 @@ export async function tickGroupOffers(groupIds: string[], origin: string | null)
 export async function canSeeOffer(offerId: string, userId: string) {
   const { data: o } = await db
     .from("offers")
-    .select("group_id, holder_id, current_tier, offer_tiers(idx, user_ids)")
+    .select("group_id, holder_id, current_tier, offer_tiers(idx, user_ids, opened_at)")
     .eq("id", offerId)
     .single();
   if (!o) return { visible: false as const };
   const roles = await getRoles(o.group_id, userId);
   const isManager = roles.includes("owner") || roles.includes("admin");
-  const reached = (o.offer_tiers as { idx: number; user_ids: string[] }[]).some(
-    (t) => t.idx <= o.current_tier && t.user_ids.includes(userId),
+  const reached = (o.offer_tiers as { idx: number; user_ids: string[]; opened_at: string | null }[]).some(
+    (t) => t.opened_at !== null && t.user_ids.includes(userId),
   );
   const { data: hs } = await db.from("handoffs").select("id").eq("offer_id", offerId).eq("buyer_id", userId).limit(1);
   const visible = o.holder_id === userId || isManager || reached || (hs?.length ?? 0) > 0;

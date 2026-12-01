@@ -170,7 +170,7 @@ function HomePage() {
                   </Link>
                   <div className="flex shrink-0 gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/g/$groupId" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>Offer it up</Link>
+                      <Link to="/g/$groupId/offer/$gameId" params={{ groupId: g.groupId, gameId: g.gameId }}>Offer it up</Link>
                     </Button>
                     <Button asChild size="sm" variant="ghost">
                       <Link to="/g/$groupId/trades" params={{ groupId: g.groupId }} search={{ new: true, game: g.gameId }}>

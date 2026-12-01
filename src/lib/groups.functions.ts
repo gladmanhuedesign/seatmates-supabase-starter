@@ -165,7 +165,7 @@ export const getHome = createServerFn({ method: "GET" })
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
-    const { data: tierRows } = await db.from("offer_tiers").select("offer_id, idx").contains("user_ids", [me]);
+    const { data: tierRows } = await db.from("offer_tiers").select("offer_id, opened_at").contains("user_ids", [me]);
     const offerIds = [...new Set((tierRows ?? []).map((t) => t.offer_id))];
     let offersToMe: { id: string; opponent: string; startsAt: string; seats: number; priceCents: number; holder: string; claimed: boolean }[] = [];
     if (offerIds.length) {
@@ -176,7 +176,7 @@ export const getHome = createServerFn({ method: "GET" })
         .eq("status", "open");
       const names = await profileNames((offers ?? []).map((o) => o.holder_id));
       offersToMe = (offers ?? [])
-        .filter((o) => (tierRows ?? []).some((t) => t.offer_id === o.id && t.idx <= o.current_tier))
+        .filter((o) => (tierRows ?? []).some((t) => t.offer_id === o.id && t.opened_at !== null))
         .map((o) => {
           const g = o.team_games as unknown as { starts_at: string; opponent_name: string };
           return {

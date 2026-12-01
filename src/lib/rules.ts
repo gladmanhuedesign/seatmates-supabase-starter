@@ -49,6 +49,11 @@ export function paymentWindowHours(hoursUntilGame: number, baseHours = 4): numbe
 }
 
 export type TierSource = "inner" | "group" | "outer";
+export type OfferSelection = {
+  innerUserIds: string[];
+  groupUserIds: string[];
+  includeOuter: boolean;
+};
 export const DEFAULT_TIER_ORDER: TierSource[] = ["inner", "group", "outer"];
 export const TIER_LABELS: Record<TierSource, string> = {
   inner: "Inner circle",
@@ -94,6 +99,40 @@ export function buildTiers(
       ids.push(id);
     }
     if (ids.length > 0) tiers.push({ source, label: TIER_LABELS[source], userIds: ids });
+  }
+  return tiers;
+}
+
+/**
+ * Builds only the audiences opened now. Inner-circle and group selections are
+ * exact people; outer circles are always the whole eligible audience. People
+ * already reached are excluded so an expansion never notifies them twice.
+ */
+export function buildSelectedTiers(
+  selection: OfferSelection,
+  sources: Record<TierSource, string[]>,
+  holderId: string,
+  excludeUserIds: Iterable<string> = [],
+): { source: TierSource; label: string; userIds: string[] }[] {
+  const seen = new Set<string>(excludeUserIds);
+  seen.add(holderId);
+  const tiers: { source: TierSource; label: string; userIds: string[] }[] = [];
+  for (const source of DEFAULT_TIER_ORDER) {
+    const eligible = new Set(sources[source]);
+    const requested = source === "inner"
+      ? selection.innerUserIds
+      : source === "group"
+        ? selection.groupUserIds
+        : selection.includeOuter
+          ? sources.outer
+          : [];
+    const userIds: string[] = [];
+    for (const id of requested) {
+      if (!eligible.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      userIds.push(id);
+    }
+    if (userIds.length) tiers.push({ source, label: TIER_LABELS[source], userIds });
   }
   return tiers;
 }

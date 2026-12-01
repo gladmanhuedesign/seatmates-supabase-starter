@@ -3,7 +3,7 @@
 ## Open
 - [ ] Approval emails to waitlist people — sends once the rowbird.app email domain is set up (until then they learn on their next sign-up try)
 - [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured
-- [ ] Signed-in verification of the Home draft cards, profile hub, avatar upload, settings (password change, notification switches, delete account), resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
+- [ ] Signed-in verification of the full-page offer flow, Home draft cards, profile hub, avatar upload, settings (password change, notification switches, delete account), resizing, scheduled drafts, trade exchange, older chat/live messages, and doubleheaders — this user-managed Supabase cannot provide a test session
 - [ ] Click through the unified chat, trades and the group wizard while signed in (can't be checked from here: this project's Supabase is user-managed, so no test session can be minted)
 - [ ] Add Telnyx keys (waiting on user)
 - [ ] Enable Email provider in Supabase; set Site URL to https://rowbird.app (after the domain is connected) and add https://rowbird.app/** plus the preview URL under Redirect URLs (waiting on user)
@@ -13,6 +13,8 @@
 - (none)
 
 ## New this ask
+- [x] Full-page Can't go offer flow with searchable inner-circle/group-member subsets, all-or-nothing group members' inner circles, private recipient lists, and individual/whole-audience expansion without re-notifying existing recipients
+- [x] Verified 118 tests, TypeScript, clean preview build, and existing opened-tier data compatibility; signed-in visual testing remains unavailable with this user-managed Supabase
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
 - [x] Collapsible By weekday / My favorites / My picks panels in the draft room, remembered per group on this device
 

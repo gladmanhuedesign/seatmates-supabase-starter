@@ -39,6 +39,7 @@ import { Route as AuthenticatedGGroupIdLedgerRouteImport } from './routes/_authe
 import { Route as AuthenticatedGGroupIdPrefsRouteImport } from './routes/_authenticated/g.$groupId_.prefs'
 import { Route as AuthenticatedGGroupIdSetupRouteImport } from './routes/_authenticated/g.$groupId_.setup'
 import { Route as AuthenticatedGGroupIdTradesRouteImport } from './routes/_authenticated/g.$groupId_.trades'
+import { Route as AuthenticatedGGroupIdOfferGameIdRouteImport } from './routes/_authenticated/g.$groupId_.offer.$gameId'
 import { Route as AuthenticatedGGroupIdTradesTradeIdRouteImport } from './routes/_authenticated/g.$groupId_.trades.$tradeId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -204,6 +205,12 @@ const AuthenticatedGGroupIdTradesRoute =
     path: '/g/$groupId/trades',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGGroupIdOfferGameIdRoute =
+  AuthenticatedGGroupIdOfferGameIdRouteImport.update({
+    id: '/g/$groupId_/offer/$gameId',
+    path: '/g/$groupId/offer/$gameId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdTradesTradeIdRoute =
   AuthenticatedGGroupIdTradesTradeIdRouteImport.update({
     id: '/$tradeId',
@@ -241,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/g/$groupId/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/g/$groupId/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
 }
 export interface FileRoutesByTo {
@@ -273,6 +281,7 @@ export interface FileRoutesByTo {
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/g/$groupId/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/g/$groupId/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
 }
 export interface FileRoutesById {
@@ -307,6 +316,7 @@ export interface FileRoutesById {
   '/_authenticated/g/$groupId_/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/_authenticated/g/$groupId_/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/_authenticated/g/$groupId_/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/_authenticated/g/$groupId_/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/_authenticated/g/$groupId_/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
 }
 export interface FileRouteTypes {
@@ -341,6 +351,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
+    | '/g/$groupId/offer/$gameId'
     | '/g/$groupId/trades/$tradeId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
+    | '/g/$groupId/offer/$gameId'
     | '/g/$groupId/trades/$tradeId'
   id:
     | '__root__'
@@ -406,6 +418,7 @@ export interface FileRouteTypes {
     | '/_authenticated/g/$groupId_/prefs'
     | '/_authenticated/g/$groupId_/setup'
     | '/_authenticated/g/$groupId_/trades'
+    | '/_authenticated/g/$groupId_/offer/$gameId'
     | '/_authenticated/g/$groupId_/trades/$tradeId'
   fileRoutesById: FileRoutesById
 }
@@ -632,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGGroupIdTradesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/g/$groupId_/offer/$gameId': {
+      id: '/_authenticated/g/$groupId_/offer/$gameId'
+      path: '/g/$groupId/offer/$gameId'
+      fullPath: '/g/$groupId/offer/$gameId'
+      preLoaderRoute: typeof AuthenticatedGGroupIdOfferGameIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/g/$groupId_/trades/$tradeId': {
       id: '/_authenticated/g/$groupId_/trades/$tradeId'
       path: '/$tradeId'
@@ -680,6 +700,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGGroupIdPrefsRoute: typeof AuthenticatedGGroupIdPrefsRoute
   AuthenticatedGGroupIdSetupRoute: typeof AuthenticatedGGroupIdSetupRoute
   AuthenticatedGGroupIdTradesRoute: typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  AuthenticatedGGroupIdOfferGameIdRoute: typeof AuthenticatedGGroupIdOfferGameIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -706,6 +727,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGGroupIdSetupRoute: AuthenticatedGGroupIdSetupRoute,
   AuthenticatedGGroupIdTradesRoute:
     AuthenticatedGGroupIdTradesRouteWithChildren,
+  AuthenticatedGGroupIdOfferGameIdRoute: AuthenticatedGGroupIdOfferGameIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

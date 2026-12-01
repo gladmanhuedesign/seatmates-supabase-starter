@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getHome, getGroups, getGroup, getCircles, getLedger, getAwayGames } from "./groups.functions";
 import { getMe } from "./profile.functions";
-import { getOffer } from "./offers.functions";
+import { getOffer, getOfferAudience } from "./offers.functions";
 import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, getGroupChat, getOfferChat } from "./chat.functions";
 import { getTrade, getTrades } from "./trades.functions";
 import { getNotifications } from "./notifications.functions";
@@ -19,6 +19,11 @@ export const ledgerQuery = (groupId: string) =>
   queryOptions({ queryKey: ["ledger", groupId], queryFn: () => getLedger({ data: { groupId } }) });
 export const offerQuery = (offerId: string) =>
   queryOptions({ queryKey: ["offer", offerId], queryFn: () => getOffer({ data: { offerId } }) });
+export const offerAudienceQuery = (groupId: string, offerId?: string) =>
+  queryOptions({
+    queryKey: ["offer-audience", groupId, offerId ?? "new"],
+    queryFn: () => getOfferAudience({ data: { groupId, ...(offerId ? { offerId } : {}) } }),
+  });
 export const groupChatQuery = (groupId: string) =>
   queryOptions({ queryKey: ["group-chat", groupId], queryFn: () => getGroupChat({ data: { groupId } }), refetchInterval: 30_000 });
 export const offerChatQuery = (offerId: string) =>

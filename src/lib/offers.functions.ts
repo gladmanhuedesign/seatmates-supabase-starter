@@ -9,11 +9,13 @@ import {
   canSeeOffer,
   completeHandoff,
   createOfferRecord,
+  expandOfferRecord,
   openNextOfferTier,
   getRoles,
   profileNames,
   requireRole,
   tickOffers,
+  tierSources,
 } from "./access.server";
 import { requestOrigin } from "./origin.server";
 import { actorFor, forwardAction, nextHandoffStatus, type HandoffAction, type HandoffStatus } from "./rules";
@@ -21,6 +23,16 @@ import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 
 const uuid = z.string().uuid();
+
+const offerSelectionSchema = z.object({
+  innerUserIds: z.array(uuid).max(200),
+  groupUserIds: z.array(uuid).max(12),
+  includeOuter: z.boolean(),
+}).superRefine((value, ctx) => {
+  if (new Set(value.innerUserIds).size !== value.innerUserIds.length) ctx.addIssue({ code: "custom", path: ["innerUserIds"], message: "Pick each person once" });
+  if (new Set(value.groupUserIds).size !== value.groupUserIds.length) ctx.addIssue({ code: "custom", path: ["groupUserIds"], message: "Pick each person once" });
+  if (!value.includeOuter && value.innerUserIds.length + value.groupUserIds.length === 0) ctx.addIssue({ code: "custom", message: "Pick at least one person" });
+});
 
 export const createOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -37,13 +49,29 @@ export const createOffer = createServerFn({ method: "POST" })
           .array(z.enum(["inner", "group", "outer"]))
           .min(1)
           .max(3)
-          .refine((a) => new Set(a).size === a.length, "Pick each group once"),
+          .refine((a) => new Set(a).size === a.length, "Pick each group once")
+          .optional(),
+        selection: offerSelectionSchema.optional(),
+      })
+      .superRefine((value, ctx) => {
+        if (!!value.audiences === !!value.selection) ctx.addIssue({ code: "custom", message: "Choose the offer recipients" });
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId);
-    const id = await createOfferRecord({ ...data, holderId: context.userId, origin: requestOrigin() });
+    const id = await createOfferRecord({
+      groupId: data.groupId,
+      gameId: data.gameId,
+      seats: data.seats,
+      priceCents: data.priceCents,
+      note: data.note,
+      claimRule: data.claimRule,
+      ...(data.audiences ? { audiences: data.audiences } : {}),
+      ...(data.selection ? { selection: data.selection } : {}),
+      holderId: context.userId,
+      origin: requestOrigin(),
+    });
     return { id };
   });
 
@@ -53,6 +81,50 @@ export const offerToNextGroup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const label = await openNextOfferTier(data.offerId, context.userId, requestOrigin());
     return { label };
+  });
+
+export const expandOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ offerId: uuid, selection: offerSelectionSchema }).parse(d))
+  .handler(async ({ data, context }) => {
+    return expandOfferRecord(data.offerId, context.userId, data.selection, requestOrigin());
+  });
+
+export const getOfferAudience = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ groupId: uuid, offerId: uuid.optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId);
+    const excluded = new Set<string>([context.userId]);
+    if (data.offerId) {
+      const { data: offer } = await db
+        .from("offers")
+        .select("group_id, holder_id, status, offer_tiers(user_ids, opened_at)")
+        .eq("id", data.offerId)
+        .single();
+      if (!offer || offer.group_id !== data.groupId) throw new Error("Offer not found");
+      if (offer.holder_id !== context.userId) throw new Error("Only the holder can choose more people");
+      if (offer.status !== "open") throw new Error("This offer isn't open");
+      const tiers = offer.offer_tiers as { user_ids: string[]; opened_at: string | null }[];
+      for (const id of tiers.filter((t) => t.opened_at !== null).flatMap((t) => t.user_ids)) excluded.add(id);
+    }
+    const sources = await tierSources(data.groupId, context.userId);
+    const clean = (ids: string[]) => [...new Set(ids)].filter((id) => !excluded.has(id));
+    const inner = clean(sources.inner);
+    const group = clean(sources.group);
+    const outer = clean(sources.outer);
+    const [names, { data: memberships }] = await Promise.all([
+      profileNames([...inner, ...group]),
+      db.from("group_members").select("user_id, color").eq("group_id", data.groupId),
+    ]);
+    const colors = new Map((memberships ?? []).map((m) => [m.user_id, m.color]));
+    const person = (id: string) => ({
+      userId: id,
+      name: names.get(id)?.name ?? "Member",
+      avatar: names.get(id)?.avatar ?? null,
+      color: colors.get(id) ?? 0,
+    });
+    return { inner: inner.map(person), group: group.map(person), outerCount: outer.length };
   });
 
 export const getOffer = createServerFn({ method: "POST" })
@@ -75,7 +147,8 @@ export const getOffer = createServerFn({ method: "POST" })
     const claims = o.claims as { user_id: string; created_at: string }[];
     const { data: handoffs } = await db.from("handoffs").select("*").eq("offer_id", o.id).order("created_at", { ascending: false });
     const active = (handoffs ?? []).find((h) => h.status !== "lapsed") ?? null;
-    const ids = [o.holder_id, ...claims.map((c) => c.user_id), ...(active ? [active.buyer_id, active.sender_id] : [])];
+    const tiers = (o.offer_tiers as { idx: number; label: string; user_ids: string[]; opened_at: string | null }[]).sort((a, b) => a.idx - b.idx);
+    const ids = [o.holder_id, ...claims.map((c) => c.user_id), ...tiers.flatMap((t) => t.user_ids), ...(active ? [active.buyer_id, active.sender_id] : [])];
     const names = await profileNames(ids);
     const isOwner = access.roles?.includes("owner") ?? false;
 
@@ -108,7 +181,6 @@ export const getOffer = createServerFn({ method: "POST" })
         buyerEmail,
       };
     }
-    const tiers = (o.offer_tiers as { idx: number; label: string; user_ids: string[]; opened_at: string | null }[]).sort((a, b) => a.idx - b.idx);
     const game = o.team_games as unknown as { starts_at: string; opponent_name: string; opponent_logo: string | null; moved_at: string | null };
     return {
       id: o.id,
@@ -130,7 +202,13 @@ export const getOffer = createServerFn({ method: "POST" })
       canClaim: !!access.reached && !isHolder && o.status === "open",
       claimCount: claims.length,
       claims: canManage ? claims.map((c) => ({ userId: c.user_id, name: names.get(c.user_id)?.name ?? "", at: c.created_at })) : [],
-      tiers: canManage ? tiers.map((t) => ({ idx: t.idx, label: t.label, count: t.user_ids.length, opened: !!t.opened_at })) : [],
+      tiers: canManage ? tiers.map((t) => ({
+        idx: t.idx,
+        label: t.label,
+        count: t.user_ids.length,
+        opened: !!t.opened_at,
+        people: t.user_ids.map((userId) => ({ userId, name: names.get(userId)?.name ?? "Member" })),
+      })) : [],
       handoff,
     };
   });

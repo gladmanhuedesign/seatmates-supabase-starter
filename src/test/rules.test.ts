@@ -19,6 +19,7 @@ describe("group people", () => {
   });
 });
 import {
+  buildSelectedTiers,
   buildTiers,
   initialHandoffStatus,
   isPaymentLapsed,
@@ -86,6 +87,34 @@ describe("offer tiers", () => {
     const built = buildTiers(offerOrderFor(["inner", "group"]), { inner: [], group: ["b"], outer: ["c"] }, "h");
     expect(built.map((t) => t.source)).toEqual(["group", "outer"]);
     expect(openedTierCount(built, ["inner", "group"])).toBe(1);
+  });
+  it("opens exact inner-circle and group-member subsets only", () => {
+    const built = buildSelectedTiers(
+      { innerUserIds: ["a"], groupUserIds: ["c"], includeOuter: false },
+      { inner: ["a", "b"], group: ["b", "c"], outer: ["d"] },
+      "h",
+    );
+    expect(built.map((t) => ({ source: t.source, userIds: t.userIds }))).toEqual([
+      { source: "inner", userIds: ["a"] },
+      { source: "group", userIds: ["c"] },
+    ]);
+  });
+  it("opens the whole outer audience while notifying overlapping people only once", () => {
+    const built = buildSelectedTiers(
+      { innerUserIds: ["a"], groupUserIds: [], includeOuter: true },
+      { inner: ["a"], group: ["c"], outer: ["a", "b", "b"] },
+      "h",
+    );
+    expect(built.map((t) => t.userIds)).toEqual([["a"], ["b"]]);
+  });
+  it("excludes existing recipients but preserves their original offer access", () => {
+    const built = buildSelectedTiers(
+      { innerUserIds: ["a", "b"], groupUserIds: ["b", "c"], includeOuter: false },
+      { inner: ["a", "b"], group: ["b", "c"], outer: [] },
+      "h",
+      ["a"],
+    );
+    expect(built.map((t) => t.userIds)).toEqual([["b"], ["c"]]);
   });
 });
 

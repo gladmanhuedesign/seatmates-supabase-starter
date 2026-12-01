@@ -7,7 +7,6 @@ import { GroupBack, GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
 import { GroupHero } from "@/components/group-hero";
-import { OfferDialog } from "@/components/offer-dialog";
 import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -43,7 +42,6 @@ function SeasonPage() {
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(groupQuery(groupId));
   const view = search.view ?? "list";
-  const [offerFor, setOfferFor] = useState<{ game: (typeof data.games)[number]; seats: string[] } | null>(null);
   const [dayGames, setDayGames] = useState<(typeof data.games)>([]);
   const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
 
@@ -231,7 +229,7 @@ function SeasonPage() {
                   if (myFree.length) {
                     return (
                       <div className="mt-2 flex gap-2 border-t pt-2">
-                        <Button size="sm" variant="outline" onClick={() => setOfferFor({ game: g, seats: myFree })}>Offer it up</Button>
+                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
                         <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades", params: { groupId }, search: { new: true } })}>Trade it</Button>
                       </div>
                     );
@@ -249,10 +247,6 @@ function SeasonPage() {
             );
           })}
         </div>
-      )}
-
-      {offerFor && (
-        <OfferDialog open onOpenChange={(o) => !o && setOfferFor(null)} groupId={groupId} game={offerFor.game} mySeats={offerFor.seats} />
       )}
 
       <Sheet open={dayGames.length > 0} onOpenChange={(open) => { if (!open) setDayGames([]); }}>
@@ -301,7 +295,6 @@ function GameSheet({
   reservedSeats: string[];
   onClose: () => void;
 }) {
-  const [offerOpen, setOfferOpen] = useState(false);
   const offeredSeats = new Set([...offers.flatMap((o) => o.seats), ...reservedSeats]);
   const mySeats = seats.filter((s) => s.holder_id === me && !offeredSeats.has(s.seat)).map((s) => s.seat);
   const future = new Date(game.starts_at).getTime() > Date.now();
@@ -341,10 +334,9 @@ function GameSheet({
             </Button>
           ))}
           {future && mySeats.length > 0 && (
-            <Button className="h-11 w-full" onClick={() => setOfferOpen(true)}>Can't go? Offer it</Button>
+            <Button className="h-11 w-full" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: game.id } })}>Can't go? Offer it</Button>
           )}
         </div>
-        {offerOpen && <OfferDialog open={offerOpen} onOpenChange={setOfferOpen} groupId={groupId} game={game} mySeats={mySeats} />}
       </SheetContent>
     </Sheet>
   );

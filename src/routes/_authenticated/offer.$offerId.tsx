@@ -1,15 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { ChatPanel } from "@/components/chat-panel";
+import { OfferRecipientPicker } from "@/components/offer-recipient-picker";
 import { Button } from "@/components/ui/button";
-import { offerChatQuery, offerQuery } from "@/lib/queries";
-import { awardOffer, claimOffer, handoffStep, makeOfferFree, offerToNextGroup, withdrawOffer, type getOffer } from "@/lib/offers.functions";
-import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks } from "@/lib/rules";
+import { offerAudienceQuery, offerChatQuery, offerQuery } from "@/lib/queries";
+import { awardOffer, claimOffer, expandOffer, handoffStep, makeOfferFree, offerToNextGroup, withdrawOffer, type getOffer } from "@/lib/offers.functions";
+import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks, type OfferSelection } from "@/lib/rules";
 import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/offer/$offerId")({
@@ -51,6 +52,7 @@ function OfferPage() {
   const free = useServerFn(makeOfferFree);
   const widen = useServerFn(offerToNextGroup);
   const [busy, setBusy] = useState(false);
+  const [expanding, setExpanding] = useState(false);
 
   const back = <Link to="/home" aria-label="Back" className="-ml-1 p-1"><ArrowLeft className="size-5" /></Link>;
   if (!o) {
@@ -169,7 +171,15 @@ function OfferPage() {
               {o.tiers.map((t) => (
                 <li key={t.idx} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${t.opened ? "bg-card" : "bg-muted text-muted-foreground"}`}>
                   <span className="font-mono text-xs">{t.idx + 1}</span>
-                  <span className="flex-1 font-semibold">{t.label}</span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block font-semibold">{t.label}</span>
+                    {t.opened && t.people.length > 0 && (
+                      <details className="mt-1 text-xs text-muted-foreground">
+                        <summary className="cursor-pointer font-semibold">View people</summary>
+                        <p className="mt-1">{t.people.map((p) => p.name).join(", ")}</p>
+                      </details>
+                    )}
+                  </div>
                   <span>{t.count} {t.count === 1 ? "person" : "people"}</span>
                   {t.idx === o.currentTier && o.tierDeadline && o.claims.length === 0 && <span className="text-xs text-accent">next in {timeLeft(o.tierDeadline).replace(" left", "")}</span>}
                   {t.opened && t.idx !== o.currentTier && <Check className="size-4 text-primary" />}
@@ -178,7 +188,7 @@ function OfferPage() {
             </ol>
             {(() => {
               const next = o.status === "open" ? o.tiers.find((t) => t.idx === o.currentTier + 1) : undefined;
-              return next ? (
+              return next && o.isHolder ? (
                 <div className="mt-3 space-y-1.5">
                   <p className="text-xs text-muted-foreground">Groups you didn't pick stay quiet until you send it on.</p>
                   <Button variant="outline" className="w-full" disabled={busy} onClick={() => run(() => widen({ data: { offerId } }), `Sent to ${next.label}`)}>
@@ -187,6 +197,14 @@ function OfferPage() {
                 </div>
               ) : null;
             })()}
+            {o.isHolder && (
+              <div className="mt-3 border-t pt-3">
+                <Button variant={expanding ? "ghost" : "outline"} className="w-full" onClick={() => setExpanding((open) => !open)}>
+                  <UserPlus className="size-4" /> {expanding ? "Close people picker" : "Add people"}
+                </Button>
+                {expanding && <OfferExpansion offerId={offerId} groupId={o.groupId} onClose={() => setExpanding(false)} />}
+              </div>
+            )}
           </Section>
           <Button variant="ghost" className="w-full text-destructive" disabled={busy} onClick={() => confirm("Pull this offer back?") && run(() => withdraw({ data: { offerId, reason: "withdrawn" } }), "Offer pulled back")}>
             Pull back offer
@@ -194,6 +212,39 @@ function OfferPage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+function OfferExpansion({ offerId, groupId, onClose }: { offerId: string; groupId: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const expand = useServerFn(expandOffer);
+  const audienceQuery = useQuery(offerAudienceQuery(groupId, offerId));
+  const [selection, setSelection] = useState<OfferSelection>({ innerUserIds: [], groupUserIds: [], includeOuter: false });
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const result = await expand({ data: { offerId, selection } });
+      await qc.invalidateQueries();
+      toast.success(`Sent to ${result.count} new ${result.count === 1 ? "person" : "people"}`);
+      onClose();
+    } catch (error) {
+      toast.error(errMsg(error));
+    }
+    setBusy(false);
+  }
+
+  if (audienceQuery.isLoading) return <p className="mt-3 text-center text-sm text-muted-foreground">Loading people…</p>;
+  if (audienceQuery.error) return <p className="mt-3 text-center text-sm text-destructive">{errMsg(audienceQuery.error)}</p>;
+  if (!audienceQuery.data) return null;
+
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border bg-secondary/20 p-3">
+      <p className="text-xs text-muted-foreground">Everyone already included keeps their access. Only new recipients are notified.</p>
+      <OfferRecipientPicker audience={audienceQuery.data} value={selection} onChange={setSelection} disabled={busy} />
+      <Button className="w-full" disabled={busy} onClick={submit}>{busy ? "Adding…" : "Send to newly selected people"}</Button>
+    </div>
   );
 }
 
