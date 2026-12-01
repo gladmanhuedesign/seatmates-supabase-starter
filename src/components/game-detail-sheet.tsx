@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
-import { Ban, Heart } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Ban, Heart, X } from "lucide-react";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { MemberAvatar } from "@/components/member-avatar";
 import { TeamBadge } from "@/components/team-badge";
@@ -57,24 +57,30 @@ export function GameDetailSheet({
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl p-0">
-        <header className="relative h-56 shrink-0 overflow-hidden bg-linear-to-br from-field to-background sm:h-64">
-          {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />}
-          <div className="absolute inset-0 bg-linear-to-b from-black/40 via-black/30 to-background" />
-          <div className="absolute inset-x-0 bottom-0 space-y-3 px-5 pb-4 sm:px-7">
-            <div className="flex items-center gap-3 sm:gap-5">
+      <SheetContent side="bottom" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl p-0 [&>button]:hidden">
+        <header className="relative h-72 shrink-0 overflow-hidden bg-linear-to-br from-field to-background sm:h-80">
+          {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full scale-110 object-cover blur-[3px] brightness-[0.55]" />}
+          <div className="absolute inset-0 bg-linear-to-b from-black/50 via-black/40 to-background" />
+          <SheetClose className="absolute right-3 top-3 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
+            <X className="size-5" />
+            <span className="sr-only">Close</span>
+          </SheetClose>
+          <div className="absolute inset-x-0 bottom-0 space-y-4 px-5 pb-4 text-center sm:px-7">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
               <TeamSide name={game.opponent_name} leagueId={home.leagueId} colors={awayColors} />
               <span className="font-display text-2xl text-chalk/70">@</span>
               <TeamSide name={home.name} leagueId={home.leagueId} colors={home.colors} />
             </div>
-            <div>
+            <div className="space-y-1">
               <SheetTitle className="sr-only">{game.opponent_name} at {home.name}</SheetTitle>
-              <SheetDescription className="font-mono text-sm text-chalk/90">
-                {gameDate(game.starts_at)} · {gameTime(game.starts_at)} · {groupName}
+              <SheetDescription className="font-mono text-base font-semibold text-chalk sm:text-lg">
+                {gameDate(game.starts_at)} · {gameTime(game.starts_at)}
               </SheetDescription>
+              {photo?.venue && <p className="text-sm text-chalk/85">{photo.venue}</p>}
+              <p className="text-sm text-chalk/70">{groupName}</p>
               {photo && (
-                <a href={photo.source} target="_blank" rel="noreferrer" className="mt-1 block truncate text-[10px] text-chalk/60">
-                  {photo.venue} · Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
+                <a href={photo.source} target="_blank" rel="noreferrer" className="mx-auto block max-w-full truncate pt-2 text-[10px] text-chalk/50">
+                  Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
                 </a>
               )}
             </div>
@@ -159,8 +165,8 @@ export function GameDetailSheet({
 
 function TeamSide({ name, leagueId, colors }: { name: string; leagueId: number | null; colors: TeamColors | null }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-      <TeamBadge leagueId={leagueId} colors={colors} size={48} className="shrink-0 drop-shadow-lg" />
+    <div className="flex min-w-0 flex-col items-center gap-2">
+      <TeamBadge leagueId={leagueId} colors={colors} size={52} className="shrink-0 drop-shadow-lg" />
       <span className="min-w-0 font-display text-lg leading-tight text-chalk drop-shadow sm:text-2xl">{name}</span>
     </div>
   );
