@@ -17,9 +17,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 type Search = { view?: "list" | "calendar" };
 
 export const Route = createFileRoute("/_authenticated/tickets")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => (s["view"] === "calendar" || s["view"] === "list" ? { view: s["view"] } : {}),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "My tickets — Rowbird" },
       { name: "description", content: "Every game you hold, next game first." },
       { property: "og:title", content: "My tickets — Rowbird" },

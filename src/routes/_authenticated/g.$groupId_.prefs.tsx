@@ -27,10 +27,12 @@ import {
 type Search = { view?: "list" | "calendar" };
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/prefs")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search =>
     s["view"] === "calendar" || s["view"] === "list" ? { view: s["view"] } : {},
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Games you can go to — Rowbird" },
       { name: "description", content: "Say which games you can't go to and which you really want." },
       { property: "og:title", content: "Games you can go to — Rowbird" },

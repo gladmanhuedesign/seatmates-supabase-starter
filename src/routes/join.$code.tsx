@@ -10,8 +10,10 @@ import { Button } from "@/components/ui/button";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/join/$code")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "You're invited — Rowbird" },
       { name: "description", content: "Join your group's season tickets on Rowbird." },
       { property: "og:title", content: "You're invited — Rowbird" },

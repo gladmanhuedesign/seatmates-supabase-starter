@@ -17,6 +17,7 @@ import { calendarDayChoice } from "@/lib/rules";
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
 
 export const Route = createFileRoute("/_authenticated/g/$groupId")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["game"] === "string" ? { game: s["game"] } : {}),
     ...(typeof s["holder"] === "string" ? { holder: s["holder"] } : {}),
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/g/$groupId")({
   }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Group season — Rowbird" },
       { name: "description", content: "Your group's season: every home game and who holds it." },
       { property: "og:title", content: "Group season — Rowbird" },

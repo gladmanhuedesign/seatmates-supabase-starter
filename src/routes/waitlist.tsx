@@ -14,7 +14,8 @@ import { OTHER_TEAM, waitlistEntrySchema, type WaitlistEntry } from "@/lib/waitl
 const teamsQuery = queryOptions({ queryKey: ["waitlist-teams"], queryFn: () => listWaitlistTeams(), staleTime: 60 * 60 * 1000 });
 
 export const Route = createFileRoute("/waitlist")({
-  head: () => marketingHead("Join the Rowbird waitlist", "Tell us your team and how many people share your season tickets. We're letting groups in a few at a time."),
+  staticData: { sitemap: true },
+  head: () => marketingHead("/waitlist", "Join the Rowbird waitlist · Season ticket sharing app", "Tell us your team and how many people share your season tickets. We're letting groups in a few at a time."),
   loader: ({ context }) => context.queryClient.ensureQueryData(teamsQuery),
   component: Waitlist,
   errorComponent: () => <MarketingShell><p className="mx-auto max-w-md px-5 py-20 text-center text-muted-foreground">The waitlist couldn't load. Refresh to try again.</p></MarketingShell>,

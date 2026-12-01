@@ -14,8 +14,10 @@ import { errMsg, gameTime } from "@/lib/format";
 import { groupPeopleSchema, isWeekendGame } from "@/lib/rules";
 
 export const Route = createFileRoute("/_authenticated/groups_/new")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "New group — Rowbird" },
       { name: "description", content: "Set up your shared season-ticket group." },
       { property: "og:title", content: "New group — Rowbird" },

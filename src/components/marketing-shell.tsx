@@ -58,7 +58,11 @@ export function CtaBand() {
   );
 }
 
-export function marketingHead(title: string, description: string) {
+export const SITE_URL = "https://rowbird.app";
+const OG_IMAGE = `${SITE_URL}/og/rowbird-og.png`;
+
+export function marketingHead(path: string, title: string, description: string, jsonLd: object[] = []) {
+  const url = `${SITE_URL}${path}`;
   return {
     meta: [
       { title },
@@ -66,7 +70,16 @@ export function marketingHead(title: string, description: string) {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: url },
+      { property: "og:site_name", content: "Rowbird" },
+      { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Rowbird — split season tickets with friends. MLB, NBA, NHL." },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: OG_IMAGE },
     ],
+    links: [{ rel: "canonical", href: url }],
+    scripts: jsonLd.map((data) => ({ type: "application/ld+json", children: JSON.stringify(data) })),
   };
 }

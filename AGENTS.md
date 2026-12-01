@@ -57,3 +57,4 @@ use the editor.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
 - Home hero: Wikimedia photos of 12 teams (`getHomeStadiumPhotos`, 24h cache). Why: no stored images.
 - `game_favorites` seeded from "want" prefs by trigger when a draft opens. Why: both start paths; unstarring sticks.
+- Sitemap is router-derived; every route sets `staticData.sitemap`. Marketing heads go through `marketingHead(path,…)`; app pages carry noindex per route. Why: index only marketing pages.

@@ -54,8 +54,10 @@ const FAQ = [
 ];
 
 export const Route = createFileRoute("/_authenticated/profile_/help")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Help — Rowbird" },
       { name: "description", content: "How Rowbird works: season splits, offers, trades, dues and your account." },
       { property: "og:title", content: "Help — Rowbird" },

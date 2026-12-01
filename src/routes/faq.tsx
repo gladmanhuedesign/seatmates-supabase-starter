@@ -3,7 +3,20 @@ import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-s
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/faq")({
-  head: () => marketingHead("Rowbird FAQ", "Answers about leagues, payments, privacy and getting off the Rowbird waitlist."),
+  staticData: { sitemap: true },
+  head: () =>
+    marketingHead(
+      "/faq",
+      "Season ticket sharing FAQ · Rowbird",
+      "Answers about leagues, payments, privacy and getting off the Rowbird waitlist.",
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: QA.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+        },
+      ],
+    ),
   component: Faq,
 });
 
@@ -20,12 +33,17 @@ function Faq() {
   return (
     <MarketingShell>
       <section className="mx-auto max-w-3xl px-5 py-14 md:py-20">
-        <h1 className="font-display text-5xl font-extrabold leading-none md:text-6xl">Questions</h1>
+        <h1 className="font-display text-5xl font-extrabold leading-none md:text-6xl">Rowbird FAQ: sharing season tickets</h1>
         <Accordion type="single" collapsible className="mt-10">
           {QA.map((x) => (
             <AccordionItem key={x.q} value={x.q}>
               <AccordionTrigger className="text-left font-display text-lg">{x.q}</AccordionTrigger>
-              <AccordionContent className="text-base text-muted-foreground">{x.a}</AccordionContent>
+              {/* Always rendered so answers are in the server HTML; closed answers collapse to zero height and become invisible once the close animation ends. */}
+              <AccordionContent
+                forceMount
+                outerClassName="data-[state=closed]:h-0 data-[state=closed]:invisible transition-[visibility] duration-200"
+                className="text-base text-muted-foreground"
+              >{x.a}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

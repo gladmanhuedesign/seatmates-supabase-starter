@@ -14,6 +14,7 @@ import { cashAppLink, needsUnclaimedWarning, paypalLink, venmoLinks, type OfferS
 import { errMsg, formatMoneySafe, gameDate, gameTime, timeLeft } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/offer/$offerId")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Game offer — Rowbird" },

@@ -23,8 +23,10 @@ const emailQuery = {
 };
 
 export const Route = createFileRoute("/_authenticated/profile")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Profile — Rowbird" },
       { name: "description", content: "Your name, photo, settings, payment handles and help." },
       { property: "og:title", content: "Profile — Rowbird" },

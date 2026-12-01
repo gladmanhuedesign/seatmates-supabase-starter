@@ -11,6 +11,7 @@ const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSit
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Admin — Rowbird" },
     { name: "description", content: "Review and approve Rowbird waitlist requests." },

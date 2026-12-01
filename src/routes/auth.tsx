@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { redirect?: string; invite?: string; approved?: string } => ({
     ...(typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
     ...(typeof s["invite"] === "string" ? { invite: s["invite"] } : {}),
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/auth")({
   }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Sign in — Rowbird" },
       { name: "description", content: "Sign in to Rowbird." },
       { property: "og:title", content: "Sign in — Rowbird" },

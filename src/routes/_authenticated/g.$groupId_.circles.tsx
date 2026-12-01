@@ -14,8 +14,10 @@ import { createCircle, deleteCircle, leaveCircles, setCircleMember } from "@/lib
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/circles")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Circles — Rowbird" },
       { name: "description", content: "Who hears about your games, and in what order." },
       { property: "og:title", content: "Circles — Rowbird" },

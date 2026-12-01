@@ -12,8 +12,10 @@ import { updateHandles } from "@/lib/account.functions";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/profile_/handles")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Payment handles — Rowbird" },
       { name: "description", content: "The Venmo, Cash App, PayPal and Zelle details a buyer sees during a handoff." },
       { property: "og:title", content: "Payment handles — Rowbird" },

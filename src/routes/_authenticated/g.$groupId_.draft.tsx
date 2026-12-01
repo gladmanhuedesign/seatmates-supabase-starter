@@ -18,8 +18,10 @@ import { getDraft, getFavorites, pickGame, setDraftPickSeconds, startDraft, togg
 import { errMsg, gameDate, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/draft")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Live draft — Rowbird" },
       { name: "description", content: "Pick games together, taking turns." },
       { property: "og:title", content: "Live draft — Rowbird" },

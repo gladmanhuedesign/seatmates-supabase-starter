@@ -11,8 +11,10 @@ import { applySplit, assignSeats } from "@/lib/groups.functions";
 import { errMsg, gameTime, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/assign")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Assign games — Rowbird" },
       { name: "description", content: "Hand out games and seats to members." },
       { property: "og:title", content: "Assign games — Rowbird" },

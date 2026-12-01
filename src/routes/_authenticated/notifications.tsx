@@ -8,6 +8,7 @@ import { markNotificationsRead } from "@/lib/notifications.functions";
 import { notificationsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Notifications — Rowbird" },

@@ -30,6 +30,7 @@ const payload = z.object({
 });
 
 export const Route = createFileRoute("/api/public/sms-hook")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

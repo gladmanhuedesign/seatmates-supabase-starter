@@ -15,8 +15,10 @@ import { recordDues } from "@/lib/groups.functions";
 import { errMsg, formatMoneySafe } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/ledger")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Ledger — Rowbird" },
       { name: "description", content: "Season dues and every game payment." },
       { property: "og:title", content: "Ledger — Rowbird" },

@@ -31,6 +31,7 @@ import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupsQuery } from "
 type Search = { conversation?: string };
 
 export const Route = createFileRoute("/_authenticated/chat")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): Search => ({
     ...(typeof search["conversation"] === "string" ? { conversation: search["conversation"] } : {}),
   }),

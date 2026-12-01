@@ -15,8 +15,10 @@ import { avatarPathFor, makeAvatarBlob } from "@/lib/avatar-upload";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/profile_/edit")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Your profile — Rowbird" },
       { name: "description", content: "Change the name and photo your group sees." },
       { property: "og:title", content: "Your profile — Rowbird" },

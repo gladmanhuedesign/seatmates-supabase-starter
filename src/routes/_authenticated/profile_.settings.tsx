@@ -30,8 +30,10 @@ const emailQuery = {
 };
 
 export const Route = createFileRoute("/_authenticated/profile_/settings")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Settings — Rowbird" },
       { name: "description", content: "Password, ticket transfer email, the emails you get, and deleting your account." },
       { property: "og:title", content: "Settings — Rowbird" },

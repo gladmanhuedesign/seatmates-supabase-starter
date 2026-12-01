@@ -37,6 +37,7 @@ import { errMsg, formatMoneySafe, gameDate } from "@/lib/format";
 type Search = { new?: boolean; to?: string; game?: string };
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/trades")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(s["new"] === true || s["new"] === "1" ? { new: true } : {}),
     ...(typeof s["to"] === "string" ? { to: s["to"] } : {}),

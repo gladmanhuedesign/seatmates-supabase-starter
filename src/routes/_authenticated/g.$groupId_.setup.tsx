@@ -17,8 +17,10 @@ import { applyDuesSplit, changeGroupSize, scheduleDraft, removeMember, resyncSch
 import { errMsg, formatMoneySafe, memberBg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/setup")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Season setup — Rowbird" },
       { name: "description", content: "Package, members, shares and dues." },
       { property: "og:title", content: "Season setup — Rowbird" },

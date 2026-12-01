@@ -1,8 +1,32 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /api/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /api/
 
 User-agent: Twitterbot
 Allow: /
@@ -12,3 +36,17 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /api/
+
+Sitemap: https://rowbird.app/sitemap.xml

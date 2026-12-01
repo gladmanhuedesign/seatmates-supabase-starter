@@ -11,8 +11,10 @@ import { TeamBadge } from "@/components/team-badge";
 import { badgeInk } from "@/lib/team-colors";
 
 export const Route = createFileRoute("/_authenticated/home")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Home — Rowbird" },
       { name: "description", content: "Your games, offers and steps waiting on you." },
       { property: "og:title", content: "Home — Rowbird" },

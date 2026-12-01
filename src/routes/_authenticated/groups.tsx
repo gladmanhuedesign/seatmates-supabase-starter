@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { groupsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/groups")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Groups — Rowbird" },

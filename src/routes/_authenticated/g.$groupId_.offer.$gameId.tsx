@@ -17,6 +17,7 @@ import type { OfferSelection } from "@/lib/rules";
 import { errMsg, gameDate, gameTime } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/offer/$gameId")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Offer a game — Rowbird" },

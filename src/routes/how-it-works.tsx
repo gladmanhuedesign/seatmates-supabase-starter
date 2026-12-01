@@ -2,7 +2,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
 
 export const Route = createFileRoute("/how-it-works")({
-  head: () => marketingHead("How Rowbird works", "Set up your plan, split the games fairly, pass on the nights you can't make, and keep everyone square."),
+  staticData: { sitemap: true },
+  head: () =>
+    marketingHead(
+      "/how-it-works",
+      "How to split season tickets with friends · Rowbird",
+      "Set up your plan, split the games fairly, pass on the nights you can't make, and keep everyone square.",
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "HowTo",
+          name: "How to split season tickets with friends using Rowbird",
+          step: STEPS.map((s, i) => ({ "@type": "HowToStep", position: i + 1, name: s.t, text: s.d })),
+        },
+      ],
+    ),
   component: HowItWorks,
 });
 
@@ -20,7 +34,7 @@ function HowItWorks() {
     <MarketingShell>
       <section className="mx-auto max-w-4xl px-5 py-14 md:py-20">
         <h1 className="font-display text-5xl font-extrabold leading-none md:text-6xl">How it works</h1>
-        <p className="mt-4 max-w-xl text-lg text-muted-foreground">From the first game on the schedule to the last ticket sent.</p>
+        <p className="mt-4 max-w-xl text-lg text-muted-foreground">How to split your season tickets with friends, from the first game on the schedule to the last ticket sent.</p>
         <ol className="mt-12 grid gap-4">
           {STEPS.map((s, i) => (
             <li key={s.t} className="grid grid-cols-[auto_minmax(0,1fr)] gap-5 rounded-xl border bg-card p-5">

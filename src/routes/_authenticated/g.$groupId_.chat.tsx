@@ -12,6 +12,7 @@ import { blockedQuery, groupChatQuery, groupQuery } from "@/lib/queries";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/chat")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Group chat — Rowbird" },
