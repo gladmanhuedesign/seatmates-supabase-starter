@@ -10,7 +10,7 @@ export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () =>
 export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: () => getGroups() });
 export const meQuery = () => queryOptions({ queryKey: ["me"], queryFn: () => getMe() });
 export const groupQuery = (groupId: string) =>
-  queryOptions({ queryKey: ["group", groupId], queryFn: () => getGroup({ data: { groupId } }) });
+  queryOptions({ queryKey: ["group", groupId], queryFn: () => getGroup({ data: { groupId } }), staleTime: 30_000 });
 export const awayGamesQuery = (groupId: string) =>
   queryOptions({ queryKey: ["away-games", groupId], queryFn: () => getAwayGames({ data: { groupId } }), staleTime: 6 * 3600 * 1000 });
 export const circlesQuery = (groupId: string) =>

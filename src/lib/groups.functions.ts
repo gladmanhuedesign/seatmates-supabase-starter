@@ -100,7 +100,8 @@ export const getHome = createServerFn({ method: "GET" })
     const me = context.userId;
     const groups = await groupListForUser(me);
     const groupIds = groups.map((g) => g.id);
-    await tickGroupOffers(groupIds, requestOrigin());
+    // Offer clock checks run alongside Home's reads instead of in front of them.
+    const tickP = tickGroupOffers(groupIds, requestOrigin());
 
     const draftsNow = Date.now();
     const draftGroups = groups.filter((group) => group.roles.some((role) => MEMBER_ROLES.includes(role)));
@@ -220,6 +221,7 @@ export const getHome = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false });
     const proposerNames = await profileNames((pendingTrades ?? []).map((t) => t.proposer_id));
 
+    await tickP;
     return {
       groups,
       drafts,
@@ -488,28 +490,47 @@ export const getGroup = createServerFn({ method: "POST" })
     const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
     if (group.assign_method === "draft" && scheduledDraftDue(group.draft_scheduled_at)) await db.rpc("tick_scheduled_drafts");
-    await ensureFreshSchedule(group.team_id);
-    await tickGroupOffers([data.groupId], requestOrigin());
+    const t0 = Date.now();
+    const groupTeam = group.teams as unknown as { league_id: number | null } | null;
 
-    const [{ data: pkg }, { data: members }, { data: roles }, { data: games }, { data: holdings }, { data: offers }, { data: picked }, { data: prefRows }] = await Promise.all([
+    // Every independent read runs at once; chained reads start as soon as what they need arrives.
+    // The daily schedule refresh and offer clock checks run alongside instead of in front of the reads.
+    const membersP = db.from("group_members").select("user_id, share_weight, dues_cents, color, prefs_submitted_at").eq("group_id", data.groupId);
+    const gamesP = group.team_id
+      ? db.from("team_games").select("id, starts_at, previous_starts_at, moved_at, opponent_name, opponent_logo, status, game_type").eq("team_id", group.team_id).order("starts_at")
+      : Promise.resolve({ data: [] as never[] });
+    const pickedP = db.from("group_games").select("team_game_id").eq("group_id", data.groupId);
+    const planGamesP = Promise.all([gamesP, pickedP]).then(([{ data: games }, { data: picked }]) => {
+      const ids = (picked ?? []).map((p) => p.team_game_id);
+      const idSet = new Set(ids);
+      return { ids, games: group.plan_type === "subset" ? (games ?? []).filter((g) => idSet.has(g.id)) : games ?? [] };
+    });
+    const [, , { data: pkg }, { data: members }, { data: roles }, { ids: selectedGameIds, games: planGames }, { data: holdings }, { data: offers }, { data: prefRows }, { data: invitations }, { data: reservations }, { data: draftRow }, names, { data: oppRows }] = await Promise.all([
+      ensureFreshSchedule(group.team_id),
+      tickGroupOffers([data.groupId], requestOrigin()),
       db.from("packages").select("*").eq("group_id", data.groupId).maybeSingle(),
-      db.from("group_members").select("user_id, share_weight, dues_cents, color, prefs_submitted_at").eq("group_id", data.groupId),
+      membersP,
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
-      group.team_id
-        ? db.from("team_games").select("id, starts_at, previous_starts_at, moved_at, opponent_name, opponent_logo, status, game_type").eq("team_id", group.team_id).order("starts_at")
-        : Promise.resolve({ data: [] as never[] }),
+      planGamesP,
       db.from("seat_holdings").select("team_game_id, seat, holder_id").eq("group_id", data.groupId),
       db.from("offers").select("id, team_game_id, holder_id, seats, status").eq("group_id", data.groupId).in("status", ["open", "awarded"]),
-      db.from("group_games").select("team_game_id").eq("group_id", data.groupId),
       db.from("game_preferences").select("user_id, team_game_id, preference").eq("group_id", data.groupId),
+      isAdmin
+        ? db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
+        : Promise.resolve({ data: [] as { id: string; name: string | null; email: string; accepted_at: string | null }[] }),
+      isMember
+        ? db.from("trade_reservations").select("team_game_id, seat, holder_id").eq("group_id", data.groupId)
+        : Promise.resolve({ data: [] as { team_game_id: string; seat: string; holder_id: string }[] }),
+      db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle(),
+      membersP.then(({ data: m }) => profileNames((m ?? []).map((x) => x.user_id))),
+      planGamesP.then(async ({ games: pg }) => {
+        const oppNames = [...new Set(pg.map((g) => g.opponent_name))];
+        if (!oppNames.length || groupTeam?.league_id == null) return { data: [] };
+        const { data: rows } = await db.from("teams").select("name, league_id, code, primary_color, secondary_color").eq("league_id", groupTeam.league_id).in("name", oppNames);
+        return { data: rows ?? [] };
+      }),
     ]);
-    const selectedGameIds = (picked ?? []).map((p) => p.team_game_id);
-    const { data: invitations } = isAdmin
-      ? await db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
-      : { data: [] };
-    const { data: reservations } = isMember ? await db.from("trade_reservations").select("team_game_id, seat, holder_id").eq("group_id", data.groupId) : { data: [] };
-    const planGames = group.plan_type === "subset" ? (games ?? []).filter((g) => selectedGameIds.includes(g.id)) : games ?? [];
-    const names = await profileNames((members ?? []).map((m) => m.user_id));
+    console.log(`[getGroup] ${data.groupId} reads took ${Date.now() - t0}ms`);
     const memberList = (members ?? []).map((m) => ({
       userId: m.user_id,
       name: names.get(m.user_id)?.name ?? "",
@@ -526,12 +547,6 @@ export const getGroup = createServerFn({ method: "POST" })
       for (const p of prefRows ?? []) if (p.user_id === userId) map[p.team_game_id] = p.preference as Preference;
       return map;
     };
-    const { data: draftRow } = await db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle();
-    const groupTeam = group.teams as unknown as { league_id: number | null } | null;
-    const oppNames = [...new Set(planGames.map((g) => g.opponent_name))];
-    const { data: oppRows } = oppNames.length && groupTeam?.league_id != null
-      ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color").eq("league_id", groupTeam.league_id).in("name", oppNames)
-      : { data: [] };
     const opponentColors: Record<string, TeamColors | null> = Object.fromEntries((oppRows ?? []).map((t) => [t.name, colorsFromRow(t)]));
     const visibleHoldings = isMember ? holdings ?? [] : (holdings ?? []).filter((h) => h.holder_id === context.userId);
     return {

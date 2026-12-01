@@ -2,10 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, List } from "lucide-react";
 import { MonthCalendar } from "@/components/month-calendar";
 import { Button } from "@/components/ui/button";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
-import { homeQuery } from "@/lib/queries";
+import { groupQuery, homeQuery } from "@/lib/queries";
 import { gameDate, gameTime } from "@/lib/format";
 import { useState } from "react";
 import { GroupGameSheet } from "@/components/group-game-sheet";
@@ -43,6 +43,8 @@ function TicketsPage() {
   const view = search.view ?? "list";
   const calGames = data.myGames.map((g) => ({ ...g, id: `${g.groupId}-${g.gameId}`, starts_at: g.startsAt, opponent_name: g.opponent }));
   const [picked, setPicked] = useState<typeof calGames | null>(null);
+  const qc = useQueryClient();
+  const warmGroup = (groupId: string) => void qc.prefetchQuery(groupQuery(groupId));
   const [openGame, setOpenGame] = useState<{ groupId: string; gameId: string } | null>(null);
   return (
     <AppShell title="My tickets">
@@ -95,7 +97,7 @@ function TicketsPage() {
         ) : (
           <div className="flex flex-col gap-2.5">
             {data.myGames.map((g, i) => (
-              <button type="button" key={`${g.groupId}-${g.gameId}`} className="block w-full cursor-pointer text-left" onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })}>
+              <button type="button" key={`${g.groupId}-${g.gameId}`} className="block w-full cursor-pointer text-left" onPointerEnter={() => warmGroup(g.groupId)} onFocus={() => warmGroup(g.groupId)} onTouchStart={() => warmGroup(g.groupId)} onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })}>
                 <Card className={`flex items-center gap-3 border-l-4 p-3 ${i === 0 ? "border-primary" : ""}`} style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}>
                   <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                   <DateStub iso={g.startsAt} />

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { GroupGameSheet } from "@/components/group-game-sheet";
 import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
@@ -7,7 +7,7 @@ import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell
 import { HomeGroupTile } from "@/components/home-group-tile";
 import { HomeDrafts } from "@/components/home-drafts";
 import { Button } from "@/components/ui/button";
-import { homeQuery, meQuery } from "@/lib/queries";
+import { groupQuery, homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
 import { TeamBadge } from "@/components/team-badge";
 import { badgeInk } from "@/lib/team-colors";
@@ -30,6 +30,8 @@ export const Route = createFileRoute("/_authenticated/home")({
 });
 
 function HomePage() {
+  const qc = useQueryClient();
+  const warmGroup = (groupId: string) => void qc.prefetchQuery(groupQuery(groupId));
   const [openGame, setOpenGame] = useState<{ groupId: string; gameId: string } | null>(null);
   const { data } = useSuspenseQuery(homeQuery());
   const { data: me } = useSuspenseQuery(meQuery());
@@ -156,7 +158,7 @@ function HomePage() {
                   className="flex flex-col gap-2 border-l-4 p-3 sm:flex-row sm:items-center sm:gap-3"
                   style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}
                 >
-                  <button type="button" onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
+                  <button type="button" onPointerEnter={() => warmGroup(g.groupId)} onFocus={() => warmGroup(g.groupId)} onTouchStart={() => warmGroup(g.groupId)} onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
                     <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                     <DateStub iso={g.startsAt} />
                     <div className="min-w-0 flex-1">
