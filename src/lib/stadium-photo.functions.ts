@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { findStadiumPhoto, type StadiumPhoto } from "./stadium-photo.server";
+import { findStadiumInteriorPhoto, findStadiumPhoto, type StadiumPhoto } from "./stadium-photo.server";
 
 export const getStadiumPhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -11,6 +11,18 @@ export const getStadiumPhoto = createServerFn({ method: "POST" })
       return { photo: await findStadiumPhoto(data.teamName) };
     } catch (e) {
       console.error("stadium photo lookup failed", e);
+      return { photo: null };
+    }
+  });
+
+export const getStadiumInteriorPhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ teamName: z.string().min(1).max(100) }).parse(d))
+  .handler(async ({ data }) => {
+    try {
+      return { photo: await findStadiumInteriorPhoto(data.teamName) };
+    } catch (e) {
+      console.error("stadium interior lookup failed", e);
       return { photo: null };
     }
   });

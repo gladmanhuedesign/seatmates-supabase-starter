@@ -1,3 +1,4 @@
 - Business rules (tier windows, payment windows, tier ordering, handoff state machine, dues split, seat moves) live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Change both together.
 - Stadium photos share persisted public metadata and a Wikimedia-only image endpoint with browser/edge caching. Why: reuse photos across tiles, headers and reloads without caching private data.
 - The full-page trade Close control returns through router history, with group trades as a direct-entry fallback. Why: preserve the originating page and its filters.
+- Game card header uses `findStadiumInteriorPhoto` (inside-venue Commons photo, falls back to the outside photo). Why: user wanted interior shots.

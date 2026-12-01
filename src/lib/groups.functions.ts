@@ -527,6 +527,12 @@ export const getGroup = createServerFn({ method: "POST" })
       return map;
     };
     const { data: draftRow } = await db.from("drafts").select("status").eq("group_id", data.groupId).maybeSingle();
+    const groupTeam = group.teams as unknown as { league_id: number | null } | null;
+    const oppNames = [...new Set(planGames.map((g) => g.opponent_name))];
+    const { data: oppRows } = oppNames.length && groupTeam?.league_id != null
+      ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color").eq("league_id", groupTeam.league_id).in("name", oppNames)
+      : { data: [] };
+    const opponentColors: Record<string, TeamColors | null> = Object.fromEntries((oppRows ?? []).map((t) => [t.name, colorsFromRow(t)]));
     const visibleHoldings = isMember ? holdings ?? [] : (holdings ?? []).filter((h) => h.holder_id === context.userId);
     return {
       group: {
@@ -565,7 +571,8 @@ export const getGroup = createServerFn({ method: "POST" })
       myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
       draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),
       myPrefs: prefOf(context.userId),
-      memberPrefs: isAdmin ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
+      memberPrefs: isMember ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
+      opponentColors,
     };
   });
 

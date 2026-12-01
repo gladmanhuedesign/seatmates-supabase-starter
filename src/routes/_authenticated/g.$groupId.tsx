@@ -13,7 +13,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { awayGamesQuery, groupQuery } from "@/lib/queries";
 import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
 import { calendarDayChoice, canEditPreferences } from "@/lib/rules";
-import { GamePreferenceControl } from "@/components/game-preference-control";
+import { GameDetailSheet } from "@/components/game-detail-sheet";
+import { colorsFromRow } from "@/lib/team-colors";
 import { GamePreferenceMenu, GamePreferenceStatus } from "@/components/game-preference-menu";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
@@ -286,93 +287,26 @@ function SeasonPage() {
       </Sheet>
 
       {selected && (
-        <GameSheet
+        <GameDetailSheet
           key={selected.id}
           groupId={groupId}
+          groupName={data.group.name}
           game={selected}
+          home={{ name: data.group.team?.name ?? "", leagueId: data.group.team?.league_id ?? null, colors: colorsFromRow(data.group.team) }}
+          awayColors={data.opponentColors[selected.opponent_name] ?? null}
           seats={holdingsByGame.get(selected.id) ?? []}
           pkgSeats={data.pkg.seats}
+          members={data.members}
           memberById={memberById}
           me={data.me}
           offers={data.offers.filter((o) => o.team_game_id === selected.id)}
           reservedSeats={data.reservations.filter((r) => r.team_game_id === selected.id).map((r) => r.seat)}
           preference={data.myPrefs[selected.id]}
+          memberPrefs={data.memberPrefs}
           canEditPreference={canEditPrefs}
           onClose={() => navigate({ search: ({ game: _omit, ...p }) => p })}
         />
       )}
     </AppShell>
-  );
-}
-
-type Member = { userId: string; name: string; avatar?: string | null; color: number };
-
-function GameSheet({
-  groupId, game, seats, pkgSeats, memberById, me, offers, reservedSeats, preference, canEditPreference, onClose,
-}: {
-  groupId: string;
-  game: { id: string; starts_at: string; opponent_name: string; moved_at: string | null; previous_starts_at: string | null };
-  seats: { seat: string; holder_id: string | null }[];
-  pkgSeats: string[];
-  memberById: Map<string, Member>;
-  me: string;
-  offers: { id: string; seats: string[]; holder_id: string }[];
-  reservedSeats: string[];
-  preference: "cant" | "want" | undefined;
-  canEditPreference: boolean;
-  onClose: () => void;
-}) {
-  const offeredSeats = new Set([...offers.flatMap((o) => o.seats), ...reservedSeats]);
-  const mySeats = seats.filter((s) => s.holder_id === me && !offeredSeats.has(s.seat)).map((s) => s.seat);
-  const future = new Date(game.starts_at).getTime() > Date.now();
-  const allSeats = pkgSeats.length ? pkgSeats : seats.map((s) => s.seat);
-  const navigate = useNavigate();
-
-  return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto max-w-2xl rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle className="font-display text-2xl">vs {game.opponent_name}</SheetTitle>
-          <SheetDescription>{gameDate(game.starts_at)} · {gameTime(game.starts_at)}</SheetDescription>
-        </SheetHeader>
-        <div className="space-y-4 px-4 pb-6">
-          {reservedSeats.length > 0 && <p className="text-sm font-semibold text-accent">Seats {reservedSeats.join(", ")} reserved for a trade awaiting exchange confirmation.</p>}
-          {game.moved_at && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">This game moved{game.previous_starts_at ? ` from ${gameDate(game.previous_starts_at)}` : ""}.</p>}
-          {canEditPreference && (
-            <GamePreferenceControl
-              groupId={groupId}
-              gameId={game.id}
-              gameLabel={`${game.opponent_name} on ${gameDate(game.starts_at)}`}
-              value={preference}
-            />
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            {allSeats.map((seat) => {
-              const h = seats.find((s) => s.seat === seat);
-              const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
-              return (
-                <div key={seat} className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
-                  {h?.holder_id ? (
-                    <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={20} />
-                  ) : (
-                    <span className="size-3 shrink-0 rounded-full bg-muted" />
-                  )}
-                  <span className="font-mono text-sm">Seat {seat}</span>
-                  <span className="ml-auto truncate text-sm font-semibold">{h?.holder_id ? (h.holder_id === me ? "You" : m?.name ?? "Friend") : "—"}</span>
-                </div>
-              );
-            })}
-          </div>
-          {offers.map((o) => (
-            <Button key={o.id} variant="outline" className="w-full" onClick={() => navigate({ to: "/offer/$offerId", params: { offerId: o.id } })}>
-              View offer for seat{o.seats.length > 1 ? "s" : ""} {o.seats.join(", ")}
-            </Button>
-          ))}
-          {future && mySeats.length > 0 && (
-            <Button className="h-11 w-full" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: game.id } })}>Can't go? Offer it</Button>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
   );
 }
