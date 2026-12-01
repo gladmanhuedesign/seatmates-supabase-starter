@@ -3,18 +3,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play } from "lucide-react";
 import { getHomeStadiumPhotos } from "@/lib/stadium-photo.functions";
-import type { StadiumPhoto } from "@/lib/stadium-photo.server";
+import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl, type StadiumPhoto } from "@/lib/stadium-photo-cache";
 
 function shuffle<T>(a: T[]) {
   const b = [...a];
-  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j]!, b[i]!]; }
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const left = b[i]; const right = b[j];
+    if (left !== undefined && right !== undefined) { b[i] = right; b[j] = left; }
+  }
   return b;
 }
 
 /** Rotating stadium photo backdrop for the marketing hero. */
 export function StadiumHeroBg() {
   const fetchPhotos = useServerFn(getHomeStadiumPhotos);
-  const { data } = useQuery({ queryKey: ["home-stadium-photos"], queryFn: () => fetchPhotos(), staleTime: 3_600_000 });
+  const { data } = useQuery({ queryKey: ["home-stadium-photos"], queryFn: () => cachedPhotoData("marketing-home", () => fetchPhotos()), staleTime: PHOTO_CACHE_MS, gcTime: Infinity });
   const [order, setOrder] = useState<StadiumPhoto[]>([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -27,14 +31,14 @@ export function StadiumHeroBg() {
     return () => clearInterval(id);
   }, [playing, order.length]);
   // Preload the next photo so the fade never shows a blank frame.
-  useEffect(() => { const n = order[(index + 1) % order.length]; if (n) new Image().src = n.url; }, [index, order]);
+  useEffect(() => { const n = order[(index + 1) % order.length]; if (n) new Image().src = stadiumImageUrl(n.url); }, [index, order]);
 
   const current = order[index];
   return (
     <>
       <div aria-hidden className="absolute inset-0 overflow-hidden bg-card">
         {order.map((p, i) => (
-          <img key={p.url} src={i === index || i === (index + 1) % order.length ? p.url : undefined} alt=""
+          <img key={p.url} src={i === index || i === (index + 1) % order.length ? stadiumImageUrl(p.url) : undefined} alt=""
             className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${i === index ? "opacity-100" : "opacity-0"}`} />
         ))}
         <div className="absolute inset-0 bg-linear-to-b from-background/40 via-background/30 to-background" />

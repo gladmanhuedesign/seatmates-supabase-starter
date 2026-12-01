@@ -33,6 +33,7 @@ import { Route as AuthenticatedProfileHandlesRouteImport } from './routes/_authe
 import { Route as AuthenticatedProfileHelpRouteImport } from './routes/_authenticated/profile_.help'
 import { Route as AuthenticatedProfileSettingsRouteImport } from './routes/_authenticated/profile_.settings'
 import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-hook'
+import { Route as ApiPublicStadiumImageRouteImport } from './routes/api/public/stadium-image'
 import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authenticated/g.$groupId_.assign'
 import { Route as AuthenticatedGGroupIdChatRouteImport } from './routes/_authenticated/g.$groupId_.chat'
 import { Route as AuthenticatedGGroupIdCirclesRouteImport } from './routes/_authenticated/g.$groupId_.circles'
@@ -170,6 +171,11 @@ const ApiPublicSmsHookRoute = ApiPublicSmsHookRouteImport.update({
   path: '/api/public/sms-hook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStadiumImageRoute = ApiPublicStadiumImageRouteImport.update({
+  id: '/api/public/stadium-image',
+  path: '/api/public/stadium-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedGGroupIdAssignRoute =
   AuthenticatedGGroupIdAssignRouteImport.update({
     id: '/g/$groupId_/assign',
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/profile/help': typeof AuthenticatedProfileHelpRoute
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
+  '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/profile/help': typeof AuthenticatedProfileHelpRoute
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
+  '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/_authenticated/profile_/help': typeof AuthenticatedProfileHelpRoute
   '/_authenticated/profile_/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
+  '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/_authenticated/g/$groupId_/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/_authenticated/g/$groupId_/chat': typeof AuthenticatedGGroupIdChatRoute
   '/_authenticated/g/$groupId_/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/profile/help'
     | '/profile/settings'
     | '/api/public/sms-hook'
+    | '/api/public/stadium-image'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
@@ -409,6 +419,7 @@ export interface FileRouteTypes {
     | '/profile/help'
     | '/profile/settings'
     | '/api/public/sms-hook'
+    | '/api/public/stadium-image'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile_/help'
     | '/_authenticated/profile_/settings'
     | '/api/public/sms-hook'
+    | '/api/public/stadium-image'
     | '/_authenticated/g/$groupId_/assign'
     | '/_authenticated/g/$groupId_/chat'
     | '/_authenticated/g/$groupId_/circles'
@@ -470,6 +482,7 @@ export interface RootRouteChildren {
   ClaimTokenRoute: typeof ClaimTokenRoute
   JoinCodeRoute: typeof JoinCodeRoute
   ApiPublicSmsHookRoute: typeof ApiPublicSmsHookRoute
+  ApiPublicStadiumImageRoute: typeof ApiPublicStadiumImageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -642,6 +655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSmsHookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/stadium-image': {
+      id: '/api/public/stadium-image'
+      path: '/api/public/stadium-image'
+      fullPath: '/api/public/stadium-image'
+      preLoaderRoute: typeof ApiPublicStadiumImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/g/$groupId_/assign': {
       id: '/_authenticated/g/$groupId_/assign'
       path: '/g/$groupId/assign'
@@ -806,6 +826,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClaimTokenRoute: ClaimTokenRoute,
   JoinCodeRoute: JoinCodeRoute,
   ApiPublicSmsHookRoute: ApiPublicSmsHookRoute,
+  ApiPublicStadiumImageRoute: ApiPublicStadiumImageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

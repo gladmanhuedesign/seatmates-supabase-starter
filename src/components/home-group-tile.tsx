@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { TeamBadge } from "@/components/team-badge";
 import { getStadiumPhoto } from "@/lib/stadium-photo.functions";
 import type { TeamColors } from "@/lib/team-colors";
+import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
 
 type Group = {
   id: string;
@@ -22,9 +23,12 @@ export function HomeGroupTile({ group }: { group: Group }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: ["stadium-photo", group.team],
-    queryFn: () => group.team ? fetchPhoto({ data: { teamName: group.team } }) : Promise.resolve({ photo: null }),
+    queryFn: () => {
+      const teamName = group.team;
+      return teamName ? cachedPhotoData(teamName, () => fetchPhoto({ data: { teamName } })) : Promise.resolve({ photo: null });
+    },
     enabled: !!group.team,
-    staleTime: Infinity,
+    staleTime: PHOTO_CACHE_MS,
     gcTime: Infinity,
   });
   const photo = data?.photo;
@@ -37,7 +41,7 @@ export function HomeGroupTile({ group }: { group: Group }) {
         params={{ groupId: group.id }}
         className="relative flex min-h-64 flex-col justify-between p-5 pb-10 text-chalk outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        {showPhoto && <img src={photo.url} alt="" loading="lazy" onError={() => setFailedUrl(photo.url)} className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />}
+        {showPhoto && <img src={stadiumImageUrl(photo.url)} alt="" loading="lazy" onError={() => setFailedUrl(photo.url)} className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />}
         {group.colors && (
           <div
             aria-hidden

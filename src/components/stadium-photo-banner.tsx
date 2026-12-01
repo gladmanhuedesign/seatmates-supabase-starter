@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getStadiumPhoto } from "@/lib/stadium-photo.functions";
 import { StadiumBanner } from "@/components/stadium-banner";
 import { GroupHeading } from "@/components/group-heading";
+import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
 
 type Props = Parameters<typeof StadiumBanner>[0];
 
@@ -11,9 +12,12 @@ export function StadiumPhotoBanner(props: Props) {
   const fetchPhoto = useServerFn(getStadiumPhoto);
   const { data, isPending } = useQuery({
     queryKey: ["stadium-photo", props.teamName],
-    queryFn: () => fetchPhoto({ data: { teamName: props.teamName! } }),
+    queryFn: () => {
+      const teamName = props.teamName;
+      return teamName ? cachedPhotoData(teamName, () => fetchPhoto({ data: { teamName } })) : Promise.resolve({ photo: null });
+    },
     enabled: !!props.teamName,
-    staleTime: Infinity,
+    staleTime: PHOTO_CACHE_MS,
     gcTime: Infinity,
   });
   const photo = data?.photo;
@@ -24,7 +28,7 @@ export function StadiumPhotoBanner(props: Props) {
   return (
     <div className="absolute inset-0 bg-linear-to-br from-field to-background">
       {photo && (
-        <img src={photo.url} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
+        <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
       )}
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
       <div className={`absolute inset-x-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
