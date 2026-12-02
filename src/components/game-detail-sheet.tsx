@@ -65,10 +65,11 @@ export function GameDetailSheet({
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl p-0 [&>button]:hidden">
-        <header className="relative h-72 shrink-0 overflow-hidden bg-linear-to-br from-field to-background sm:h-80">
-          {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full scale-110 object-cover blur-[3px] brightness-[0.55]" />}
-          <div className="absolute inset-0 bg-linear-to-b from-black/50 via-black/40 to-background" />
+      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button]:hidden">
+        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-x-0 top-0 z-0 h-72 w-full scale-110 object-cover blur-[3px] brightness-[0.5] sm:h-80" />}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-72 bg-linear-to-b from-black/45 via-black/25 to-background sm:h-80" />
+        <header className="relative z-10 h-72 shrink-0 overflow-hidden sm:h-80">
           <SheetClose className="absolute right-3 top-3 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
             <X className="size-5" />
             <span className="sr-only">Close</span>
@@ -95,7 +96,7 @@ export function GameDetailSheet({
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
+        <div className="relative z-10 min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
           {reservedSeats.length > 0 && <p className="text-sm font-semibold text-accent">Seats {reservedSeats.join(", ")} reserved for a trade awaiting exchange confirmation.</p>}
           {game.moved_at && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">This game moved{game.previous_starts_at ? ` from ${gameDate(game.previous_starts_at)}` : ""}.</p>}
 
@@ -106,7 +107,7 @@ export function GameDetailSheet({
                 const h = seats.find((s) => s.seat === seat);
                 const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
                 return (
-                  <div key={seat} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-2">
+                  <div key={seat} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card/55 px-3 py-2">
                     {h?.holder_id ? <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={20} /> : <span className="size-3 shrink-0 rounded-full bg-muted" />}
                     <span className="font-mono text-sm">Seat {seat}</span>
                     <span className="ml-auto truncate text-sm font-semibold">{h?.holder_id ? (h.holder_id === me ? "You" : m?.name ?? "Friend") : "—"}</span>
@@ -123,7 +124,7 @@ export function GameDetailSheet({
           {memberPrefs && others.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Group answers</h3>
-              <ul className="divide-y rounded-lg border bg-card">
+              <ul className="divide-y rounded-lg border bg-card/55">
                 {others.map((m) => {
                   const p = memberPrefs[m.userId]?.[game.id];
                   return (
@@ -165,7 +166,7 @@ export function GameDetailSheet({
         </div>
 
         {future && (mySeats.length > 0 || ownsAny || otherHolder) && (
-          <footer className="flex shrink-0 gap-2 border-t bg-background/95 px-5 py-3 sm:px-7">
+          <footer className="relative z-10 flex shrink-0 gap-2 border-t bg-background/70 px-5 py-3 backdrop-blur-sm sm:px-7">
             {mySeats.length > 0 && (
               <Button className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: game.id } })}>Offer it up</Button>
             )}
@@ -214,6 +215,29 @@ export function GameDetailSheet({
       </AlertDialog>
     </Sheet>
   );
+}
+
+const PANEL_INK = "11,12,14";
+
+function rgba(hex: string | undefined, alpha: number) {
+  const m = /^#?([0-9a-f]{6})$/i.exec((hex ?? "").trim());
+  if (!m) return `rgba(${PANEL_INK},${alpha})`;
+  const n = parseInt(m[1] ?? "", 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+/**
+ * The panel wash: the away club's color comes in from the left, the home club's
+ * from the right, both pulled back with charcoal so the text stays readable.
+ */
+function panelTint(away: TeamColors | null, home: TeamColors | null) {
+  const layers = [
+    away?.secondary ? `linear-gradient(to right, ${rgba(away.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
+    home?.secondary ? `linear-gradient(to left, ${rgba(home.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
+    `linear-gradient(105deg, ${rgba(away?.primary, 0.32)} 0%, rgba(${PANEL_INK},0.34) 50%, ${rgba(home?.primary, 0.32)} 100%)`,
+    `linear-gradient(180deg, rgba(${PANEL_INK},0.05) 0%, rgba(${PANEL_INK},0.5) 100%)`,
+  ];
+  return layers.filter(Boolean).join(", ");
 }
 
 function TeamSide({ name, leagueId, colors }: { name: string; leagueId: number | null; colors: TeamColors | null }) {
