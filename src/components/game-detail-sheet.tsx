@@ -66,15 +66,14 @@ export function GameDetailSheet({
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button]:hidden">
-        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-x-0 top-0 z-0 h-72 w-full scale-110 object-cover blur-[3px] brightness-[0.5] sm:h-80" />}
+        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-105 object-cover blur-[2px] brightness-[0.55]" />}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-72 bg-linear-to-b from-black/45 via-black/25 to-background sm:h-80" />
-        <header className="relative z-10 h-72 shrink-0 overflow-hidden sm:h-80">
-          <SheetClose className="absolute right-3 top-3 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
-            <X className="size-5" />
-            <span className="sr-only">Close</span>
-          </SheetClose>
-          <div className="absolute inset-x-0 bottom-0 space-y-4 px-5 pb-4 text-center sm:px-7">
+        <SheetClose className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="size-5" />
+          <span className="sr-only">Close</span>
+        </SheetClose>
+        <header className="relative z-10 shrink-0 px-5 pb-3 pt-12 text-center sm:px-7">
+          <div className="space-y-4">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
               <TeamSide name={game.opponent_name} leagueId={home.leagueId} colors={awayColors} />
               <span className="font-display text-2xl text-chalk/70 sm:text-3xl">@</span>
@@ -107,7 +106,7 @@ export function GameDetailSheet({
                 const h = seats.find((s) => s.seat === seat);
                 const m = h?.holder_id ? memberById.get(h.holder_id) : undefined;
                 return (
-                  <div key={seat} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card/55 px-3 py-2">
+                  <div key={seat} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card/70 px-3 py-2">
                     {h?.holder_id ? <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={20} /> : <span className="size-3 shrink-0 rounded-full bg-muted" />}
                     <span className="font-mono text-sm">Seat {seat}</span>
                     <span className="ml-auto truncate text-sm font-semibold">{h?.holder_id ? (h.holder_id === me ? "You" : m?.name ?? "Friend") : "—"}</span>
@@ -124,7 +123,7 @@ export function GameDetailSheet({
           {memberPrefs && others.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Group answers</h3>
-              <ul className="divide-y rounded-lg border bg-card/55">
+              <ul className="divide-y rounded-lg border bg-card/70">
                 {others.map((m) => {
                   const p = memberPrefs[m.userId]?.[game.id];
                   return (
@@ -166,7 +165,7 @@ export function GameDetailSheet({
         </div>
 
         {future && (mySeats.length > 0 || ownsAny || otherHolder) && (
-          <footer className="relative z-10 flex shrink-0 gap-2 border-t bg-background/70 px-5 py-3 backdrop-blur-sm sm:px-7">
+          <footer className="relative z-10 flex shrink-0 gap-2 border-t bg-background/80 px-5 py-3 backdrop-blur-sm sm:px-7">
             {mySeats.length > 0 && (
               <Button className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: game.id } })}>Offer it up</Button>
             )}
@@ -235,7 +234,7 @@ function panelTint(away: TeamColors | null, home: TeamColors | null) {
     away?.secondary ? `linear-gradient(to right, ${rgba(away.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
     home?.secondary ? `linear-gradient(to left, ${rgba(home.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
     `linear-gradient(105deg, ${rgba(away?.primary, 0.32)} 0%, rgba(${PANEL_INK},0.34) 50%, ${rgba(home?.primary, 0.32)} 100%)`,
-    `linear-gradient(180deg, rgba(${PANEL_INK},0.05) 0%, rgba(${PANEL_INK},0.5) 100%)`,
+    `linear-gradient(180deg, rgba(${PANEL_INK},0.16) 0%, rgba(${PANEL_INK},0.52) 45%, rgba(${PANEL_INK},0.76) 100%)`,
   ];
   return layers.filter(Boolean).join(", ");
 }
