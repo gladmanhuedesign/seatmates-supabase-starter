@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Rowbird — run your shared season tickets" },
       { name: "description", content: "Split games, pass on the ones you can't use, get paid and send tickets — one tap at a time." },
       { name: "author", content: "Rowbird" },
-      { name: "theme-color", content: "#121212" },
+      { name: "theme-color", content: "#080B16" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Rowbird" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black" },

@@ -7,12 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-display text-xl font-extrabold ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
-        <rect x="2" y="2" width="28" height="28" rx="8" className="fill-primary" />
-        <path d="M9 19v-6a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v6M17 19v-6a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v6M7 19h18v3H7z" className="fill-none stroke-primary-foreground" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
-      Rowbird
+    <span className={`inline-flex items-center ${className}`}>
+      <img src="/brand/rowbird-logo.svg" alt="Rowbird" width={124} height={28} className="h-7 w-auto" />
     </span>
   );
 }
