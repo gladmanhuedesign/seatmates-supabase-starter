@@ -92,7 +92,8 @@ vi.mock("@/lib/origin.server", () => ({ requestOrigin: () => "https://rowbird.ap
 
 import { getHome } from "@/lib/groups.functions";
 
-type TradeTask = { id: string; groupId: string; incoming: boolean; other: string; groupName: string };
+type TradeGame = { opponent: string; startsAt: string };
+type TradeTask = { id: string; groupId: string; incoming: boolean; other: string; createdAt: string; cashCents: number; giving: TradeGame[]; receiving: TradeGame[] };
 const handler = getHome as unknown as (a: { context: { userId: string } }) => Promise<{ tradeTasks: TradeTask[] }>;
 
 const group = (name: string) => ({
@@ -101,9 +102,21 @@ const group = (name: string) => ({
   packages: { section: "101", row_label: "A" },
 });
 
+const tradeGames: Record<string, { holder_id: string; team_games: { opponent_name: string; starts_at: string } }[]> = {
+  [INCOMING]: [
+    { holder_id: MIKE, team_games: { opponent_name: "Florida Panthers", starts_at: "2026-12-11T00:00:00Z" } },
+    { holder_id: ME, team_games: { opponent_name: "New York Rangers", starts_at: "2026-12-05T00:00:00Z" } },
+  ],
+  [OUTGOING]: [
+    { holder_id: ME, team_games: { opponent_name: "Boston Bruins", starts_at: "2026-12-08T00:00:00Z" } },
+    { holder_id: TONY, team_games: { opponent_name: "Tampa Bay Lightning", starts_at: "2026-12-15T00:00:00Z" } },
+  ],
+};
+
 const trade = (id: string, proposer: string, recipient: string, status: string) => ({
   id, group_id: GROUP, proposer_id: proposer, recipient_id: recipient, status,
-  created_at: "2026-12-01T12:00:00Z", groups: { name: "Hockeytown Crew" },
+  created_at: "2026-12-01T12:00:00Z", cash_cents: id === INCOMING ? 2000 : 0,
+  trade_items: tradeGames[id] ?? [], groups: { name: "Hockeytown Crew" },
 });
 
 beforeEach(() => {
@@ -134,7 +147,17 @@ describe("the home screen's open trades", () => {
     expect(outgoing.map((t) => t.id)).toEqual([OUTGOING]);
     expect(incoming[0]?.other).toBe("Mike Kowalski");
     expect(outgoing[0]?.other).toBe("Tony Russo");
-    expect(outgoing[0]?.groupName).toBe("Hockeytown Crew");
+  });
+
+  it("describes the games each person gives and receives", async () => {
+    const { tradeTasks } = await handler({ context: { userId: ME } });
+    const incoming = tradeTasks.find((t) => t.id === INCOMING);
+    const outgoing = tradeTasks.find((t) => t.id === OUTGOING);
+    expect(incoming?.giving).toEqual([{ opponent: "New York Rangers", startsAt: "2026-12-05T00:00:00Z" }]);
+    expect(incoming?.receiving).toEqual([{ opponent: "Florida Panthers", startsAt: "2026-12-11T00:00:00Z" }]);
+    expect(incoming?.cashCents).toBe(2000);
+    expect(outgoing?.giving).toEqual([{ opponent: "Boston Bruins", startsAt: "2026-12-08T00:00:00Z" }]);
+    expect(outgoing?.receiving).toEqual([{ opponent: "Tampa Bay Lightning", startsAt: "2026-12-15T00:00:00Z" }]);
   });
 
   it("drops trades that already have an answer", async () => {

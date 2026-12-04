@@ -240,7 +240,7 @@ export const getHome = createServerFn({ method: "GET" })
       .in("status", ["open", "awarded"]);
     const { data: pendingTrades } = await db
       .from("trades")
-      .select("id, group_id, proposer_id, recipient_id, created_at, groups(name)")
+      .select("id, group_id, proposer_id, recipient_id, created_at, cash_cents, trade_items(holder_id, team_games(starts_at, opponent_name))")
       .or(`recipient_id.eq.${me},proposer_id.eq.${me}`)
       .eq("status", "pending")
       .order("created_at", { ascending: false });
@@ -257,15 +257,28 @@ export const getHome = createServerFn({ method: "GET" })
       offersToMe,
       tasks,
       duesDue: await duesOwedForUser(me),
-      tradeTasks: (pendingTrades ?? []).map((t) => ({
-        id: t.id,
-        groupId: t.group_id,
-        incoming: t.recipient_id === me,
-        other:
-          (t.recipient_id === me ? tradeNames.get(t.proposer_id) : tradeNames.get(t.recipient_id))?.name ??
-          "A member",
-        groupName: (t.groups as unknown as { name: string } | null)?.name ?? "Group",
-      })),
+      tradeTasks: (pendingTrades ?? []).map((t) => {
+        const incoming = t.recipient_id === me;
+        const otherId = incoming ? t.proposer_id : t.recipient_id;
+        const items = (t.trade_items ?? []) as unknown as {
+          holder_id: string;
+          team_games: { starts_at: string; opponent_name: string };
+        }[];
+        const gamesFrom = (holderId: string) => items
+          .filter((item) => item.holder_id === holderId)
+          .map((item) => ({ opponent: item.team_games.opponent_name, startsAt: item.team_games.starts_at }))
+          .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+        return {
+          id: t.id,
+          groupId: t.group_id,
+          incoming,
+          other: tradeNames.get(otherId)?.name ?? "A member",
+          createdAt: t.created_at,
+          cashCents: t.cash_cents,
+          giving: gamesFrom(me),
+          receiving: gamesFrom(otherId),
+        };
+      }),
       myOffers: (myOffers ?? []).map((o) => {
         const g = o.team_games as unknown as { starts_at: string; opponent_name: string };
         return { id: o.id, groupId: o.group_id, seatLine: seatsFor(o.group_id, o.seats), status: o.status, seats: o.seats.length, opponent: g.opponent_name, startsAt: g.starts_at, claims: o.claims.length };

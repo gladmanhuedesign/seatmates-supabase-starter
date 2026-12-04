@@ -120,23 +120,37 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       {data.tradeTasks.length > 0 && (
         <Section title="Open trades">
           <div className="flex flex-col gap-2.5">
-            {data.tradeTasks.map((trade) => (
-              <Link key={trade.id} to="/g/$groupId/trades/$tradeId" params={{ groupId: trade.groupId, tradeId: trade.id }}>
-                <Card className={`flex items-center gap-3 border-l-4 p-3 ${trade.incoming ? "border-l-accent" : "border-l-muted-foreground/40"}`}>
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${trade.incoming ? "bg-accent text-accent-foreground" : "bg-secondary"}`}>
-                    {trade.incoming ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{trade.incoming ? `From ${trade.other}` : `To ${trade.other}`}</p>
-                    <p className="truncate text-sm text-muted-foreground">{trade.groupName}</p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${trade.incoming ? "bg-accent text-accent-foreground" : "bg-secondary"}`}>
-                    {trade.incoming ? "Your move" : "Awaiting reply"}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Card>
-              </Link>
-            ))}
+            {data.tradeTasks.map((trade) => {
+              const gameList = (games: typeof trade.giving) => games
+                .map((game) => `${matchup(trade.groupId, game.opponent)} · ${gameDate(game.startsAt)}`)
+                .join("; ");
+              return (
+                <Link key={trade.id} to="/g/$groupId/trades/$tradeId" params={{ groupId: trade.groupId, tradeId: trade.id }}>
+                  <Card className={`flex cursor-pointer items-center gap-3 border-l-4 p-3 transition-colors hover:bg-secondary/60 ${trade.incoming ? "border-l-accent" : "border-l-muted-foreground/40"}`}>
+                    <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${trade.incoming ? "bg-accent text-accent-foreground" : "bg-secondary"}`}>
+                      {trade.incoming ? <ArrowDownLeft className="size-5" /> : <ArrowUpRight className="size-5" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{trade.incoming ? `From ${trade.other}` : `To ${trade.other}`}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {trade.giving.length} for {trade.receiving.length}
+                        {trade.cashCents > 0 ? ` · ${formatMoney(trade.cashCents)}` : ""} · {gameDate(trade.createdAt)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {trade.giving.length > 0 && <><span className="font-semibold text-foreground/80">You give:</span> {gameList(trade.giving)}</>}
+                        {trade.giving.length > 0 && trade.receiving.length > 0 && " · "}
+                        {trade.receiving.length > 0 && <><span className="font-semibold text-foreground/80">You get:</span> {gameList(trade.receiving)}</>}
+                        {trade.giving.length === 0 && trade.receiving.length === 0 && "Cash only"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase">
+                      {trade.incoming ? "Your move" : "Awaiting reply"}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  </Card>
+                </Link>
+              );
+            })}
           </div>
         </Section>
       )}
