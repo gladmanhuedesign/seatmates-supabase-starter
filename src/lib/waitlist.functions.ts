@@ -91,11 +91,8 @@ export const setWaitlistStatus = createServerFn({ method: "POST" })
       const { sendEmail } = await import("./email.server");
       const { requestOrigin } = await import("./origin.server");
       const origin = requestOrigin() ?? "https://rowbird.app";
-      emailed = await sendEmail(
-        row.email,
-        "You're in — welcome to Rowbird",
-        `<p>Hi ${row.first_name.replace(/[<>&]/g, "")},</p><p>You're off the Rowbird waitlist. You can now <a href="${origin}/auth?approved=${row.id}">create your account</a>.</p>`,
-      );
+      const { renderEmail, waitlistApprovedEmail } = await import("./email-templates.server");
+      emailed = await sendEmail(row.email, renderEmail(waitlistApprovedEmail({ firstName: row.first_name, signupPath: `/auth?approved=${row.id}` }), { origin }));
     }
     return { emailed };
   });

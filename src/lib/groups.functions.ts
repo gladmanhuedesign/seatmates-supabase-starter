@@ -638,6 +638,7 @@ export const scheduleDraft = createServerFn({ method: "POST" })
         body: `${group.name}: ${new Date(data.scheduledAt).toLocaleString("en-US", { timeZone: "America/Detroit", timeZoneName: "short" })}.`,
         link: `/g/${data.groupId}/draft`,
         origin: requestOrigin(),
+        email: (await import("./email-templates.server")).draftScheduledEmail({ groupName: group.name, startsAt: data.scheduledAt, rescheduled: scheduleAlert === "rescheduled", draftPath: `/g/${data.groupId}/draft`, timeZone: "America/Detroit" }),
       });
     }
     return { ok: true };

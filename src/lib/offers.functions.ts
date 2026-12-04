@@ -362,6 +362,19 @@ export const handoffStep = createServerFn({ method: "POST" })
     const nextActor = actorFor(next);
     const nextUser = nextActor === "buyer" ? h.buyer_id : nextActor === "seller" ? h.seller_id : nextActor === "sender" ? h.sender_id : null;
     const recipients = next === "complete" ? [h.seller_id, h.buyer_id] : nextUser ? [nextUser] : [];
+    const tpl = await import("./email-templates.server");
+    const { offerEmailInfo } = await import("./access.server");
+    const info = await offerEmailInfo(h.offer_id);
+    const base = info ? { game: info.game, seatLine: info.seatLine, offerPath: `/offer/${h.offer_id}` } : null;
+    const email = !base
+      ? undefined
+      : completedAction === "mark_sent"
+        ? tpl.handoffMarkedPaidEmail({ ...base, buyer, amountCents: h.amount_cents, app: patch.app_used ?? null })
+        : completedAction === "confirm_paid"
+          ? tpl.handoffPaymentConfirmedEmail({ ...base, buyer, transferEmail: (await db.from("profiles").select("transfer_email").eq("id", h.buyer_id).single()).data?.transfer_email ?? null })
+          : completedAction === "mark_transferred"
+            ? tpl.handoffTicketsSentEmail({ ...base, sender })
+            : undefined;
     await notify(recipients.filter((id) => id !== me), {
       groupId: h.group_id,
       kind: "handoff",
@@ -369,6 +382,7 @@ export const handoffStep = createServerFn({ method: "POST" })
       body: update.body,
       link: `/offer/${h.offer_id}`,
       origin: requestOrigin(),
+      email,
     });
     return { status: next };
   });

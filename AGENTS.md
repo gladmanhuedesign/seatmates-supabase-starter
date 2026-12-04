@@ -61,3 +61,4 @@ use the editor.
 - Brand: `Logo` shows `public/brand/rowbird-logo.svg`; icons derive from `public/favicon.svg`. Why: one source.
 - Interior screening: see src/lib/AGENTS.md. Why: portable decoding.
 - Email: Lovable managed app emails from updates.rowbird.app via src/lib/email-templates (send only from server code). Why: managed delivery/unsubscribe.
+- Email content: build every email with templates in src/lib/email-templates.server.ts (renderEmail → {subject, html, text}, escaped, absolute links); notify() accepts an optional template body, else generic. Previews at /admin/emails. Why: one branded, client-safe layout.

@@ -1,10 +1,9 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { emailAllowedForKind } from "./rules";
 import { sendEmail } from "./email.server";
+import { genericEmail, groupReason, renderEmail, type EmailBody } from "./email-templates.server";
 
 export type NotificationKind = "offer" | "handoff" | "trade" | "group";
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /**
  * Records an in-app notification for each user and emails a copy.
@@ -12,7 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
  */
 export async function notify(
   userIds: string[],
-  n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null },
+  n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null; email?: EmailBody | undefined },
 ) {
   const ids = [...new Set(userIds.filter(Boolean))];
   if (!ids.length) return;
@@ -28,17 +27,17 @@ export async function notify(
     .select("id, notify_offers, notify_trades, notify_group")
     .in("id", ids);
   const prefsById = new Map((prefRows ?? []).map((p) => [p.id, p]));
+  const { data: groupRow } = n.groupId ? await db.from("groups").select("name").eq("id", n.groupId).maybeSingle() : { data: null };
+  const email = renderEmail(n.email ?? genericEmail({ title: n.title, body: n.body ?? null, link: n.link ?? null }), { origin: n.origin ?? null, reason: groupReason(groupRow?.name) });
 
   await Promise.all(
     ids.map(async (id) => {
       try {
         if (!emailAllowedForKind(n.kind, prefsById.get(id))) return;
         const { data } = await db.auth.admin.getUserById(id);
-        const email = data.user?.email;
-        if (!email) return;
-        const url = n.link && n.origin ? `${n.origin}${n.link}` : null;
-        const html = `<div style="font-family:system-ui,sans-serif;max-width:520px"><h2 style="margin:0 0 8px">${esc(n.title)}</h2>${n.body ? `<p style="color:#444">${esc(n.body)}</p>` : ""}${url ? `<p><a href="${esc(url)}" style="display:inline-block;background:#1f9d55;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Open Rowbird</a></p>` : ""}<p style="color:#888;font-size:12px">You're getting this because you're in a Rowbird group.</p></div>`;
-        await sendEmail(email, n.title, html);
+        const to = data.user?.email;
+        if (!to) return;
+        await sendEmail(to, email);
       } catch (e) {
         console.error("[notify] email failed", e);
       }

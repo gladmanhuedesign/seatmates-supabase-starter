@@ -21,6 +21,7 @@ import { sendText } from "./sms.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 import { sendEmail } from "./email.server";
+import { handoffWonEmail, offerToContactEmail, offerToMemberEmail, renderEmail, type GameInfo } from "./email-templates.server";
 
 export type Role = "owner" | "admin" | "member" | "friend";
 export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
@@ -68,6 +69,26 @@ function hoursUntil(iso: string) {
   return (new Date(iso).getTime() - Date.now()) / HOUR;
 }
 
+/** Everything an offer email shows: holder, game, venue, exact seats, price and note. */
+export async function offerEmailInfo(offerId: string) {
+  const { data: o } = await db
+    .from("offers")
+    .select("group_id, holder_id, price_cents, seats, note, team_games(starts_at, opponent_name, teams(name))")
+    .eq("id", offerId)
+    .single();
+  if (!o) return null;
+  const tg = o.team_games as unknown as { starts_at: string; opponent_name: string; teams: { name: string } | null } | null;
+  const team = tg?.teams?.name ?? "home";
+  const [names, { data: pkgRow }, { data: photo }] = await Promise.all([
+    profileNames([o.holder_id]),
+    db.from("packages").select("section, row_label, extras").eq("group_id", o.group_id).maybeSingle(),
+    db.from("stadium_photos").select("venue").eq("team_name", team).limit(1).maybeSingle(),
+  ]);
+  const pkg = pkgRow ? { section: pkgRow.section, row: pkgRow.row_label, extras: pkgRow.extras } : null;
+  const game: GameInfo = { team, opponent: tg?.opponent_name ?? "a home game", startsAt: tg?.starts_at ?? null, venue: photo?.venue ?? null };
+  return { holder: names.get(o.holder_id)?.name ?? "A friend", game, seatLine: seatLine(pkg, o.seats), priceCents: o.price_cents, note: o.note as string | null };
+}
+
 async function textOfferTier(offerId: string, userIds: string[], origin: string | null) {
   if (userIds.length === 0) return;
   const { data: offer } = await db
@@ -82,6 +103,7 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
   const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
   const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
+  const info = await offerEmailInfo(offerId);
   await notify(userIds, {
     groupId: offer.group_id,
     kind: "offer",
@@ -89,6 +111,7 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
     body: `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}): ${seatLine(pkg, offer.seats)}.`,
     link: `/offer/${offerId}`,
     origin,
+    email: info ? offerToMemberEmail({ ...info, offerPath: `/offer/${offerId}` }) : undefined,
   });
   if (!origin) return;
   const text = `Rowbird: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${game?.opponent_name ?? "a home game"} on ${when}: ${seatLine(pkg, offer.seats, { short: true })} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
@@ -116,10 +139,6 @@ function newClaimToken() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 /**
  * Creates claim links for contacts who haven't heard about this offer yet and sends them by
  * email/text when those are set up. Never throws for delivery trouble. Returns how many were added.
@@ -143,6 +162,7 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
     const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
     const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
     const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
+    const info = await offerEmailInfo(offerId);
     const summary = `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price})`;
     await Promise.all(
       rows.map(async (row) => {
@@ -151,7 +171,7 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
         const link = `${origin}/claim/${row.token}`;
         const via: string[] = [];
         if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`))) via.push("text");
-        if (c.email && (await sendEmail(c.email, `${holder} offered you a game`, `<p>Hi ${escapeHtml(c.first_name)},</p><p>${escapeHtml(holder)} offered you ${escapeHtml(summary)}.</p><p><a href="${link}">Claim it or pass</a></p>`))) via.push("email");
+        if (c.email && info && (await sendEmail(c.email, renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin })))) via.push("email");
         if (via.length) await db.from("offer_contact_invites").update({ sent_via: via }).eq("token", row.token);
       }),
     );
@@ -489,6 +509,7 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
   } catch {
     // Chat must never block an award.
   }
+  const wonInfo = await offerEmailInfo(offerId);
   await notify([buyerId], {
     groupId: o.group_id,
     kind: "handoff",
@@ -496,6 +517,9 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
     body: status === "awaiting_payment" ? "Pay the holder to get your tickets." : "Your tickets are on the way.",
     link: `/offer/${offerId}`,
     origin,
+    email: wonInfo
+      ? handoffWonEmail({ game: wonInfo.game, seatLine: wonInfo.seatLine, offerPath: `/offer/${offerId}`, amountCents: o.price_cents, seller: names.get(o.holder_id)?.name ?? "the holder", payWithinHours: game ? paymentWindowHours(hoursUntil(game.starts_at), group?.payment_hours ?? 4) : null })
+      : undefined,
   });
   if (origin) {
     const phone = await phoneOf(buyerId);

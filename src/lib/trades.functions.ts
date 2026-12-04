@@ -354,7 +354,7 @@ export const createTrade = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const id = await createTradeRecord({ ...data, proposerId: context.userId });
     const names = await profileNames([context.userId]);
-    await notify([data.recipientId], { groupId: data.groupId, kind: "trade", title: `${names.get(context.userId)?.name ?? "Someone"} proposed a trade`, body: "Review it to accept, decline or counter.", link: `/g/${data.groupId}/trades/${id}`, origin: requestOrigin() });
+    await notify([data.recipientId], { groupId: data.groupId, kind: "trade", title: `${names.get(context.userId)?.name ?? "Someone"} proposed a trade`, body: "Review it to accept, decline or counter.", link: `/g/${data.groupId}/trades/${id}`, origin: requestOrigin(), email: await (await import("./trade-email.server")).tradeEmail(id, data.recipientId, context.userId, data.groupId, "proposed") });
     return { id };
   });
 
@@ -400,7 +400,7 @@ export const respondToTrade = createServerFn({ method: "POST" })
           // The accepted trade is already durable; a chat problem must not undo it.
         }
       }
-      await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "Seats are reserved. Exchange tickets and confirm receipt to complete the trade.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
+      await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "Seats are reserved. Exchange tickets and confirm receipt to complete the trade.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin(), email: await (await import("./trade-email.server")).tradeEmail(trade.id, trade.proposer_id, trade.recipient_id, trade.group_id, "accepted") });
       return { ok: true, status: "accepted" as const };
     }
     if (data.action === "decline" && trade.recipient_id !== context.userId)
@@ -415,7 +415,7 @@ export const respondToTrade = createServerFn({ method: "POST" })
       .eq("status", "pending")
       .select("id");
     if (!updated?.length) throw new Error("This trade was just answered");
-    await notify([status === "declined" ? trade.proposer_id : trade.recipient_id], { groupId: trade.group_id, kind: "trade", title: status === "declined" ? "Your trade was declined" : "A trade offered to you was cancelled", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin() });
+    await notify([status === "declined" ? trade.proposer_id : trade.recipient_id], { groupId: trade.group_id, kind: "trade", title: status === "declined" ? "Your trade was declined" : "A trade offered to you was cancelled", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin(), email: status === "declined" ? await (await import("./trade-email.server")).tradeEmail(trade.id, trade.proposer_id, trade.recipient_id, trade.group_id, "declined") : undefined });
     return { ok: true, status: status as "declined" | "cancelled" };
   });
 
@@ -466,7 +466,7 @@ export const counterTrade = createServerFn({ method: "POST" })
       await db.from("trades").delete().eq("id", id);
       throw new Error("This trade was just answered");
     }
-    await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "You got a counter-offer", body: "Your trade was countered with new terms.", link: `/g/${trade.group_id}/trades/${id}`, origin: requestOrigin() });
+    await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "You got a counter-offer", body: "Your trade was countered with new terms.", link: `/g/${trade.group_id}/trades/${id}`, origin: requestOrigin(), email: await (await import("./trade-email.server")).tradeEmail(id, trade.proposer_id, trade.recipient_id, trade.group_id, "countered") });
     return { id };
   });
 

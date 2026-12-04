@@ -41,7 +41,10 @@ function AdminPage() {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
   return <AppShell title="Admin">
-    <h1 className="font-display text-3xl font-extrabold">Admin</h1>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="font-display text-3xl font-extrabold">Admin</h1>
+      <Button asChild variant="outline" size="sm"><Link to="/admin/emails">Email previews</Link></Button>
+    </div>
     <div role="tablist" aria-label="Admin sections" className="mt-5 flex flex-wrap gap-2 border-b pb-3">
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
       <Button role="tab" aria-selected={section === "teams"} variant={section === "teams" ? "default" : "ghost"} onClick={() => setSection("teams")}>Teams</Button>

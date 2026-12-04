@@ -31,6 +31,7 @@ import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTradesRouteImport } from './routes/_authenticated/trades'
 import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
+import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin_.emails'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups_.new'
 import { Route as AuthenticatedOfferOfferIdRouteImport } from './routes/_authenticated/offer.$offerId'
@@ -167,6 +168,12 @@ const JoinCodeRoute = JoinCodeRouteImport.update({
   path: '/join/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminEmailsRoute =
+  AuthenticatedAdminEmailsRouteImport.update({
+    id: '/admin_/emails',
+    path: '/admin/emails',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdRoute = AuthenticatedGGroupIdRouteImport.update({
   id: '/g/$groupId',
   path: '/g/$groupId',
@@ -335,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -383,6 +391,7 @@ export interface FileRoutesByTo {
   '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -433,6 +442,7 @@ export interface FileRoutesById {
   '/_authenticated/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
+  '/_authenticated/admin_/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/_authenticated/groups_/new': typeof AuthenticatedGroupsNewRoute
   '/_authenticated/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/trades'
     | '/claim/$token'
     | '/join/$code'
+    | '/admin/emails'
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
@@ -531,6 +542,7 @@ export interface FileRouteTypes {
     | '/trades'
     | '/claim/$token'
     | '/join/$code'
+    | '/admin/emails'
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
@@ -580,6 +592,7 @@ export interface FileRouteTypes {
     | '/_authenticated/trades'
     | '/claim/$token'
     | '/join/$code'
+    | '/_authenticated/admin_/emails'
     | '/_authenticated/g/$groupId'
     | '/_authenticated/groups_/new'
     | '/_authenticated/offer/$offerId'
@@ -782,6 +795,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/join/$code'
       preLoaderRoute: typeof JoinCodeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin_/emails': {
+      id: '/_authenticated/admin_/emails'
+      path: '/admin/emails'
+      fullPath: '/admin/emails'
+      preLoaderRoute: typeof AuthenticatedAdminEmailsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/g/$groupId': {
       id: '/_authenticated/g/$groupId'
@@ -987,6 +1007,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStartRoute: typeof AuthenticatedStartRoute
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRoute
   AuthenticatedTradesRoute: typeof AuthenticatedTradesRoute
+  AuthenticatedAdminEmailsRoute: typeof AuthenticatedAdminEmailsRoute
   AuthenticatedGGroupIdRoute: typeof AuthenticatedGGroupIdRoute
   AuthenticatedGroupsNewRoute: typeof AuthenticatedGroupsNewRoute
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
@@ -1019,6 +1040,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStartRoute: AuthenticatedStartRoute,
   AuthenticatedTicketsRoute: AuthenticatedTicketsRoute,
   AuthenticatedTradesRoute: AuthenticatedTradesRoute,
+  AuthenticatedAdminEmailsRoute: AuthenticatedAdminEmailsRoute,
   AuthenticatedGGroupIdRoute: AuthenticatedGGroupIdRoute,
   AuthenticatedGroupsNewRoute: AuthenticatedGroupsNewRoute,
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,
