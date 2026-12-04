@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
+import { PhoneTrio } from "@/components/app-screens";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/faq")({
@@ -47,6 +48,15 @@ function Faq() {
             </AccordionItem>
           ))}
         </Accordion>
+      </section>
+      <section className="border-t bg-card/40">
+        <div className="mx-auto grid max-w-5xl items-center gap-8 px-5 py-14 md:grid-cols-2">
+          <div className="min-w-0">
+            <h2 className="font-display text-3xl font-extrabold">Still curious? Have a look.</h2>
+            <p className="mt-3 text-muted-foreground">This is what your group sees: every game on a calendar, a panel for each night, and who's got it.</p>
+          </div>
+          <PhoneTrio screens={["calendar", "gameSheet", "groupHome"]} className="h-[420px] md:h-[480px]" />
+        </div>
       </section>
       <CtaBand />
     </MarketingShell>

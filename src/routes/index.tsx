@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, HandCoins, MessagesSquare, Repeat2, Send, Use
 import { CtaBand, MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { StadiumHeroBg } from "@/components/stadium-hero-bg";
+import { PhoneTrio } from "@/components/app-screens";
 import ogPreview from "@/assets/og-preview.mp4.asset.json";
 
 const ogVideoUrl = `https://rowbird.app${ogPreview.url}`;
@@ -94,6 +95,18 @@ function Landing() {
               <p className="mt-1.5 text-sm text-muted-foreground">{d}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden border-y bg-card/40">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="min-w-0">
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">See it in action</p>
+            <h2 className="mt-3 font-display text-3xl font-extrabold md:text-4xl">Your whole season, in your pocket.</h2>
+            <p className="mt-4 text-muted-foreground">Your next games, what everyone can make, and a live draft that keeps the clock honest — all from your phone.</p>
+            <Link to="/how-it-works" className="mt-6 inline-flex items-center gap-2 font-semibold text-primary hover:underline">See how it works <ArrowRight className="size-4" /></Link>
+          </div>
+          <PhoneTrio screens={["gameSheet", "groupHome", "liveDraft"]} />
         </div>
       </section>
 
