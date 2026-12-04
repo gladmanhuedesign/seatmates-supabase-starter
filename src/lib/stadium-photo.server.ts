@@ -20,6 +20,9 @@ async function wiki(params: Record<string, string>): Promise<any> {
 const strip = (s: string | undefined) => (s ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
 export async function findStadiumPhoto(teamName: string): Promise<StadiumPhoto | null> {
+  const { readStoredPhoto } = await import('./stadium-photo-library.server');
+  const stored = await readStoredPhoto(teamName, 'exterior').catch(() => null);
+  if (stored) return stored;
   const key = teamName.trim().toLowerCase();
   const cached = photos.get(key);
   if (cached && Date.now() - cached.at < (cached.photo ? PHOTO_CACHE_MS : 60_000)) return cached.photo;
@@ -44,7 +47,7 @@ async function venueFor(teamName: string): Promise<string | null> {
   return text.match(/\|\s*(?:ballpark|arena|stadium)\s*=\s*\[\[([^\]|]+)/i)?.[1]?.trim() ?? null;
 }
 
-async function lookupStadiumPhoto(teamName: string): Promise<StadiumPhoto | null> {
+export async function lookupStadiumPhoto(teamName: string): Promise<StadiumPhoto | null> {
   const venue = await venueFor(teamName);
   if (!venue) return null;
   const p = await wiki({ action: "query", prop: "pageimages", piprop: "name", titles: venue });
@@ -58,6 +61,7 @@ async function lookupStadiumPhoto(teamName: string): Promise<StadiumPhoto | null
     venue,
     credit: strip(ii.extmetadata?.Artist?.value) || "Wikimedia Commons",
     license: strip(ii.extmetadata?.LicenseShortName?.value),
+    licenseUrl: ii.extmetadata?.LicenseUrl?.value ?? '',
     source: ii.descriptionurl ?? "https://commons.wikimedia.org",
   };
 }
@@ -85,7 +89,7 @@ export function pickInteriorImage(pages: any[], legacy = false): any | null {
   return null;
 }
 
-async function lookupInterior(teamName: string): Promise<StadiumPhoto | null> {
+export async function lookupInterior(teamName: string): Promise<StadiumPhoto | null> {
   const venue = await venueFor(teamName);
   if (!venue) return null;
   async function commons(extra: Record<string, string>) {
@@ -130,12 +134,16 @@ async function lookupInterior(teamName: string): Promise<StadiumPhoto | null> {
     venue,
     credit: strip(ii.extmetadata?.Artist?.value) || "Wikimedia Commons",
     license: strip(ii.extmetadata?.LicenseShortName?.value),
+    licenseUrl: ii.extmetadata?.LicenseUrl?.value ?? '',
     source: ii.descriptionurl ?? "https://commons.wikimedia.org",
   };
 }
 
 /** Inside-the-venue photo when Commons has one, otherwise the regular stadium photo. */
 export async function findStadiumInteriorPhoto(teamName: string): Promise<StadiumPhoto | null> {
+  const { readStoredPhoto } = await import('./stadium-photo-library.server');
+  const stored = await readStoredPhoto(teamName, 'interior').catch(() => null);
+  if (stored) return stored;
   const key = teamName.trim().toLowerCase();
   const cached = interiors.get(key);
   let photo = cached && Date.now() - cached.at < PHOTO_CACHE_MS ? cached.photo : undefined;

@@ -53,7 +53,7 @@ use the editor.
 - ChatRealtime listens on private per-user Broadcast channels with empty hints; server reads authorize content. History uses timestamp/id cursors. Why: privacy-safe live updates and complete history.
 - Group resizing/rebalance uses `resize_group`, preserving holdings and ledger rows. Why: roster changes must not rewrite recorded exchanges.
 - Sign-up only via personal links (`/auth?invite=`, `?approved=`), email locked; trigger `enforce_waitlist_signup` enforces it; site admins in `user_roles`. Why: UI checks are bypassable.
-- Home hero: Wikimedia photos of 12 teams (`getHomeStadiumPhotos`, 24h cache). Why: no stored images.
+- Photo storage/suggestions: see src/lib/AGENTS.md. Why: reliable photos, admin control.
 - `game_favorites` seeded from "want" prefs by trigger when a draft opens. Why: both start paths; unstarring sticks.
 - Sitemap from router `staticData.sitemap`; marketing heads via `marketingHead`; app pages noindex. Why: index marketing only.
 - Circles: `circle_contacts` per member = inner circle; all of them = group-wide circle; details owner-only. Why: user choice.

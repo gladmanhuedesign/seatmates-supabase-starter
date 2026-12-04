@@ -29,7 +29,7 @@ describe("stadium photo cache", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
   it("loads normally if storage is unavailable or corrupt", async () => {
-    localStorage.setItem("rowbird:stadium:v1:team", "not json");
+    localStorage.setItem("rowbird:stadium:v2:team", "not json");
     expect(await cachedPhotoData("team", async () => ({ photo }))).toEqual({ photo });
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("Disabled"); });
     expect(await cachedPhotoData("team", async () => ({ photo }))).toEqual({ photo });

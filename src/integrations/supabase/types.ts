@@ -1387,6 +1387,7 @@ export type Database = {
           candidate: Json | null
           created_at: string
           credit: string
+          history: NonNullable<Json>
           last_checked_at: string | null
           last_error: string | null
           license: string
@@ -1406,6 +1407,7 @@ export type Database = {
           candidate?: Json | null
           created_at?: string
           credit?: string
+          history?: NonNullable<Json>
           last_checked_at?: string | null
           last_error?: string | null
           license?: string
@@ -1424,6 +1426,7 @@ export type Database = {
           candidate?: Json | null
           created_at?: string
           credit?: string
+          history?: NonNullable<Json>
           last_checked_at?: string | null
           last_error?: string | null
           license?: string

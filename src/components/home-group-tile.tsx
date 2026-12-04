@@ -61,8 +61,8 @@ export function HomeGroupTile({ group }: { group: Group }) {
         </div>
       </Link>
       {showPhoto && (
-        <a href={photo.source} target="_blank" rel="noreferrer" title={`${photo.venue} · Photo: ${photo.credit}${photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons`} className="absolute inset-x-5 bottom-3 max-w-full truncate text-right text-[10px] text-chalk/70 underline-offset-2 hover:text-chalk hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-          Photo: {photo.credit}{photo.license ? ` · ${photo.license}` : ""} · Wikimedia Commons
+        <a href={photo.source} target="_blank" rel="noreferrer" title={`${photo.venue} · Photo: ${photo.credit}${photo.license ? ` (${photo.license})` : ""}`} className="absolute inset-x-5 bottom-3 max-w-full truncate text-right text-[10px] text-chalk/70 underline-offset-2 hover:text-chalk hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          Photo: {photo.credit}{photo.license ? ` · ${photo.license}` : ""}{photo.source.includes('commons.wikimedia.org') ? ' · Wikimedia Commons' : ''}
         </a>
       )}
     </article>

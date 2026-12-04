@@ -1,0 +1,29 @@
+name: Monthly stadium photo check
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: stadium-photo-refresh
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check stadium photos for admin review
+        env:
+          PHOTO_SECRET: ${{ secrets.STADIUM_PHOTO_REFRESH_SECRET }}
+        run: |
+          test -n "$PHOTO_SECRET" || { echo "Add STADIUM_PHOTO_REFRESH_SECRET to Actions secrets first."; exit 1; }
+          offset=0
+          for attempt in $(seq 1 500); do
+            response=$(curl --fail --silent --show-error --max-time 90 \
+              -X POST 'https://rowbird.app/api/public/stadium-photo-refresh' \
+              -H "Authorization: Bearer $PHOTO_SECRET" -H 'Content-Type: application/json' \
+              -d "{\"offset\":$offset}")
+            offset=$(printf '%s' "$response" | jq -r '.nextOffset')
+            test "$offset" != "null" || exit 0
+          done
+          echo "Photo batch exceeded safety limit"; exit 1

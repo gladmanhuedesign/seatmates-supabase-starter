@@ -37,7 +37,7 @@ export function StadiumPhotoBanner(props: Props) {
         </div>
         {photo && (
           <a href={photo.source} target="_blank" rel="noreferrer" className="min-w-0 truncate text-right text-[10px] text-chalk/60 drop-shadow hover:text-chalk/90 sm:max-w-[45%]">
-            Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
+            Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}{photo.source.includes('commons.wikimedia.org') ? ', Wikimedia Commons' : ''}
           </a>
         )}
       </div>

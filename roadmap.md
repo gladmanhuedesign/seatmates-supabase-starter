@@ -15,8 +15,11 @@
 - [ ] Actually delivering claim links by email/text — waits on the email domain and Telnyx keys
 
 ## New this ask
-- [ ] Store stadium photos and credits; monthly checks suggest replacements for admin approval; Admin photo previews and updates
-- [ ] Activate monthly external scheduler — requires repository secret and published endpoint
+- [x] Photo replacements require admin approval, including monthly suggestions; initial import may fill missing photos
+
+- [x] Store stadium photos and credits; monthly checks suggest replacements for admin approval; Admin photo previews and updates; 168 photos imported, 16 unavailable views flagged; 199 tests pass; desktop/mobile public images verified
+- [ ] Activate monthly external scheduler — user must save STADIUM_PHOTO_REFRESH_SECRET in GitHub Actions and publish the new photo endpoint
+- [ ] Signed-in photo approval/upload check — this user-managed Supabase cannot mint a test session
 
 - [x] Arena interiors: multi-query ranking, bounded pixel screening, old interior fallback, refreshed interior cache, and regression tests; live Seattle lookup and selected photo inspected (signed-in panel unavailable)
 - [x] Fix Admin color authorization and separate Waitlist/Team colors with independent loading and retry states; signed-in checks unavailable on user-managed Supabase

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
 import { AdminTeamColors } from "@/components/admin-team-colors";
 import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
+import { AdminStadiumPhotos } from "@/components/admin-stadium-photos";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Admin — Rowbird" },
-    { name: "description", content: "Manage Rowbird waitlist approvals and team colors." },
+    { name: "description", content: "Manage Rowbird waitlist approvals, team colors and stadium photos." },
     { property: "og:title", content: "Admin — Rowbird" },
-    { property: "og:description", content: "Manage Rowbird waitlist approvals and team colors." },
+    { property: "og:description", content: "Manage Rowbird waitlist approvals, team colors and stadium photos." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -36,17 +37,18 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
-  const [section, setSection] = useState<"waitlist" | "colors">("waitlist");
+  const [section, setSection] = useState<"waitlist" | "colors" | "photos">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
   return <AppShell title="Admin">
     <h1 className="font-display text-3xl font-extrabold">Admin</h1>
-    <div role="tablist" aria-label="Admin sections" className="mt-5 flex gap-2 border-b pb-3">
+    <div role="tablist" aria-label="Admin sections" className="mt-5 flex flex-wrap gap-2 border-b pb-3">
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
       <Button role="tab" aria-selected={section === "colors"} variant={section === "colors" ? "default" : "ghost"} onClick={() => setSection("colors")}>Team colors</Button>
+      <Button role="tab" aria-selected={section === "photos"} variant={section === "photos" ? "default" : "ghost"} onClick={() => setSection("photos")}>Stadium photos</Button>
     </div>
-    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : <AdminTeamColors />}</div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "colors" ? <AdminTeamColors /> : <AdminStadiumPhotos />}</div>
   </AppShell>;
 }
 
