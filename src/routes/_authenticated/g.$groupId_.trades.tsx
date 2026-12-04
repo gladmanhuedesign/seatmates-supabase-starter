@@ -279,7 +279,7 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" disabled={!ownGames.length}>
-          <Plus /> Post a game
+          <Plus /> Offer game for trade
         </Button>
       </DialogTrigger>
       <DialogContent>
