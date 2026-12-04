@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { AppShell, Card, Section } from "@/components/app-shell";
 import {
@@ -98,6 +98,10 @@ function HelpPage() {
           </div>
         </Card>
       </Section>
+      <nav aria-label="Legal" className="mt-6 flex flex-wrap gap-5 text-sm text-primary">
+        <Link to="/terms" className="underline underline-offset-2">Terms of Service</Link>
+        <Link to="/privacy" className="underline underline-offset-2">Privacy Policy</Link>
+      </nav>
     </AppShell>
   );
 }

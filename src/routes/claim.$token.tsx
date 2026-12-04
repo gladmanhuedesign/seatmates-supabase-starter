@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MarketingShell } from "@/components/marketing-shell";
+import { LegalLinks } from "@/components/legal-links";
 import { Button } from "@/components/ui/button";
 import { answerContactClaim, getContactClaim } from "@/lib/contact-claims.functions";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
@@ -96,6 +97,7 @@ function ClaimPage() {
             </div>
           </>
         )}
+        <LegalLinks />
       </section>
     </MarketingShell>
   );

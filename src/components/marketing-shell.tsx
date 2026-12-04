@@ -37,6 +37,8 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             <Link to="/faq" className="hover:text-foreground">FAQ</Link>
             <Link to="/waitlist" className="hover:text-foreground">Waitlist</Link>
             <Link to="/auth" className="hover:text-foreground">Sign in</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </nav>
         </div>
       </footer>

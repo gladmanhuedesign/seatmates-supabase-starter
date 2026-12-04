@@ -10,6 +10,8 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
+  FileText,
+  Shield,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { MemberAvatar } from "@/components/member-avatar";
@@ -82,6 +84,12 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
           <Link to="/profile/help">
             <HelpCircle /> Help
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/terms"><FileText /> Terms of Service</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/privacy"><Shield /> Privacy Policy</Link>
         </DropdownMenuItem>
         {admin?.admin && (
           <>

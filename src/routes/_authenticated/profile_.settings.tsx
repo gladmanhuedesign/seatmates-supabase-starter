@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -126,6 +126,9 @@ function SettingsPage() {
 
       <Section title="Delete account">
         <DeleteCard email={email ?? undefined} />
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          See our <Link to="/privacy" hash="how-long-we-keep-information" className="text-primary underline underline-offset-2">Privacy Policy</Link> for what's deleted and what stays in your groups' history.
+        </p>
       </Section>
     </AppShell>
   );

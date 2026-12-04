@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { WaitlistTeamPicker } from "@/components/waitlist-team-picker";
+import { LegalAgreement } from "@/components/legal-links";
 import { joinWaitlist, listWaitlistTeams } from "@/lib/waitlist.functions";
 import { OTHER_TEAM, waitlistEntrySchema, type WaitlistEntry } from "@/lib/waitlist-entry";
 
@@ -105,6 +106,7 @@ function Waitlist() {
               <Input id="wl-size" type="number" inputMode="numeric" min={1} max={50} value={form.group_size} onChange={set("group_size")} className="h-12 w-32" />
             </div>
             <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={mut.isPending}>{mut.isPending ? "Saving…" : "Join the waitlist"}</Button>
+            <LegalAgreement />
           </form>
         )}
       </section>

@@ -24,7 +24,7 @@ const QA = [
   { q: "Which teams are supported?", a: "Every MLB, NBA and NHL team for the current or upcoming season. We pull in the home schedule and keep it updated if games move." },
   { q: "Does Rowbird handle money?", a: "No. Rowbird pre-fills Venmo, Cash App, PayPal or Zelle with the right amount and keeps the ledger, but payments happen in those apps." },
   { q: "Do you need my Ticketmaster login?", a: "Never. When you hand off a game, Rowbird shows the buyer's transfer email and a shortcut to open Ticketmaster — you send the tickets yourself." },
-  { q: "Who can see my availability?", a: "Only you and your group's organizers see which games you can't make or really want." },
+  { q: "Who can see my availability?", a: "Everyone in your group can see which games you can't make or really want, so trades and offers go to the right people. People outside your group never see it." },
   { q: "Can we split seats, not just games?", a: "Yes. Games are handed out whole, and seats can be split up afterwards or offered one at a time." },
   { q: "How does the waitlist work?", a: "Tell us your team and how many people share your tickets. We let groups in a few at a time, and you'll hear from us when you're approved. If a friend invited you to their group, use the personal link they sent and you can sign up right away." },
 ];

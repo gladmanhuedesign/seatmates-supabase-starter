@@ -8,6 +8,7 @@ import { joinGroup, previewInvite } from "@/lib/groups.functions";
 import { Logo } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { errMsg } from "@/lib/format";
+import { LegalLinks } from "@/components/legal-links";
 
 export const Route = createFileRoute("/join/$code")({
   staticData: { sitemap: false },
@@ -84,6 +85,7 @@ function JoinPage() {
             </div>
           </>
         )}
+        <LegalLinks />
       </div>
     </div>
   );

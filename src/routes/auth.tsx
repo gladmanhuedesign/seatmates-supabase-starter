@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { LegalAgreement } from "@/components/legal-links";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -168,6 +169,7 @@ function AuthPage() {
               <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
                 {busy ? "One sec…" : emailMode === "signin" ? "Sign in" : "Sign up"}
               </Button>
+              <LegalAgreement />
               {canSignUp ? (
                 <Button type="button" variant="link" className="w-full" onClick={() => setEmailMode(emailMode === "signin" ? "signup" : "signin")}>
                   {emailMode === "signin" ? "New here? Finish creating your account" : "Already have an account? Sign in"}
@@ -188,6 +190,7 @@ function AuthPage() {
             <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
               {busy ? "Sending…" : "Text me a code"}
             </Button>
+            <LegalAgreement />
             <p className="text-xs text-muted-foreground">By continuing you agree to get texts from Rowbird about sign-in and games offered to you. Reply STOP to opt out.</p>
           </form>
         ) : (

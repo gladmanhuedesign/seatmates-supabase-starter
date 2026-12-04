@@ -208,3 +208,18 @@ html {
     var(--background));
   background-image: var(--group-header-scrim), var(--group-header-tint);
 }
+
+.legal-document { line-height: 1.8; overflow-wrap: anywhere; }
+.legal-document h1 { font-size: 2.5rem; font-weight: 800; line-height: 1.15; letter-spacing: 0; margin-bottom: 1rem; }
+.legal-document h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.35; margin-top: 2.5rem; margin-bottom: 1rem; scroll-margin-top: 7rem; }
+.legal-document h3 { font-size: 1.125rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: .75rem; }
+.legal-document p { margin-bottom: 1.25rem; }
+.legal-document ul, .legal-document ol { padding-left: 1.5rem; margin-bottom: 1.25rem; }
+.legal-document ul { list-style: disc; }
+.legal-document ol { list-style: decimal; }
+.legal-document li { margin-bottom: .6rem; }
+.legal-document strong { font-weight: 700; }
+.legal-document a { color: var(--primary); text-decoration: underline; text-underline-offset: .2em; }
+.legal-document h2 a { color: inherit; text-decoration: none; }
+.legal-document h2 a:hover { text-decoration: underline; }
+@media (max-width: 640px) { .legal-document h1 { font-size: 2rem; } }

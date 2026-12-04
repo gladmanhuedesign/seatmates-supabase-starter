@@ -9,6 +9,8 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
+  FileText,
+  Shield,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Card } from "@/components/app-shell";
@@ -69,6 +71,8 @@ function ProfileHub() {
         <Row to="/profile/settings" icon={Settings} label="Settings" hint="Password, ticket email, emails you get, delete account" />
         <Row to="/profile/handles" icon={CreditCard} label="Payment handles" hint="Venmo, Cash App, PayPal, Zelle" />
         <Row to="/profile/help" icon={HelpCircle} label="Help" hint="How Rowbird works and how to reach us" />
+        <Row to="/terms" icon={FileText} label="Terms of Service" hint="Terms for using Rowbird" />
+        <Row to="/privacy" icon={Shield} label="Privacy Policy" hint="Your information and privacy choices" />
         {admin?.admin && <Row to="/admin" icon={ShieldCheck} label="Admin · Waitlist" hint="Approve people waiting for access" />}
         <button
           type="button"
@@ -89,7 +93,7 @@ function Row({
   label,
   hint,
 }: {
-  to: "/profile/edit" | "/profile/settings" | "/profile/handles" | "/profile/help" | "/admin";
+  to: "/profile/edit" | "/profile/settings" | "/profile/handles" | "/profile/help" | "/admin" | "/terms" | "/privacy";
   icon: typeof UserRound;
   label: string;
   hint: string;

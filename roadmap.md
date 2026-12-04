@@ -1,5 +1,11 @@
 # Roadmap
 
+## Legal pages
+- [x] Add supplied Privacy Policy and Terms unchanged, plus approved website analytics/hosting disclosure
+- [x] Public server-rendered legal pages, sitemap/metadata/anchors, and requested footer/account/claim/join/help links
+- [x] Verify public pages, full text, and navigation on desktop/mobile; routing tests pass
+- [ ] Signed-in profile/menu/Help/Settings legal-link click-through — user-managed Supabase cannot mint a test session
+
 ## Preference completion
 - [x] Home preference action, dismissal after submission, admin completion progress, and explicit Neutral in game menus
 - [ ] Signed-in preference submission and editing through Games — blocked because user-managed Supabase cannot mint a test session
