@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { GroupGameSheet } from "@/components/group-game-sheet";
-import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { HomeGroupTile } from "@/components/home-group-tile";
 import { HomeDrafts } from "@/components/home-drafts";
@@ -118,13 +118,21 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       )}
 
       {data.tradeTasks.length > 0 && (
-        <Section title="Trades to review">
+        <Section title="Open trades">
           <div className="flex flex-col gap-2.5">
             {data.tradeTasks.map((trade) => (
               <Link key={trade.id} to="/g/$groupId/trades/$tradeId" params={{ groupId: trade.groupId, tradeId: trade.id }}>
-                <Card className="flex items-center gap-3 p-3">
-                  <ArrowLeftRight className="size-5 shrink-0 text-primary" />
-                  <div className="min-w-0 flex-1"><p className="font-semibold">{trade.proposer} proposed a trade</p><p className="truncate text-sm text-muted-foreground">{trade.groupName}</p></div>
+                <Card className={`flex items-center gap-3 border-l-4 p-3 ${trade.incoming ? "border-l-accent" : "border-l-muted-foreground/40"}`}>
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${trade.incoming ? "bg-accent text-accent-foreground" : "bg-secondary"}`}>
+                    {trade.incoming ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{trade.incoming ? `From ${trade.other}` : `To ${trade.other}`}</p>
+                    <p className="truncate text-sm text-muted-foreground">{trade.groupName}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${trade.incoming ? "bg-accent text-accent-foreground" : "bg-secondary"}`}>
+                    {trade.incoming ? "Your move" : "Awaiting reply"}
+                  </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </Card>
               </Link>

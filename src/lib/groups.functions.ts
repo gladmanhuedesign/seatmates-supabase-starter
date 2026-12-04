@@ -240,11 +240,13 @@ export const getHome = createServerFn({ method: "GET" })
       .in("status", ["open", "awarded"]);
     const { data: pendingTrades } = await db
       .from("trades")
-      .select("id, group_id, proposer_id, created_at, groups(name)")
-      .eq("recipient_id", me)
+      .select("id, group_id, proposer_id, recipient_id, created_at, groups(name)")
+      .or(`recipient_id.eq.${me},proposer_id.eq.${me}`)
       .eq("status", "pending")
       .order("created_at", { ascending: false });
-    const proposerNames = await profileNames((pendingTrades ?? []).map((t) => t.proposer_id));
+    const tradeNames = await profileNames([
+      ...new Set((pendingTrades ?? []).flatMap((t) => [t.proposer_id, t.recipient_id])),
+    ]);
 
     await tickP;
     return {
@@ -258,7 +260,10 @@ export const getHome = createServerFn({ method: "GET" })
       tradeTasks: (pendingTrades ?? []).map((t) => ({
         id: t.id,
         groupId: t.group_id,
-        proposer: proposerNames.get(t.proposer_id)?.name ?? "A member",
+        incoming: t.recipient_id === me,
+        other:
+          (t.recipient_id === me ? tradeNames.get(t.proposer_id) : tradeNames.get(t.recipient_id))?.name ??
+          "A member",
         groupName: (t.groups as unknown as { name: string } | null)?.name ?? "Group",
       })),
       myOffers: (myOffers ?? []).map((o) => {
