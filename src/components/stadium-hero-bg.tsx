@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Pause, Play } from "lucide-react";
 import { getHomeStadiumPhotos } from "@/lib/stadium-photo.functions";
 import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl, type StadiumPhoto } from "@/lib/stadium-photo-cache";
+import { photoSrcSet } from "@/lib/stadium-photo-library";
 
 function shuffle<T>(a: T[]) {
   const b = [...a];
@@ -31,14 +32,14 @@ export function StadiumHeroBg() {
     return () => clearInterval(id);
   }, [playing, order.length]);
   // Preload the next photo so the fade never shows a blank frame.
-  useEffect(() => { const n = order[(index + 1) % order.length]; if (n) new Image().src = stadiumImageUrl(n.url); }, [index, order]);
+  useEffect(() => { const n = order[(index + 1) % order.length]; if (n) { const image = new Image(); image.sizes = '100vw'; image.srcset = photoSrcSet(n.url) ?? ''; image.src = stadiumImageUrl(n.url); } }, [index, order]);
 
   const current = order[index];
   return (
     <>
       <div aria-hidden className="absolute inset-0 overflow-hidden bg-card">
         {order.map((p, i) => (
-          <img key={p.url} src={i === index || i === (index + 1) % order.length ? stadiumImageUrl(p.url) : undefined} alt=""
+          <img key={p.url} src={i === index || i === (index + 1) % order.length ? stadiumImageUrl(p.url) : undefined} srcSet={i === index || i === (index + 1) % order.length ? photoSrcSet(p.url) : undefined} sizes="100vw" alt=""
             className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${i === index ? "opacity-100" : "opacity-0"}`} />
         ))}
         <div className="absolute inset-0 bg-linear-to-b from-background/40 via-background/30 to-background" />

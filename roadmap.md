@@ -82,3 +82,5 @@
 - [x] Stadium Look Around banner on group page (Apple MapKit JS; needs Apple Team ID, Key ID, private key)
 
 - Notifications: in-app bell + chat badge (in progress); email copies of each notification (waits on the rowbird.app email domain setup)
+- [x] Generate 480/960/1600px photo sizes and responsive delivery; all 168 existing photos resized into 504 files; public desktop/mobile delivery verified
+- [x] Admin Commons image search with credited previews, exterior/interior selection and confirmation; 56 photo tests pass; signed-in Admin verification still unavailable

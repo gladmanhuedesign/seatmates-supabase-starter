@@ -10,6 +10,9 @@ export const photoCandidateSchema = z.object({
 });
 export type PhotoCandidate = z.infer<typeof photoCandidateSchema>;
 export function storedPhotoUrl(path: string) { return `/api/public/stadium-file?path=${encodeURIComponent(path)}`; }
+export function photoVariantPath(path: string, width: number) { return `${path}.${width}.jpg`; }
+export function photoSizeUrl(url: string, width: number) { return url.startsWith('/api/public/stadium-file?') ? `${url}&width=${width}` : url; }
+export function photoSrcSet(url: string) { return url.startsWith('/api/public/stadium-file?') ? [480, 960, 1600].map((w) => `${photoSizeUrl(url, w)} ${w}w`).join(', ') : undefined; }
 export function reusablePhotoLicense(license: string) { return /^(CC BY(?:-SA)?(?: \d(?:\.\d)?)?|CC0(?: \d(?:\.\d)?)?|Public domain|Own photo)$/i.test(license.trim()); }
 export function imageSignature(bytes: Uint8Array) {
   if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";

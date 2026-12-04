@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { allowedStadiumImage } from "./stadium-image.server";
-import { imageSignature, photoCandidateSchema, reusablePhotoLicense, storedPhotoUrl, type PhotoView } from "./stadium-photo-library";
+import { imageSignature, photoCandidateSchema, reusablePhotoLicense, storedPhotoUrl, photoVariantPath, type PhotoView } from "./stadium-photo-library";
 import type { StadiumPhoto } from "./stadium-photo-cache";
 
 function publicPhotosClient() {
@@ -24,7 +24,23 @@ export async function storePhotoBytes(bytes: Uint8Array, teamName: string, view:
   const path = `${encodeURIComponent(teamName).replace(/%/g, '_')}/${view}/${crypto.randomUUID()}.${ext}`;
   const { error } = await db.storage.from("stadium-photos").upload(path, bytes, { contentType: mime, cacheControl: "2592000", upsert: false });
   if (error) throw new Error("Couldn't store photo");
+  try { await storePhotoSizes(path, bytes); }
+  catch (error) { await db.storage.from('stadium-photos').remove([path, ...[480, 960, 1600].map((width) => photoVariantPath(path, width))]); throw error; }
   return path;
+}
+export async function storePhotoSizes(path: string, bytes?: Uint8Array) {
+  if (!bytes) {
+    const { data, error } = await db.storage.from('stadium-photos').download(path);
+    if (error || !data) throw new Error("Couldn't load photo");
+    bytes = new Uint8Array(await data.arrayBuffer());
+  }
+  const { resizePhoto } = await import('./stadium-photo-sizes.server');
+  const variants = resizePhoto(bytes);
+  for (const variant of variants) {
+    const { error } = await db.storage.from('stadium-photos').upload(photoVariantPath(path, variant.size), variant.bytes, { contentType: 'image/jpeg', cacheControl: '2592000', upsert: true });
+    if (error) throw new Error("Couldn't store smaller photo");
+  }
+  return variants.length;
 }
 export async function checkTeamPhotos(teamName: string) {
   // Every search is fresh: do not reuse yesterday's selected image.
@@ -66,14 +82,15 @@ export async function checkTeamPhotos(teamName: string) {
     }
   }
 }
-export async function serveStoredPhoto(path: string) {
+export async function serveStoredPhoto(path: string, width?: number) {
   if (!path || path.length > 300 || path.includes('..')) return new Response('Not found', { status: 404 });
   const { data: rows } = await publicPhotosClient().from('stadium_photos').select('storage_path,candidate,history');
   const published = (rows ?? []).some((r) => r.storage_path === path || photoCandidateSchema.safeParse(r.candidate).data?.storage_path === path ||
     Array.isArray(r.history) && r.history.some((h) => photoCandidateSchema.safeParse(h).data?.storage_path === path));
   if (!published) return new Response('Not found', { status: 404 });
   // Only files expressly catalogued as public stadium photos are readable from this private bucket.
-  const { data, error } = await db.storage.from('stadium-photos').download(path);
+  const variant = [480, 960, 1600].includes(width ?? 0) ? await db.storage.from('stadium-photos').download(photoVariantPath(path, width ?? 0)) : null;
+  const { data, error } = variant?.data ? variant : await db.storage.from('stadium-photos').download(path);
   if (error || !data) return new Response('Photo unavailable', { status: 404 });
   return new Response(data, { headers: { 'Content-Type': data.type, 'Cache-Control': 'public, max-age=2592000', 'X-Content-Type-Options': 'nosniff' } });
 }

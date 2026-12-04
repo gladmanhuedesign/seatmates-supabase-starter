@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Check, X, RefreshCw, Upload, ImageIcon } from 'lucide-react';
+import { Check, X, RefreshCw, Upload, ImageIcon, Search, Shrink } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { listAdminStadiumPhotos, manageStadiumPhoto, uploadStadiumPhoto } from '@/lib/stadium-photo-admin.functions';
-import { photoCandidateSchema, storedPhotoUrl, type PhotoView } from '@/lib/stadium-photo-library';
+import { photoCandidateSchema, storedPhotoUrl, photoSrcSet, photoSizeUrl, type PhotoView } from '@/lib/stadium-photo-library';
 import { clearPhotoMetadataCache } from '@/lib/stadium-photo-cache';
+import { AdminPhotoSearch } from './admin-photo-search';
+import { preparePhotoUpload } from '@/lib/stadium-photo-upload';
 
 const queryKey = ['admin-stadium-photos'];
 type Photo = Awaited<ReturnType<typeof listAdminStadiumPhotos>>['photos'][number];
@@ -23,6 +25,7 @@ export function AdminStadiumPhotos() {
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState('');
   const [editing, setEditing] = useState<{ teamName: string; view: PhotoView } | null>(null);
+  const [finding, setFinding] = useState<{ teamName: string; view: PhotoView } | null>(null);
   async function act(teamName: string, view: PhotoView, action: 'check' | 'approve' | 'reject') {
     setBusy(`${teamName}:${view}`);
     try { await manage({ data: { teamName, view, action } }); await qc.invalidateQueries({ queryKey });
@@ -30,17 +33,17 @@ export function AdminStadiumPhotos() {
       toast.success(action === 'approve' ? 'Photo approved' : action === 'reject' ? 'Suggestion dismissed' : 'Photo check finished');
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't update photo"); } finally { setBusy(''); }
   }
-  async function checkAll() {
+  async function checkAll(action: 'check' | 'resize' = 'check') {
     setBusy('all');
     try {
       const teams = query.data?.teams ?? [];
       for (let i = 0; i < teams.length; i++) {
         const team = teams[i]; if (!team) continue;
         setProgress(`${i + 1} / ${teams.length} · ${team.name}`);
-        await manage({ data: { teamName: team.name, view: 'exterior', action: 'check' } });
+        await manage({ data: { teamName: team.name, view: 'exterior', action } });
         await qc.invalidateQueries({ queryKey });
       }
-      toast.success('Photo checks finished');
+      toast.success(action === 'resize' ? 'Smaller photos ready' : 'Photo checks finished');
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Photo check interrupted'); } finally { setBusy(''); setProgress(''); }
   }
   if (query.isPending) return <p role="status" className="py-8 text-muted-foreground">Loading stadium photos…</p>;
@@ -50,7 +53,7 @@ export function AdminStadiumPhotos() {
   const shown = query.data.teams.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()) && (!reviewOnly || photos.some((p) => p.team_name === t.name && p.candidate)));
   return <section className="pt-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Stadium photos</h2><p className="mt-1 text-sm text-muted-foreground">{photos.filter((p) => p.storage_path).length} stored · {pending} awaiting review</p></div>
-      <Button variant="outline" disabled={!!busy} onClick={() => void checkAll()}><RefreshCw className={busy === 'all' ? 'animate-spin' : ''} />Check all teams</Button>
+      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy} onClick={() => void checkAll('resize')}><Shrink />Create smaller sizes</Button><Button variant="outline" disabled={!!busy} onClick={() => void checkAll()}><RefreshCw className={busy === 'all' ? 'animate-spin' : ''} />Check all teams</Button></div>
     </div>
     {progress && <p role="status" className="mt-3 text-sm text-primary">{progress}</p>}
     <div className="mt-5 flex flex-wrap gap-3"><Input aria-label="Search stadium teams" placeholder="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} />Awaiting review</label></div>
@@ -60,7 +63,7 @@ export function AdminStadiumPhotos() {
         const row = photos.find((p) => p.team_name === team.name && p.view_type === view);
         const parsed = photoCandidateSchema.safeParse(row?.candidate);
         const candidate = parsed.success ? parsed.data : null;
-        return <div key={view} className="min-w-0"><div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-medium capitalize">{view}</h4><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setEditing({ teamName: team.name, view })}><Upload />Upload</Button></div>
+        return <div key={view} className="min-w-0"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-medium capitalize">{view}</h4><div className="flex gap-1"><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setFinding({ teamName: team.name, view })}><Search />Search</Button><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setEditing({ teamName: team.name, view })}><Upload />Upload</Button></div></div>
           <PhotoPreview photo={row?.storage_path ? row : null} label={`${team.name} ${view}`} />
           <p className="mt-2 text-xs text-muted-foreground">{row?.last_checked_at ? `Checked ${new Date(row.last_checked_at).toLocaleDateString()}` : 'Not checked yet'}{row?.pinned ? ' · Manually selected' : ''}</p>
           {row?.last_error && <p className="mt-1 text-xs text-destructive">{row.last_error}</p>}
@@ -69,8 +72,9 @@ export function AdminStadiumPhotos() {
       })}</div>
     </article>)}</div>
     {!shown.length && <p className="py-8 text-muted-foreground">No teams found.</p>}
+    {finding && <AdminPhotoSearch key={`${finding.teamName}:${finding.view}`} {...finding} venue={photos.find((p) => p.team_name === finding.teamName)?.venue ?? ''} onClose={() => setFinding(null)} />}
     <Dialog open={!!editing} onOpenChange={(open) => { if (!open && busy !== 'upload') setEditing(null); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing?.teamName} · {editing?.view} photo</DialogTitle></DialogHeader>
-      <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!editing) return; const form = new FormData(e.currentTarget); form.set('teamName', editing.teamName); form.set('view', editing.view); setBusy('upload'); try { await upload({ data: form }); setEditing(null); clearPhotoMetadataCache(); await qc.invalidateQueries(); toast.success('Photo saved'); } catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't upload photo"); } finally { setBusy(''); } }}>
+      <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (!editing) return; const form = new FormData(e.currentTarget); form.set('teamName', editing.teamName); form.set('view', editing.view); setBusy('upload'); try { await preparePhotoUpload(form); await upload({ data: form }); setEditing(null); clearPhotoMetadataCache(); await qc.invalidateQueries(); toast.success('Photo saved'); } catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't upload photo"); } finally { setBusy(''); } }}>
         <label className="grid gap-1 text-sm">Photo<Input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
         <label className="grid gap-1 text-sm">Photographer credit<Input name="credit" required maxLength={300} /></label>
         <label className="grid gap-1 text-sm">Venue<Input name="venue" defaultValue={photos.find((p) => p.team_name === editing?.teamName)?.venue ?? ''} required maxLength={200} /></label>
@@ -84,5 +88,5 @@ export function AdminStadiumPhotos() {
   </section>;
 }
 function PhotoPreview({ photo, label }: { photo: Pick<Photo, 'storage_path' | 'credit' | 'license' | 'source' | 'license_url'> | null; label: string }) {
-  return <><div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">{photo?.storage_path ? <img src={storedPhotoUrl(photo.storage_path)} alt={label} loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon className="size-8 text-muted-foreground" />}</div>{photo && <p className="mt-2 break-words text-xs text-muted-foreground">{photo.source ? <a href={photo.source} target="_blank" rel="noreferrer" className="underline">{photo.credit}</a> : photo.credit} · {photo.license_url ? <a href={photo.license_url} target="_blank" rel="noreferrer" className="underline">{photo.license}</a> : photo.license}</p>}</>;
+  return <><div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">{photo?.storage_path ? <img src={photoSizeUrl(storedPhotoUrl(photo.storage_path), 480)} srcSet={photoSrcSet(storedPhotoUrl(photo.storage_path))} sizes="(min-width: 768px) 500px, 90vw" alt={label} loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon className="size-8 text-muted-foreground" />}</div>{photo && <p className="mt-2 break-words text-xs text-muted-foreground">{photo.source ? <a href={photo.source} target="_blank" rel="noreferrer" className="underline">{photo.credit}</a> : photo.credit} · {photo.license_url ? <a href={photo.license_url} target="_blank" rel="noreferrer" className="underline">{photo.license}</a> : photo.license}</p>}</>;
 }

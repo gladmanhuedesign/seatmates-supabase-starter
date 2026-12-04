@@ -1,5 +1,6 @@
 - Business rules (tier windows, payment windows, tier ordering, handoff state machine, dues split, seat moves) live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`. Change both together.
 - Stadium photos and credits live in private Storage plus public `stadium_photos` metadata; only catalogued files are publicly served. Monthly GitHub Actions checks suggest replacements; site admins approve or upload. Why: independent image delivery without automatic replacements or private-file exposure.
+- Photo derivatives use deterministic 480/960/1600px JPEG paths authorized through the catalogued original; admin Commons selection re-fetches license/credit metadata before storing, and uploads normalize in-browser. Why: responsive delivery with private-file protection and trusted attribution.
 - The full-page trade Close control returns through router history, with group trades as a direct-entry fallback. Why: preserve the originating page and its filters.
 - Game card header uses `findStadiumInteriorPhoto` (inside-venue Commons photo, falls back to the outside photo). Why: user wanted interior shots.
 - Interior selection ranks merged Commons searches and screens bounded thumbnails using pure-JS image readers; only interior cache keys are versioned. Why: avoid empty image bands without native server dependencies or flushing exterior photos.

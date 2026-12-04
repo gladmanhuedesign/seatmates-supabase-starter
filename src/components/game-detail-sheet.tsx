@@ -14,6 +14,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { GamePreferenceControl } from "@/components/game-preference-control";
 import { getStadiumInteriorPhoto } from "@/lib/stadium-photo.functions";
 import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
+import { photoSrcSet } from "@/lib/stadium-photo-library";
 import { gameDate, gameTime } from "@/lib/format";
 import type { TeamColors } from "@/lib/team-colors";
 
@@ -69,7 +70,7 @@ export function GameDetailSheet({
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button:not([data-game-close])]:hidden">
-        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
+        {photo && <img src={stadiumImageUrl(photo.url, 960)} srcSet={photoSrcSet(photo.url)} sizes="(min-width: 768px) 850px, 110vw" alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
         <SheetClose data-game-close className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-5" />

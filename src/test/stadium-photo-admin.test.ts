@@ -6,7 +6,7 @@ vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from: mocks.from } }));
 vi.mock('@/lib/stadium-photo-library.server', () => ({ checkTeamPhotos: mocks.check }));
-import { manageStadiumPhoto, listAdminStadiumPhotos, uploadStadiumPhoto } from '@/lib/stadium-photo-admin.functions';
+import { manageStadiumPhoto, listAdminStadiumPhotos, uploadStadiumPhoto, searchStadiumPhotos, chooseStadiumPhoto } from '@/lib/stadium-photo-admin.functions';
 const context = { userId: 'test-member', supabase: { from: mocks.userFrom } };
 type Handler = (args: { context: typeof context; data: { teamName: string; view: 'interior'; action: 'check' } }) => Promise<unknown>;
 describe('stadium photo admin access', () => {
@@ -16,7 +16,7 @@ describe('stadium photo admin access', () => {
     mocks.userFrom.mockReturnValue(roles);
     mocks.role.mockResolvedValue({ data: null, error: null });
   });
-  it.each([listAdminStadiumPhotos, manageStadiumPhoto, uploadStadiumPhoto])('denies non-admins before accessing stored photos', async (fn) => {
+  it.each([listAdminStadiumPhotos, manageStadiumPhoto, uploadStadiumPhoto, searchStadiumPhotos, chooseStadiumPhoto])('denies non-admins before accessing stored photos', async (fn) => {
     await expect((fn as unknown as Handler)({ context, data: { teamName: 'Detroit Red Wings', view: 'interior', action: 'check' } })).rejects.toThrow('Only Rowbird admins');
     expect(mocks.from).not.toHaveBeenCalled();
     expect(mocks.check).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/lib/stadium-photo-sizes.server', () => ({ resizePhoto: () => [] }));
 const mocks = vi.hoisted(() => ({ current: null as null | Record<string, unknown>, writes: [] as Record<string, unknown>[], upload: vi.fn(), remove: vi.fn() }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: {
   storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },

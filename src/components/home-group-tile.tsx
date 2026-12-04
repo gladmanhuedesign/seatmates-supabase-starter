@@ -7,6 +7,7 @@ import { TeamBadge } from "@/components/team-badge";
 import { getStadiumPhoto } from "@/lib/stadium-photo.functions";
 import type { TeamColors } from "@/lib/team-colors";
 import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
+import { photoSrcSet } from "@/lib/stadium-photo-library";
 
 type Group = {
   id: string;
@@ -41,7 +42,7 @@ export function HomeGroupTile({ group }: { group: Group }) {
         params={{ groupId: group.id }}
         className="relative flex min-h-64 flex-col justify-between p-5 pb-10 text-chalk outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        {showPhoto && <img src={stadiumImageUrl(photo.url)} alt="" loading="lazy" onError={() => setFailedUrl(photo.url)} className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />}
+        {showPhoto && <img src={stadiumImageUrl(photo.url, 480)} srcSet={photoSrcSet(photo.url)} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" alt="" loading="lazy" onError={() => setFailedUrl(photo.url)} className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />}
         {group.colors && (
           <div
             aria-hidden

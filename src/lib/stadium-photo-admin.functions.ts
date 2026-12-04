@@ -13,13 +13,24 @@ export const listAdminStadiumPhotos = createServerFn({ method: 'GET' }).middlewa
 });
 
 export const manageStadiumPhoto = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input) => photoKeySchema.extend({ action: z.enum(['check', 'approve', 'reject']) }).parse(input))
+  .inputValidator((input) => photoKeySchema.extend({ action: z.enum(['check', 'approve', 'reject', 'resize']) }).parse(input))
   .handler(async ({ context, data }) => {
     const { data: admin, error } = await context.supabase.from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
     if (error || admin?.role !== 'admin') throw new Error('Only Rowbird admins can manage photos');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const team = await db.from('teams').select('id').eq('name', data.teamName).limit(1);
     if (team.error || !team.data?.length) throw new Error('Unknown team');
+    if (data.action === 'resize') {
+      const { storePhotoSizes } = await import('./stadium-photo-library.server');
+      const { data: photos, error } = await db.from('stadium_photos').select('storage_path,candidate').eq('team_name', data.teamName);
+      if (error) throw new Error("Couldn't load photos");
+      for (const photo of photos ?? []) {
+        if (photo.storage_path) await storePhotoSizes(photo.storage_path);
+        const candidate = photoCandidateSchema.safeParse(photo.candidate);
+        if (candidate.success) await storePhotoSizes(candidate.data.storage_path);
+      }
+      return { ok: true };
+    }
     if (data.action === 'check') {
       const { checkTeamPhotos } = await import('./stadium-photo-library.server');
       await checkTeamPhotos(data.teamName);
@@ -33,6 +44,27 @@ export const manageStadiumPhoto = createServerFn({ method: 'POST' }).middleware(
     if (writeError || !changed?.length) throw new Error('Photo changed; refresh and try again');
     if (data.action === 'reject') await db.storage.from('stadium-photos').remove([candidate.data.storage_path]);
     return { ok: true };
+  });
+
+export const searchStadiumPhotos = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ query: z.string().trim().min(2).max(200), offset: z.number().int().min(0).max(1000).default(0) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: admin, error } = await context.supabase.from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (error || admin?.role !== 'admin') throw new Error('Only Rowbird admins can manage photos');
+    const { searchCommonsPhotos } = await import('./stadium-photo-search.server');
+    return searchCommonsPhotos(data.query, data.offset);
+  });
+
+export const chooseStadiumPhoto = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input) => photoKeySchema.extend({ title: z.string().startsWith('File:').max(300), venue: z.string().trim().min(1).max(200) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: admin, error } = await context.supabase.from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (error || admin?.role !== 'admin') throw new Error('Only Rowbird admins can manage photos');
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const team = await db.from('teams').select('id').eq('name', data.teamName).limit(1);
+    if (team.error || !team.data?.length) throw new Error('Unknown team');
+    const { selectCommonsPhoto } = await import('./stadium-photo-search.server');
+    return selectCommonsPhoto(data.teamName, data.view, data.title, data.venue);
   });
 
 export const uploadStadiumPhoto = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
