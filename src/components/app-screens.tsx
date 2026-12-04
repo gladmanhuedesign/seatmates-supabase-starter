@@ -1,4 +1,4 @@
-import groupHome from "@/assets/screens/mobile-group-home.jpg.asset.json";
+import groupHome from "@/assets/screens/mobile-group-home-v2.jpg.asset.json";
 import gameSheet from "@/assets/screens/mobile-game-sheet.jpg.asset.json";
 import calendar from "@/assets/screens/mobile-games-calendar.jpg.asset.json";
 import liveDraft from "@/assets/screens/mobile-live-draft.jpg.asset.json";
@@ -81,12 +81,12 @@ export function BrowserFrame({ screen, className, eager }: { screen: ScreenKey; 
 /** Desktop window with the matching phone screen overlapping its corner. */
 export function DeviceDuo({ screen, className, eager, flip }: { screen: ScreenKey; className?: string; eager?: boolean; flip?: boolean }) {
   return (
-    <div className={cn("relative pb-10", flip ? "pl-10 sm:pl-16" : "pr-10 sm:pr-16", className)}>
+    <div className={cn("relative pb-10 pt-10", flip ? "pl-10 sm:pl-16" : "pr-10 sm:pr-16", className)}>
       <BrowserFrame screen={screen} eager={!!eager} />
       <PhoneFrame
         screen={screen}
         eager={!!eager}
-        className={cn("absolute bottom-0 w-[110px] rounded-[1.6rem] p-1.5 sm:w-[150px] md:w-[160px] [&>img]:rounded-[1.25rem]", flip ? "left-0" : "right-0")}
+        className={cn("absolute bottom-0 w-[110px] rounded-[1.6rem] p-1.5 sm:w-[130px] md:w-[140px] [&>img]:rounded-[1.25rem]", flip ? "left-0" : "right-0")}
       />
     </div>
   );
