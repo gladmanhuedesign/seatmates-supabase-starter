@@ -42,7 +42,7 @@ function NotificationsPage() {
       title="Notifications"
       action={data.unread > 0 ? <Button size="sm" variant="outline" onClick={() => read()}>Mark all read</Button> : undefined}
     >
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-3xl">
         {data.items.length === 0 ? (
           <Empty>No notifications yet. Offers, handoffs, trades and group news will show up here.</Empty>
         ) : (

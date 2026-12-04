@@ -174,3 +174,8 @@
   font-variation-settings: "wdth" 85;
   letter-spacing: -0.02em;
 }
+
+/* Reserve scrollbar space so the header never shifts between short and long pages. */
+html {
+  scrollbar-gutter: stable;
+}
