@@ -4,7 +4,6 @@ import { ArrowLeftRight, Tag, Ticket, UserPlus } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { MemberAvatar } from "@/components/member-avatar";
 import { groupActivityQuery } from "@/lib/queries";
-import { memberBg } from "@/lib/format";
 
 type Member = { userId: string; name: string; avatar: string | null; color: number; shareWeight: number };
 
@@ -19,11 +18,10 @@ export function SeasonScoreboard({ me, members, games, holdings }: {
   const cutoff = Date.now() - 4 * 3600 * 1000;
   const past = new Set(live.filter((g) => new Date(g.starts_at).getTime() < cutoff).map((g) => g.id));
   const played = past.size;
-  const totalWeight = members.reduce((n, m) => n + m.shareWeight, 0) || 1;
   const rows = members.filter((m) => m.shareWeight > 0).map((m) => {
     const held = new Set(holdings.filter((h) => h.holder_id === m.userId).map((h) => h.team_game_id));
     const used = [...held].filter((id) => past.has(id)).length;
-    return { m, held: held.size, used, share: Math.round((live.length * m.shareWeight) / totalWeight) };
+    return { m, held: held.size, used };
   });
 
   return (
@@ -35,17 +33,11 @@ export function SeasonScoreboard({ me, members, games, holdings }: {
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
         <div className="h-full rounded-full bg-primary" style={{ width: `${live.length ? (played / live.length) * 100 : 0}%` }} />
       </div>
-      <ul className="mt-4 space-y-3">
-        {rows.map(({ m, held, used, share }) => (
-          <li key={m.userId}>
-            <div className="flex items-center gap-2 text-sm">
-              <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={22} />
-              <span className="min-w-0 flex-1 truncate font-semibold">{m.userId === me ? "You" : m.name}</span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">{used} of {held} used{held !== share ? ` · share ${share}` : ""}</span>
-            </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-              <div className={`h-full rounded-full ${memberBg(m.color)}`} style={{ width: `${held ? (used / held) * 100 : 0}%` }} />
-            </div>
+      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
+        {rows.map(({ m, held, used }) => (
+          <li key={m.userId} className="flex items-center gap-1.5 text-xs text-muted-foreground" title={`${m.userId === me ? "You" : m.name}: ${used} of ${held} games used`}>
+            <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={18} />
+            <span className="font-mono">{used}/{held}</span>
           </li>
         ))}
       </ul>
