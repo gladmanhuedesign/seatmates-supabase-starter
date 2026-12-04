@@ -10,4 +10,16 @@ describe("pickInteriorImage", () => {
   it("returns null so the outside photo is used when nothing fits", () => {
     expect(pickInteriorImage([page("File:Arena entrance.jpg"), page("File:Arena interior.jpg", 800, 1200)])).toBeNull();
   });
+  it("prefers a seating bowl over a generic interior even with a later search rank", () => {
+    expect(pickInteriorImage([page("File:Arena interior.jpg"), page("File:Arena seating bowl during game.jpg", 2000, 1200, 8)])?.title).toBe("File:Arena seating bowl during game.jpg");
+  });
+  it.each(["ceiling", "rafters", "concourse", "hall", "lobby", "scoreboard close-up"])("rejects %s shots", (word) => {
+    expect(pickInteriorImage([page(`File:Arena interior ${word}.jpg`)])).toBeNull();
+  });
+  it("retains the old interior choice when explicitly used as the fallback", () => {
+    expect(pickInteriorImage([page("File:Arena interior ceiling.jpg")], true)?.title).toBe("File:Arena interior ceiling.jpg");
+  });
+  it("still rejects narrow and undersized preferred photos", () => {
+    expect(pickInteriorImage([page("File:Arena seating bowl.jpg", 1199, 600), page("File:Arena crowd panorama.jpg", 1500, 1400)])).toBeNull();
+  });
 });

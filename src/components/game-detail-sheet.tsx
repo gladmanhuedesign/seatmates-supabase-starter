@@ -50,8 +50,8 @@ export function GameDetailSheet({
   const [sending, setSending] = useState(false);
   const fetchPhoto = useServerFn(getStadiumInteriorPhoto);
   const { data: photoData } = useQuery({
-    queryKey: ["stadium-interior-photo", home.name],
-    queryFn: () => cachedPhotoData(`interior:${home.name}`, () => fetchPhoto({ data: { teamName: home.name } })),
+    queryKey: ["stadium-interior-photo", "screened-v2", home.name],
+    queryFn: () => cachedPhotoData(`interior-screened-v2:${home.name}`, () => fetchPhoto({ data: { teamName: home.name } })),
     enabled: !!home.name,
     staleTime: PHOTO_CACHE_MS,
     gcTime: Infinity,
