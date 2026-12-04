@@ -90,7 +90,7 @@ export function GameDetailSheet({
               {photo?.venue && <p className="text-sm text-chalk/85">{photo.venue}</p>}
               <p className="text-sm text-chalk/70">{groupName}</p>
               {photo && (
-                <a href={photo.source} target="_blank" rel="noreferrer" className="block max-w-full truncate pt-2 text-right text-[10px] text-chalk/50 hover:text-chalk/80">
+                <a href={photo.source} target="_blank" rel="noreferrer" className="mx-auto block max-w-full truncate pt-2 text-[10px] text-chalk/50 hover:text-chalk/80">
                   Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
                 </a>
               )}
