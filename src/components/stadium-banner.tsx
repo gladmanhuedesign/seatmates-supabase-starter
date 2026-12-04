@@ -10,6 +10,7 @@ import { findPlace, loadMapkit } from "@/lib/mapkit-loader";
 import { GroupHeading } from "@/components/group-heading";
 import type { TeamColors } from "@/lib/team-colors";
 import { errMsg } from "@/lib/format";
+import { GroupHeaderOverlay } from "@/components/group-header-overlay";
 
 type Coord = { lat: number; lng: number };
 
@@ -60,7 +61,7 @@ export function StadiumBanner({
       {!failed && (
         <div ref={host} aria-hidden className="pointer-events-none absolute inset-0 scale-110 blur-[3px] [&_*]:pointer-events-none" />
       )}
-      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
+      <GroupHeaderOverlay colors={colors} />
       <div className={`absolute inset-x-0 z-20 mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-end gap-2 px-4 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
         <GroupHeading teamName={title} detail={seatsLine || null} leagueId={leagueId} colors={colors} compact={compact} />
         {isAdmin && mk && (

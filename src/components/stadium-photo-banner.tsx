@@ -5,6 +5,7 @@ import { StadiumBanner } from "@/components/stadium-banner";
 import { GroupHeading } from "@/components/group-heading";
 import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
 import { photoSrcSet } from "@/lib/stadium-photo-library";
+import { GroupHeaderOverlay } from "@/components/group-header-overlay";
 
 type Props = Parameters<typeof StadiumBanner>[0];
 
@@ -31,7 +32,7 @@ export function StadiumPhotoBanner(props: Props) {
       {photo && (
         <img src={stadiumImageUrl(photo.url)} srcSet={photoSrcSet(photo.url)} sizes="100vw" alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
       )}
-      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
+      <GroupHeaderOverlay colors={props.colors} />
       <div className={`absolute inset-x-0 z-20 mx-auto flex max-w-6xl flex-col items-stretch gap-1 px-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
         <div className="min-w-0">
           <GroupHeading teamName={props.title} detail={[photo?.venue, props.seatsLine].filter(Boolean).join(" · ") || null} leagueId={props.leagueId} colors={props.colors} compact={compact} />

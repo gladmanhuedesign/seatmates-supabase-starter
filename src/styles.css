@@ -188,3 +188,17 @@ html {
 .team-color-example-accent {
   background-color: var(--team-secondary);
 }
+
+/* Team color remains over the entire photo; charcoal keeps navigation readable. */
+.group-header-overlay {
+  --group-header-primary: var(--field);
+  --group-header-secondary: var(--background);
+  --group-header-tint: linear-gradient(110deg,
+    color-mix(in srgb, var(--group-header-primary) 58%, transparent),
+    color-mix(in srgb, var(--group-header-secondary) 48%, transparent));
+  --group-header-scrim: linear-gradient(to bottom,
+    color-mix(in srgb, var(--tile-scrim) 55%, transparent),
+    color-mix(in srgb, var(--tile-scrim) 10%, transparent) 45%,
+    var(--background));
+  background-image: var(--group-header-scrim), var(--group-header-tint);
+}
