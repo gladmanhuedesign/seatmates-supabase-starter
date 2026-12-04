@@ -13,13 +13,20 @@ export const listAdminStadiumPhotos = createServerFn({ method: 'GET' }).middlewa
 });
 
 export const manageStadiumPhoto = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input) => photoKeySchema.extend({ action: z.enum(['check', 'approve', 'reject', 'resize']) }).parse(input))
+  .inputValidator((input) => photoKeySchema.extend({ action: z.enum(['check', 'approve', 'reject', 'resize', 'remove']) }).parse(input))
   .handler(async ({ context, data }) => {
     const { data: admin, error } = await context.supabase.from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
     if (error || admin?.role !== 'admin') throw new Error('Only Rowbird admins can manage photos');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const team = await db.from('teams').select('id').eq('name', data.teamName).limit(1);
     if (team.error || !team.data?.length) throw new Error('Unknown team');
+    if (data.action === 'remove') {
+      if (data.view !== 'interior') throw new Error('Only interior photos can be removed');
+      // Retain the row and archived file: pinned + empty means an explicit default choice.
+      const { error } = await db.from('stadium_photos').upsert({ team_name: data.teamName, view_type: 'interior', storage_path: null, candidate: null, pinned: true, credit: '', license: '', source: '', license_url: '', original_url: '', last_error: null }, { onConflict: 'team_name,view_type' });
+      if (error) throw new Error("Couldn't remove photo");
+      return { ok: true };
+    }
     if (data.action === 'resize') {
       const { storePhotoSizes } = await import('./stadium-photo-library.server');
       const { data: photos, error } = await db.from('stadium_photos').select('storage_path,candidate').eq('team_name', data.teamName);

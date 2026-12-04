@@ -17,6 +17,12 @@ export async function readStoredPhoto(teamName: string, view: PhotoView): Promis
   if (error || !data?.storage_path) return null;
   return { url: storedPhotoUrl(data.storage_path), venue: data.venue, credit: data.credit, license: data.license, source: data.source, licenseUrl: data.license_url };
 }
+export async function readDefaultInterior(teamName: string, leagueId?: number): Promise<StadiumPhoto | null> {
+  const client = publicPhotosClient();
+  const photo = await client.from('stadium_photos').select('venue').eq('team_name', teamName).eq('view_type', 'interior').maybeSingle();
+  const { defaultInteriorPhoto } = await import('./default-interior-photos');
+  return defaultInteriorPhoto(leagueId, photo.data?.venue ?? '');
+}
 export async function storePhotoBytes(bytes: Uint8Array, teamName: string, view: PhotoView) {
   const mime = imageSignature(bytes);
   if (!mime || bytes.length > 10 * 1024 * 1024) throw new Error("Use a JPEG, PNG or WebP photo under 10 MB");
@@ -47,7 +53,7 @@ export async function checkTeamPhotos(teamName: string) {
   const { lookupStadiumPhoto, lookupInterior } = await import('./stadium-photo.server');
   for (const view of ["exterior", "interior"] as const) {
     try {
-      const photo = view === "exterior" ? await lookupStadiumPhoto(teamName) : await lookupInterior(teamName) ?? await lookupStadiumPhoto(teamName);
+      const photo = view === "exterior" ? await lookupStadiumPhoto(teamName) : await lookupInterior(teamName);
       if (!photo) throw new Error("No suitable photo found");
       if (!reusablePhotoLicense(photo.license) || !photo.credit) throw new Error("Photo lacks a supported reuse license or credit");
       const url = allowedStadiumImage(photo.url); if (!url) throw new Error("Unsupported photo source");
@@ -59,17 +65,17 @@ export async function checkTeamPhotos(teamName: string) {
         if (error) throw error;
         continue;
       }
-      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000) });
+      const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error("Photo download unavailable");
       if (Number(response.headers.get('Content-Length')) > 10 * 1024 * 1024) throw new Error("Photo too large");
       const bytes = new Uint8Array(await response.arrayBuffer());
       const path = await storePhotoBytes(bytes, teamName, view);
       const metadata = { storage_path: path, venue: photo.venue, credit: photo.credit, license: photo.license, source: photo.source, license_url: photo.licenseUrl ?? '', original_url: photo.url, quality_score: 0 };
       // Initial import supplies missing images; every subsequent replacement awaits approval.
-      const update = { ...(current?.storage_path ? { candidate: metadata } : metadata), last_checked_at: new Date().toISOString(), last_error: null };
+      const update = { ...(current?.storage_path || current?.pinned ? { candidate: metadata } : metadata), last_checked_at: new Date().toISOString(), last_error: null };
       let result;
       if (current) {
-        const write = db.from('stadium_photos').update(update).eq('team_name', teamName).eq('view_type', view);
+        const write = db.from('stadium_photos').update(update).eq('team_name', teamName).eq('view_type', view).eq('pinned', current.pinned ?? false);
         result = await (current.storage_path ? write.eq('storage_path', current.storage_path) : write.is('storage_path', null)).select('team_name');
       } else {
         result = await db.from('stadium_photos').upsert({ team_name: teamName, view_type: view, ...update }, { onConflict: 'team_name,view_type', ignoreDuplicates: true }).select('team_name');

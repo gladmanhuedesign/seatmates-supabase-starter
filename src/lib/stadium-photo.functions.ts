@@ -18,9 +18,10 @@ export const getStadiumPhoto = createServerFn({ method: "POST" })
 export const getStadiumInteriorPhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ teamName: z.string().min(1).max(100) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
-      return { photo: await findStadiumInteriorPhoto(data.teamName) };
+      const { data: teams } = await context.supabase.from('teams').select('league_id').eq('name', data.teamName).limit(1);
+      return { photo: await findStadiumInteriorPhoto(data.teamName, teams?.[0]?.league_id) };
     } catch (e) {
       console.error("stadium interior lookup failed", e);
       return { photo: null };

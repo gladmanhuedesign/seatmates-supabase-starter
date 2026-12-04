@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encode } from "fast-png";
-import { findStadiumInteriorPhoto } from "@/lib/stadium-photo.server";
+import { lookupInterior } from "@/lib/stadium-photo.server";
 
 afterEach(() => vi.unstubAllGlobals());
 describe("interior lookup pipeline", () => {
@@ -20,7 +20,7 @@ describe("interior lookup pipeline", () => {
       return Response.json({ query: { pages: [page("Arena interior", 1), page("Arena seating bowl", 2)] } });
     });
     vi.stubGlobal("fetch", fetchMock);
-    const photo = await findStadiumInteriorPhoto(`Lookup Test ${allRejected}`);
+    const photo = await lookupInterior(`Lookup Test ${allRejected}`);
     // The preferred bowl has white bands; the generic interior passes unless all are rejected.
     expect(photo?.url).toContain("Arena interior");
     expect(urls.filter((u) => u.includes("gsrsearch="))).toHaveLength(3);

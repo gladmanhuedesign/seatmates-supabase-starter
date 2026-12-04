@@ -1,10 +1,10 @@
 /** Only public photo metadata is persisted; never user or group data. */
 import { photoSizeUrl } from './stadium-photo-library';
 export const PHOTO_CACHE_MS = 24 * 60 * 60 * 1000;
-export type StadiumPhoto = { url: string; venue: string; credit: string; license: string; source: string; licenseUrl?: string };
+export type StadiumPhoto = { url: string; venue: string; credit: string; license: string; source: string; licenseUrl?: string; srcSet?: string; isDefault?: boolean };
 
 export async function cachedPhotoData<T>(key: string, load: () => Promise<T>): Promise<T> {
-  const storageKey = `rowbird:stadium:v3:${key}`;
+  const storageKey = `rowbird:stadium:v4:${key}`;
   if (typeof window !== "undefined") {
     try {
       const raw = window.localStorage.getItem(storageKey);
@@ -24,6 +24,7 @@ export async function cachedPhotoData<T>(key: string, load: () => Promise<T>): P
 }
 
 export function stadiumImageUrl(source: string, width = 1600): string {
+  if (source.startsWith('/__l5e/assets-v1/')) return source;
   if (source.startsWith('/api/public/stadium-file?path=')) return photoSizeUrl(source, width);
   return `/api/public/stadium-image?source=${encodeURIComponent(source)}`;
 }

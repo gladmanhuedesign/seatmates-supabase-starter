@@ -139,21 +139,10 @@ export async function lookupInterior(teamName: string): Promise<StadiumPhoto | n
   };
 }
 
-/** Inside-the-venue photo when Commons has one, otherwise the regular stadium photo. */
-export async function findStadiumInteriorPhoto(teamName: string): Promise<StadiumPhoto | null> {
-  const { readStoredPhoto } = await import('./stadium-photo-library.server');
+/** Stored interior, otherwise the sport default; live searches never override a removal. */
+export async function findStadiumInteriorPhoto(teamName: string, leagueId?: number): Promise<StadiumPhoto | null> {
+  const { readStoredPhoto, readDefaultInterior } = await import('./stadium-photo-library.server');
   const stored = await readStoredPhoto(teamName, 'interior').catch(() => null);
   if (stored) return stored;
-  const key = teamName.trim().toLowerCase();
-  const cached = interiors.get(key);
-  let photo = cached && Date.now() - cached.at < PHOTO_CACHE_MS ? cached.photo : undefined;
-  if (photo === undefined) {
-    photo = await lookupInterior(teamName).catch(() => null);
-    if (interiors.size >= 200) {
-      const oldest = interiors.keys().next().value;
-      if (oldest !== undefined) interiors.delete(oldest);
-    }
-    interiors.set(key, { at: Date.now(), photo });
-  }
-  return photo ?? findStadiumPhoto(teamName);
+  return readDefaultInterior(teamName, leagueId).catch(() => null);
 }

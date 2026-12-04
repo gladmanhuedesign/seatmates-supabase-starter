@@ -15,6 +15,7 @@ import { GamePreferenceControl } from "@/components/game-preference-control";
 import { getStadiumInteriorPhoto } from "@/lib/stadium-photo.functions";
 import { cachedPhotoData, PHOTO_CACHE_MS, stadiumImageUrl } from "@/lib/stadium-photo-cache";
 import { photoSrcSet } from "@/lib/stadium-photo-library";
+import { defaultInteriorPhoto } from "@/lib/default-interior-photos";
 import { gameDate, gameTime } from "@/lib/format";
 import type { TeamColors } from "@/lib/team-colors";
 
@@ -51,13 +52,13 @@ export function GameDetailSheet({
   const [sending, setSending] = useState(false);
   const fetchPhoto = useServerFn(getStadiumInteriorPhoto);
   const { data: photoData } = useQuery({
-    queryKey: ["stadium-interior-photo", "screened-v2", home.name],
-    queryFn: () => cachedPhotoData(`interior-screened-v2:${home.name}`, () => fetchPhoto({ data: { teamName: home.name } })),
+    queryKey: ["stadium-interior-photo", "sport-default-v1", home.name],
+    queryFn: () => cachedPhotoData(`interior-sport-default-v1:${home.name}`, () => fetchPhoto({ data: { teamName: home.name } })),
     enabled: !!home.name,
     staleTime: PHOTO_CACHE_MS,
     gcTime: Infinity,
   });
-  const photo = photoData?.photo;
+  const photo = photoData?.photo ?? defaultInteriorPhoto(home.leagueId);
 
   const offeredSeats = new Set([...offers.flatMap((o) => o.seats), ...reservedSeats]);
   const mySeats = seats.filter((s) => s.holder_id === me && !offeredSeats.has(s.seat)).map((s) => s.seat);
@@ -70,7 +71,7 @@ export function GameDetailSheet({
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button:not([data-game-close])]:hidden">
-        {photo && <img src={stadiumImageUrl(photo.url, 960)} srcSet={photoSrcSet(photo.url)} sizes="(min-width: 768px) 850px, 110vw" alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
+        {photo && <img src={stadiumImageUrl(photo.url, 960)} srcSet={photo.srcSet ?? photoSrcSet(photo.url)} sizes="(min-width: 768px) 850px, 110vw" alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
         <SheetClose data-game-close className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-5" />
@@ -90,7 +91,7 @@ export function GameDetailSheet({
               </SheetDescription>
               {photo?.venue && <p className="text-sm text-chalk/85">{photo.venue}</p>}
               <p className="text-sm text-chalk/70">{groupName}</p>
-              {photo && (
+              {photo?.credit && (
                 <a href={photo.source} target="_blank" rel="noreferrer" className="mx-auto block max-w-full truncate pt-2 text-[10px] text-chalk/50 hover:text-chalk/80">
                   Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}{photo.source.includes('commons.wikimedia.org') ? ', Wikimedia Commons' : ''}
                 </a>

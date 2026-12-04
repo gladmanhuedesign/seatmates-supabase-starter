@@ -84,4 +84,5 @@
 - Notifications: in-app bell + chat badge (in progress); email copies of each notification (waits on the rowbird.app email domain setup)
 - [x] Generate 480/960/1600px photo sizes and responsive delivery; all 168 existing photos resized into 504 files; public desktop/mobile delivery verified
 - [x] Admin Commons image search with credited previews, exterior/interior selection and confirmation; 56 photo tests pass; signed-in Admin verification still unavailable
-- [ ] Sport-default interior photos (basketball/hockey/baseball), three smaller sizes, and Admin removal that keeps defaults active — awaiting removal scope, stock-photo license confirmation, and credit choice
+- [x] Sport-default interiors (basketball/hockey/baseball) with no visible credit; nine CDN size variants; interior-only Admin removal and monthly suggestions preserve defaults; 66 tests pass; desktop/mobile asset delivery verified
+- [ ] Signed-in interior Remove and game-panel read-back — user-managed Supabase cannot mint a test session

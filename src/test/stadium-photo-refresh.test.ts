@@ -31,4 +31,14 @@ describe('monthly photo suggestions', () => {
     expect(mocks.writes).toHaveLength(2);
     expect(mocks.writes[0]).toEqual(expect.objectContaining({ credit: 'Photographer', license: 'CC BY 4.0', storage_path: expect.any(String) }));
   });
+  it('keeps an explicitly removed photo on the default during monthly checks', async () => {
+    mocks.current = { storage_path: null, original_url: '', pinned: true, candidate: null };
+    await checkTeamPhotos('Detroit Red Wings');
+    expect(mocks.writes).toHaveLength(2);
+    for (const update of mocks.writes) {
+      expect(update['candidate']).toEqual(expect.objectContaining({ storage_path: expect.any(String) }));
+      expect(update).not.toHaveProperty('storage_path');
+      expect(update).not.toHaveProperty('pinned');
+    }
+  });
 });
