@@ -16,6 +16,9 @@ export function MarketingShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
           <Link to="/" aria-label="Rowbird home"><Logo /></Link>
           <nav aria-label="Site" className="flex items-center gap-1 text-sm">
+            <Link to="/" className="hidden rounded-md px-3 py-2 font-medium text-muted-foreground hover:text-foreground sm:inline-block" activeProps={{ className: "!text-foreground" }} activeOptions={{ exact: true }}>
+              Home
+            </Link>
             {LINKS.map((l) => (
               <Link key={l.to} to={l.to} className="hidden rounded-md px-3 py-2 font-medium text-muted-foreground hover:text-foreground sm:inline-block" activeProps={{ className: "!text-foreground" }}>
                 {l.label}
