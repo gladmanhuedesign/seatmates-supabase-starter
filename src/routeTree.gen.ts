@@ -52,6 +52,7 @@ import { Route as AuthenticatedGGroupIdOffersRouteImport } from './routes/_authe
 import { Route as AuthenticatedGGroupIdPrefsRouteImport } from './routes/_authenticated/g.$groupId_.prefs'
 import { Route as AuthenticatedGGroupIdSetupRouteImport } from './routes/_authenticated/g.$groupId_.setup'
 import { Route as AuthenticatedGGroupIdTradesRouteImport } from './routes/_authenticated/g.$groupId_.trades'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedGGroupIdOfferGameIdRouteImport } from './routes/_authenticated/g.$groupId_.offer.$gameId'
 import { Route as AuthenticatedGGroupIdTradesTradeIdRouteImport } from './routes/_authenticated/g.$groupId_.trades.$tradeId'
 import { Route as AuthenticatedGGroupIdTradesNewRouteImport } from './routes/_authenticated/g.$groupId_.trades_.new'
@@ -287,6 +288,12 @@ const AuthenticatedGGroupIdTradesRoute =
     path: '/g/$groupId/trades',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedGGroupIdOfferGameIdRoute =
   AuthenticatedGGroupIdOfferGameIdRouteImport.update({
     id: '/g/$groupId_/offer/$gameId',
@@ -349,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/g/$groupId/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/g/$groupId/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
   '/g/$groupId/trades/new': typeof AuthenticatedGGroupIdTradesNewRoute
@@ -396,6 +404,7 @@ export interface FileRoutesByTo {
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/g/$groupId/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/g/$groupId/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
   '/g/$groupId/trades/new': typeof AuthenticatedGGroupIdTradesNewRoute
@@ -445,6 +454,7 @@ export interface FileRoutesById {
   '/_authenticated/g/$groupId_/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/_authenticated/g/$groupId_/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/_authenticated/g/$groupId_/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/g/$groupId_/offer/$gameId': typeof AuthenticatedGGroupIdOfferGameIdRoute
   '/_authenticated/g/$groupId_/trades/$tradeId': typeof AuthenticatedGGroupIdTradesTradeIdRoute
   '/_authenticated/g/$groupId_/trades_/new': typeof AuthenticatedGGroupIdTradesNewRoute
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
+    | '/lovable/email/transactional/preview'
     | '/g/$groupId/offer/$gameId'
     | '/g/$groupId/trades/$tradeId'
     | '/g/$groupId/trades/new'
@@ -541,6 +552,7 @@ export interface FileRouteTypes {
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
+    | '/lovable/email/transactional/preview'
     | '/g/$groupId/offer/$gameId'
     | '/g/$groupId/trades/$tradeId'
     | '/g/$groupId/trades/new'
@@ -589,6 +601,7 @@ export interface FileRouteTypes {
     | '/_authenticated/g/$groupId_/prefs'
     | '/_authenticated/g/$groupId_/setup'
     | '/_authenticated/g/$groupId_/trades'
+    | '/lovable/email/transactional/preview'
     | '/_authenticated/g/$groupId_/offer/$gameId'
     | '/_authenticated/g/$groupId_/trades/$tradeId'
     | '/_authenticated/g/$groupId_/trades_/new'
@@ -611,6 +624,7 @@ export interface RootRouteChildren {
   ApiPublicStadiumFileRoute: typeof ApiPublicStadiumFileRoute
   ApiPublicStadiumImageRoute: typeof ApiPublicStadiumImageRoute
   ApiPublicStadiumPhotoRefreshRoute: typeof ApiPublicStadiumPhotoRefreshRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -916,6 +930,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGGroupIdTradesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/g/$groupId_/offer/$gameId': {
       id: '/_authenticated/g/$groupId_/offer/$gameId'
       path: '/g/$groupId/offer/$gameId'
@@ -1040,6 +1061,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicStadiumFileRoute: ApiPublicStadiumFileRoute,
   ApiPublicStadiumImageRoute: ApiPublicStadiumImageRoute,
   ApiPublicStadiumPhotoRefreshRoute: ApiPublicStadiumPhotoRefreshRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
