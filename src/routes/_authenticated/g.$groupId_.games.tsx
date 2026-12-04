@@ -70,6 +70,7 @@ function GamesPage() {
     return (holdingsByGame.get(g.id) ?? []).some((h) => h.holder_id === search.holder);
   });
   const upcoming = games.filter((g) => new Date(g.starts_at).getTime() > Date.now() - 4 * 3600_000);
+  const teamColors = colorsFromRow(data.group.team);
   const selected = data.games.find((g) => g.id === search.game) ?? null;
 
   return (
@@ -81,7 +82,7 @@ function GamesPage() {
     >
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto font-display text-2xl font-extrabold">Games</h1>
+        <span className="mr-auto" />
         <Button size="sm" variant={view === "list" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "list" }) })}><List /> List</Button>
         <Button size="sm" variant={view === "calendar" ? "default" : "outline"} onClick={() => navigate({ search: (p) => ({ ...p, view: "calendar" }) })}><CalendarDays /> Calendar</Button>
       </div>
@@ -181,8 +182,12 @@ function GamesPage() {
             const offered = data.offers.some((o) => o.team_game_id === g.id);
             const reserved = data.reservations.some((r) => r.team_game_id === g.id);
             return (
-              <Card key={g.id} className={`p-3 ${mine ? "border-primary/60" : ""}`}>
-                <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
+              <Card
+                key={g.id}
+                className={`flex flex-col gap-2 border-l-4 p-3 sm:flex-row sm:items-center sm:gap-3 ${mine ? "" : "border-l-border opacity-90"}`}
+                style={mine && teamColors ? { borderLeftColor: teamColors.primary, backgroundImage: `linear-gradient(90deg, ${teamColors.primary}33, transparent 60%)` } : undefined}
+              >
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
                   <DateStub iso={g.starts_at} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{data.group.team?.name ? `${data.group.team.name} vs ` : "vs "}{g.opponent_name}</p>
@@ -219,7 +224,7 @@ function GamesPage() {
                   const canRequest = future && !canOffer && !!other && !reserved;
                   if (!canOffer && !canRequest && !canEditPrefs) return null;
                   return (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                       {canOffer && (
                         <>
                           <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
@@ -230,7 +235,7 @@ function GamesPage() {
                         <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Request to trade</Button>
                       )}
                       {canEditPrefs && (
-                        <div className="ml-auto flex items-center gap-1">
+                        <div className="ml-auto flex items-center gap-1 sm:ml-0">
                           <GamePreferenceStatus value={data.myPrefs[g.id]} />
                           <GamePreferenceMenu
                             groupId={groupId}
