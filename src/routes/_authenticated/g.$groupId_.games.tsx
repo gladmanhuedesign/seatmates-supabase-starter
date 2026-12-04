@@ -152,20 +152,23 @@ function GamesPage() {
             const first = holders[0] ? memberById.get(holders[0]) : undefined;
             const names = holders.map((id) => (id === data.me ? "You" : (id && memberById.get(id)?.name) || "Unassigned"));
             const preference = data.myPrefs[g.id];
+            const isMine = holders.includes(data.me);
             return (
               <div
-                className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md p-1 text-xs font-bold ${holders.length && holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary"}`}
+                className={`flex h-full w-full flex-col gap-0.5 overflow-hidden rounded-md border border-l-4 bg-card p-1 text-xs font-bold transition hover:bg-secondary ${isMine ? "" : "border-l-border"}`}
+                style={isMine && teamColors ? { borderLeftColor: teamColors.primary, backgroundImage: `linear-gradient(135deg, ${teamColors.primary}40, transparent 75%)` } : undefined}
               >
                 <span className="flex w-full items-center gap-1">
-                  <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px]">· {gs.length} games</span>}</span>
-                  {preference === "cant" && <Ban aria-label="You can't go" className="ml-auto size-3 shrink-0" />}
-                  {preference === "want" && <Heart aria-label="You really want this game" className="ml-auto size-3 shrink-0" />}
+                  <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px] text-muted-foreground">· {gs.length} games</span>}</span>
+                  {preference === "cant" && <Ban aria-label="You can't go" className="ml-auto size-3 shrink-0 text-destructive" />}
+                  {preference === "want" && <Heart aria-label="You really want this game" className="ml-auto size-3 shrink-0 text-primary" />}
                 </span>
-                <span className="w-full truncate text-[9px] font-semibold opacity-90 md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
+                <span className="w-full truncate text-[9px] font-semibold text-muted-foreground md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
+                {first && <span className={`size-1.5 rounded-full md:hidden ${memberBg(first.color)}`} />}
                 <div className="hidden min-w-0 leading-tight md:block">
-                  <p className="font-mono text-[10px] opacity-90">{gameTime(g.starts_at)}</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">{gameTime(g.starts_at)}</p>
                   <p className="truncate text-[11px]">vs {g.opponent_name}</p>
-                  <p className="truncate text-[10px] font-semibold opacity-90">{names.length ? names.join(", ") : "Unassigned"}</p>
+                  <span className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-px text-[10px] font-semibold ${holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary text-muted-foreground"}`}>{names.length ? names.join(", ") : "Unassigned"}</span>
                 </div>
               </div>
             );
