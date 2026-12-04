@@ -61,10 +61,8 @@ function Landing() {
       <section className="relative isolate">
         <StadiumHeroBg />
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pt-20">
-        <p className="mb-5 inline-flex items-center rounded-full border border-primary/60 bg-primary/5 p-1 shadow-[0_0_26px_-8px_var(--primary)]">
-          <span className="rounded-[0.6rem] bg-primary-foreground px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary">
-            Season ticket sharing for MLB, NBA &amp; NHL and more to come...
-          </span>
+        <p className="mb-5 inline-flex items-center rounded-full bg-primary/10 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-primary">
+          Season ticket sharing for MLB, NBA &amp; NHL and more to come...
         </p>
         <h1 className="max-w-4xl font-display text-5xl font-extrabold leading-[0.95] md:text-7xl">
           The season, run by the people who share the seats.
@@ -90,7 +88,7 @@ function Landing() {
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, t, d }) => (
             <div key={t}>
-              <Icon className="mb-3 size-7 text-accent" />
+              <Icon className="mb-3 size-7 text-primary" />
               <h3 className="font-display text-xl font-bold">{t}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">{d}</p>
             </div>
