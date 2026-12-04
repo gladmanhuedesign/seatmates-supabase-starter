@@ -204,6 +204,7 @@ function GamesPage() {
                       {gameTime(g.starts_at)}
                       {g.status !== "scheduled" ? ` · ${g.status}` : ""}
                     </p>
+                    {(() => { const st = groupGameStatus(data, g.id); const pill = st ? <GameStatusPill status={st} /> : offered ? <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span> : null; return pill || reserved ? <div className="mt-1.5 flex flex-wrap items-center gap-2">{pill}{reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}</div> : null; })()}
                     {g.moved_at && <p className="text-xs font-bold text-accent">Moved{g.previous_starts_at ? ` from ${gameDate(g.previous_starts_at)}` : ""}</p>}
                   </div>
                 </button>
@@ -221,8 +222,6 @@ function GamesPage() {
                         );
                       })
                     )}
-                    {(() => { const st = groupGameStatus(data, g.id); return st ? <GameStatusPill status={st} /> : offered ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span> : null; })()}
-                    {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
                 {data.isMember && (canEditPrefs || new Date(g.starts_at).getTime() > Date.now()) && (() => {
                   const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
