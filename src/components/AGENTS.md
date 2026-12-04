@@ -1,0 +1,1 @@
+- All-groups pages (`isAllGroupsPath`: /groups, /games, /trades, /chat) keep nav and switcher in All groups; Chat, bell and avatar sit apart from group nav. Why: global items never switch groups silently.

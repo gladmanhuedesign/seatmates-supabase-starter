@@ -59,4 +59,3 @@ use the editor.
 - Circles: `circle_contacts` per member = inner circle; all of them = group-wide circle; details owner-only. Why: user choice.
 - `getGroup`/`getHome` run independent reads, the daily schedule check and offer clock ticks in one parallel batch (status changes from a tick show on the next load); `groupQuery` stays fresh for 30s and game rows prefetch it on hover/touch. Why: game panels must open fast.
 - Brand: `Logo` shows `public/brand/rowbird-logo.svg`; icons derive from `public/favicon.svg`. Why: one source.
-- All-groups pages: `/groups`, `/games`, `/trades`, `/chat` (`isAllGroupsPath`) keep nav/switcher in All groups; Chat, bell and avatar sit apart from group nav. Why: no silent group switch.
