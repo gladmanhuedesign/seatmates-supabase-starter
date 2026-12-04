@@ -118,7 +118,9 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5">
       <div className="w-full max-w-sm">
-        <Logo className="mb-8" />
+        <Link to="/" aria-label="Rowbird home" className="mb-8 inline-block">
+          <Logo />
+        </Link>
         <div className="mb-6 grid grid-cols-2 rounded-lg border p-1 text-sm" role="tablist">
           {(["email", "phone"] as const).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => setMethod(m)} className={`rounded-md py-2 font-medium ${method === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
