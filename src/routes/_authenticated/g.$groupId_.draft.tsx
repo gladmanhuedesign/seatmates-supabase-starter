@@ -391,7 +391,7 @@ function DraftRoom({
                           aria-pressed={favs.has(g.id)}
                           aria-label={favs.has(g.id) ? `Remove ${g.opponent} from favorites` : `Favorite ${g.opponent}`}
                           onClick={() => onFav(g.id)}
-                          className={`shrink-0 rounded-full p-1.5 ${favs.has(g.id) ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
+                          className={`shrink-0 cursor-pointer rounded-full p-1.5 ${favs.has(g.id) ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
                         >
                           <Star className={`size-5 ${favs.has(g.id) ? "fill-current" : ""}`} />
                         </button>

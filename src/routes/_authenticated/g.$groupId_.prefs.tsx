@@ -542,7 +542,7 @@ function Choice({
       aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
-      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-semibold disabled:opacity-50 ${selected ? selectedClass : "bg-card text-muted-foreground"}`}
+      className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-semibold disabled:opacity-50 ${selected ? selectedClass : "bg-card text-muted-foreground"}`}
     >
       {icon}
       {label}

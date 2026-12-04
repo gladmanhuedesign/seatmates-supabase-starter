@@ -86,7 +86,7 @@ export function OfferDialog({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setSeats(on ? seats.filter((x) => x !== s) : [...seats, s])}
-                    className={`rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
                   >
                     Seat {s}
                   </button>
@@ -115,7 +115,7 @@ export function OfferDialog({
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggleAudience(t)}
-                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left ${on ? "border-primary bg-primary/10" : "bg-card"}`}
+                    className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left ${on ? "border-primary bg-primary/10" : "bg-card"}`}
                   >
                     <span className={`flex size-4 shrink-0 items-center justify-center rounded border-2 ${on ? "border-primary bg-primary" : "border-muted-foreground"}`}>
                       {on && <Check className="size-3 text-primary-foreground" />}

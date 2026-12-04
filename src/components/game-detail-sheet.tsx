@@ -68,10 +68,10 @@ export function GameDetailSheet({
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button]:hidden">
+      <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button:not([data-game-close])]:hidden">
         {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
-        <SheetClose className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
+        <SheetClose data-game-close className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-5" />
           <span className="sr-only">Close</span>
         </SheetClose>

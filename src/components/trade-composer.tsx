@@ -324,7 +324,7 @@ function GamePicker({
                 disabled={locked}
                 aria-pressed={active}
                 onClick={() => onToggle(game.id)}
-                className={`flex w-full items-center gap-3 rounded-lg border p-2.5 text-left disabled:opacity-50 ${active ? "border-primary bg-primary/5" : "bg-card"}`}
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-left disabled:opacity-50 ${active ? "border-primary bg-primary/5" : "bg-card"}`}
               >
                 <span
                   className={`flex size-5 shrink-0 items-center justify-center rounded border ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}

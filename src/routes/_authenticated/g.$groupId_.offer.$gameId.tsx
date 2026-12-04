@@ -144,7 +144,7 @@ function OfferGamePage() {
                 aria-pressed={selected}
                 disabled={busy}
                 onClick={() => setSeats(selected ? seats.filter((s) => s !== seat) : [...seats, seat])}
-                className={`rounded-lg border px-4 py-2 font-mono text-sm font-semibold ${selected ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}
+                className={`cursor-pointer rounded-lg border px-4 py-2 font-mono text-sm font-semibold ${selected ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}
               >
                 Seat {seat}
               </button>

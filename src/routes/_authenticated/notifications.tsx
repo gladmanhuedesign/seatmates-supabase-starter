@@ -64,7 +64,7 @@ function NotificationsPage() {
                 <button
                   key={n.id}
                   type="button"
-                  className="block w-full text-left"
+                  className="block w-full cursor-pointer text-left"
                   onClick={() => {
                     if (!n.readAt) void read([n.id]);
                     if (n.link) router.history.push(n.link);

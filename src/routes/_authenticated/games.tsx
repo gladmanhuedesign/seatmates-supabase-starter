@@ -116,7 +116,7 @@ function AllGamesPage() {
         <div className="flex flex-col gap-2.5">
           {upcoming.map((g) => (
             <Card key={g.key} className={`p-3 ${g.holders.some((h) => h.me) ? "border-primary/60" : ""}`}>
-              <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpen({ groupId: g.groupId, gameId: g.id })}>
+              <button type="button" className="flex w-full cursor-pointer items-center gap-3 text-left" onClick={() => setOpen({ groupId: g.groupId, gameId: g.id })}>
                 <DateStub iso={g.starts_at} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate font-semibold">

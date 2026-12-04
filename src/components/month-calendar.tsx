@@ -111,7 +111,7 @@ export function MonthCalendar<G extends CalGame, C extends { starts_at: string }
               type="button"
               onClick={() => onPick(day, gs)}
               aria-label={label}
-              className={`${cell} text-left`}
+              className={`${cell} cursor-pointer text-left`}
             >
               {body}
             </button>

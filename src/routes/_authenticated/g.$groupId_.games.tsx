@@ -187,7 +187,7 @@ function GamesPage() {
                 className={`flex flex-col gap-2 border-l-4 p-3 sm:flex-row sm:items-center sm:gap-3 ${mine ? "" : "border-l-border opacity-90"}`}
                 style={mine && teamColors ? { borderLeftColor: teamColors.primary, backgroundImage: `linear-gradient(90deg, ${teamColors.primary}33, transparent 60%)` } : undefined}
               >
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
+                <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
                   <DateStub iso={g.starts_at} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{data.group.team?.name ? `${data.group.team.name} vs ` : "vs "}{g.opponent_name}</p>

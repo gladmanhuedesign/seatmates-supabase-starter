@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { GameDetailSheet } from "@/components/game-detail-sheet";
 import { groupQuery } from "@/lib/queries";
 import { canEditPreferences } from "@/lib/rules";
@@ -52,6 +52,14 @@ function GameSheetLoading({ onClose, failed }: { onClose: () => void; failed: bo
       role="status"
       aria-live="polite"
     >
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={(e) => { e.stopPropagation(); onClose(); }}
+        className="absolute right-3 top-3 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className="size-5" />
+      </button>
       {failed ? (
         <p className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">We couldn't load this game. Tap to close.</p>
       ) : (
