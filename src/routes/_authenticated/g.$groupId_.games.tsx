@@ -197,7 +197,8 @@ function GamesPage() {
                     </p>
                     {g.moved_at && <p className="text-xs font-bold text-accent">Moved{g.previous_starts_at ? ` from ${gameDate(g.previous_starts_at)}` : ""}</p>}
                   </div>
-                  <div className="flex min-w-0 shrink-0 flex-col items-end gap-1">
+                </button>
+                  <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:order-2 sm:flex-col sm:items-end">
                     {holders.length === 0 ? (
                       <span className="text-xs text-muted-foreground">Unassigned</span>
                     ) : (
@@ -214,7 +215,6 @@ function GamesPage() {
                     {offered && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span>}
                     {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
-                </button>
                 {data.isMember && (canEditPrefs || new Date(g.starts_at).getTime() > Date.now()) && (() => {
                   const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
                   const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
@@ -224,7 +224,7 @@ function GamesPage() {
                   const canRequest = future && !canOffer && !!other && !reserved;
                   if (!canOffer && !canRequest && !canEditPrefs) return null;
                   return (
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:contents">
                       {canOffer && (
                         <>
                           <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
@@ -235,7 +235,7 @@ function GamesPage() {
                         <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Request to trade</Button>
                       )}
                       {canEditPrefs && (
-                        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+                        <div className="ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
                           <GamePreferenceStatus value={data.myPrefs[g.id]} />
                           <GamePreferenceMenu
                             groupId={groupId}
