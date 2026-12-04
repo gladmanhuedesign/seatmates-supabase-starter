@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
 import { ProfileMenu } from "@/components/profile-menu";
 import { GroupSwitcher } from "@/components/group-switcher";
-import { isAllGroupsPath, useCurrentGroup } from "@/lib/current-group";
+import { useAllGroupsView, useCurrentGroup } from "@/lib/current-group";
 import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -169,12 +169,12 @@ export function AppShell({
   const pathname = useLocation({ select: (location) => location.pathname });
   const backgroundClass = pathname === "/groups" ? "app-background-home" : "";
   const current = useCurrentGroup(groupId);
-  const allView = isAllGroupsPath(pathname) && current.groups.length >= 2;
+  const allView = useAllGroupsView(pathname, current.groups.length, !!groupId);
   const items = useNavItems(current, allView);
   const left = (onHero: boolean) => (
     <div className="flex min-w-0 items-center gap-2">
       <LogoLink groupId={current.groupId} onHero={onHero} />
-      {current.groups.length > 0 && <GroupSwitcher current={current} onHero={onHero} />}
+      {current.groups.length > 0 && <GroupSwitcher current={current} allView={allView} onHero={onHero} />}
     </div>
   );
 

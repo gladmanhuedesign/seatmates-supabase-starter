@@ -65,7 +65,37 @@ export function useCurrentGroup(explicit?: string | null) {
 }
 
 /** Pages that cover every group at once; the nav and switcher stay in "All groups" there. */
-export const ALL_GROUP_PATHS = new Set(["/groups", "/games", "/trades", "/chat"]);
+export const ALL_GROUP_PATHS = new Set(["/groups", "/games", "/trades"]);
 export function isAllGroupsPath(pathname: string) {
   return ALL_GROUP_PATHS.has(pathname.replace(/\/$/, "") || "/");
+}
+
+/** Global pages (chat, notifications, profile menu pages) keep whatever the switcher last showed. */
+export function isGlobalPath(pathname: string) {
+  return /^\/(chat|notifications|profile|admin)(\/|$)/.test(pathname);
+}
+
+const ALL_KEY = "rowbird:view-all";
+
+/** True when the switcher should show All groups: on an all-groups page, or on a global page reached from one. */
+export function useAllGroupsView(pathname: string, groupCount: number, hasExplicitGroup: boolean) {
+  const hydrated = useHydrated();
+  const onAll = isAllGroupsPath(pathname);
+  const global = isGlobalPath(pathname) && !hasExplicitGroup;
+  useEffect(() => {
+    if (global) return;
+    try { window.localStorage.setItem(ALL_KEY, onAll ? "1" : "0"); } catch { /* private mode */ }
+  }, [onAll, global]);
+  if (groupCount < 2) return false;
+  if (onAll) return true;
+  if (!global || !hydrated) return false;
+  try { return window.localStorage.getItem(ALL_KEY) === "1"; } catch { return false; }
+}
+
+/** Picking a group from a global page: remember it and leave All groups. */
+export function rememberGroupSelection(groupId: string) {
+  try {
+    window.localStorage.setItem(KEY, groupId);
+    window.localStorage.setItem(ALL_KEY, "0");
+  } catch { /* private mode */ }
 }
