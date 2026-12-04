@@ -40,6 +40,6 @@ describe("App routing", () => {
 
     expect(router.matchRoutes(`/g/${groupId}/chat`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/chat");
     expect(router.matchRoutes(`/g/${groupId}/trades`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/trades");
-    expect(router.matchRoutes(`/g/${groupId}/trades/${tradeId}`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/trades/$tradeId");
+    expect(router.matchRoutes(`/g/${groupId}/trades/${tradeId}`).at(-1)?.routeId).toBe("/_authenticated/g/$groupId_/trades_/$tradeId");
   });
 });

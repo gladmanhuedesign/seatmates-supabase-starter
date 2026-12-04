@@ -2,13 +2,21 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ArrowLeftRight, ChevronRight, Plus, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -83,6 +91,8 @@ function TradesPage() {
   const qc = useQueryClient();
   const closePost = useServerFn(closeTradePost);
   const pending = data.trades.filter((t) => t.status === "pending");
+  const incoming = pending.filter((t) => t.recipientId === data.me);
+  const sent = pending.filter((t) => t.proposerId === data.me);
   const past = data.trades.filter((t) => t.status !== "pending");
   const exchanging = past.filter((t) => t.status === "accepted");
 
@@ -95,9 +105,25 @@ function TradesPage() {
         </Link>
       </Button>
 
-      <Section title="Open trade board">
+      <Section title="Needs your answer">
+        {incoming.length === 0 ? (
+          <Empty>No trade offers waiting on you.</Empty>
+        ) : (
+          <TradeList trades={incoming} me={data.me} tone="incoming" />
+        )}
+      </Section>
+
+      <Section title="Sent by you">
+        {sent.length === 0 ? (
+          <Empty>You haven't sent any trade offers.</Empty>
+        ) : (
+          <TradeList trades={sent} me={data.me} tone="sent" />
+        )}
+      </Section>
+
+      <Section title="Trade board" action={<NewBoardPost data={data} groupId={groupId} />}>
         {data.posts.length === 0 ? (
-          <Empty>No open trade requests. Post a game below with what you'd want in return.</Empty>
+          <Empty>No games on the board yet. Post one you'd swap and say what you want.</Empty>
         ) : (
           <div className="space-y-2">
             {data.posts.map((post) => (
@@ -144,14 +170,6 @@ function TradesPage() {
         )}
       </Section>
 
-      <Section title="Waiting for an answer">
-        {pending.length === 0 ? (
-          <Empty>No pending trade proposals.</Empty>
-        ) : (
-          <TradeList trades={pending} me={data.me} />
-        )}
-      </Section>
-
       {past.length > 0 && (
         <Section title="Trade history">
           <TradeList trades={past.filter((t) => t.status !== "accepted")} me={data.me} />
@@ -159,13 +177,19 @@ function TradesPage() {
       )}
       {exchanging.length > 0 && <Section title="Exchanges to complete"><TradeList trades={exchanging} me={data.me} /></Section>}
 
-      <NewBoardPost data={data} groupId={groupId} />
-
     </AppShell>
   );
 }
 
-function TradeList({ trades, me }: { trades: TradeView[]; me: string }) {
+function TradeList({
+  trades,
+  me,
+  tone,
+}: {
+  trades: TradeView[];
+  me: string;
+  tone?: "incoming" | "sent";
+}) {
   return (
     <div className="flex flex-col gap-2.5">
       {trades.map((trade) => {
@@ -178,9 +202,19 @@ function TradeList({ trades, me }: { trades: TradeView[]; me: string }) {
             to="/g/$groupId/trades/$tradeId"
             params={{ groupId: trade.groupId, tradeId: trade.id }}
           >
-            <Card className="flex items-center gap-3 p-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
-                <ArrowLeftRight className="size-5" />
+            <Card
+              className={`flex cursor-pointer items-center gap-3 p-3 transition-colors hover:bg-secondary/60 ${tone === "incoming" ? "border-l-4 border-l-accent" : tone === "sent" ? "border-l-4 border-l-muted-foreground/40" : ""}`}
+            >
+              <span
+                className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${tone === "incoming" ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
+              >
+                {tone === "incoming" ? (
+                  <ArrowDownLeft className="size-5" />
+                ) : tone === "sent" ? (
+                  <ArrowUpRight className="size-5" />
+                ) : (
+                  <ArrowLeftRight className="size-5" />
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
@@ -195,7 +229,7 @@ function TradeList({ trades, me }: { trades: TradeView[]; me: string }) {
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${trade.status === "accepted" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}
               >
-                {STATUS[trade.status]}
+                {tone === "incoming" ? "Your move" : tone === "sent" ? "Awaiting reply" : STATUS[trade.status]}
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Card>
@@ -224,6 +258,7 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
   });
   const [gameId, setGameId] = useState("");
   const [note, setNote] = useState("");
+  const [open, setOpen] = useState(false);
   async function submit() {
     if (!gameId || note.trim().length < 2) {
       toast.error("Choose a game and say what you want");
@@ -233,6 +268,7 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
       await post({ data: { groupId, gameId, note } });
       setGameId("");
       setNote("");
+      setOpen(false);
       await qc.invalidateQueries({ queryKey: ["trades", groupId] });
       toast.success("Added to the trade board");
     } catch (e) {
@@ -240,11 +276,17 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
     }
   }
   return (
-    <Card className="p-4">
-      <h2 className="font-display text-lg font-bold">Post a game you'd swap</h2>
-      <p className="mb-3 text-sm text-muted-foreground">
-        For example: “I'd swap this for any Saturday.”
-      </p>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" disabled={!ownGames.length}>
+          <Plus /> Post a game
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Post a game you'd swap</DialogTitle>
+          <DialogDescription>Pick one of your games and say what you'd want for it.</DialogDescription>
+        </DialogHeader>
       <div className="space-y-3">
         <div>
           <Label htmlFor="board-game">Game</Label>
@@ -271,10 +313,11 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
             placeholder="Any weekend, a rival game, cash…"
           />
         </div>
-        <Button variant="outline" className="w-full" onClick={submit} disabled={!ownGames.length}>
+        <Button className="w-full" onClick={submit}>
           Post to the board
         </Button>
       </div>
-    </Card>
+      </DialogContent>
+    </Dialog>
   );
 }

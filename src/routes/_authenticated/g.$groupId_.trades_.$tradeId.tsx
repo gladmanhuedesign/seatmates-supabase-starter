@@ -18,7 +18,7 @@ import { groupQuery, tradeQuery, tradesQuery } from "@/lib/queries";
 import { confirmTrade, respondToTrade, type TradeView } from "@/lib/trades.functions";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
 
-export const Route = createFileRoute("/_authenticated/g/$groupId_/trades/$tradeId")({
+export const Route = createFileRoute("/_authenticated/g/$groupId_/trades_/$tradeId")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
