@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PhoneFrame, type ScreenKey } from "@/components/app-screens";
+import { DeviceDuo, type ScreenKey } from "@/components/app-screens";
 import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
 
 export const Route = createFileRoute("/how-it-works")({
@@ -44,14 +44,14 @@ function HowItWorks() {
         <ol className="mx-auto max-w-6xl px-5 pb-16">
           {STEPS.map((s, i) =>
             s.screen ? (
-              <li key={s.t} className="grid items-center gap-8 border-t py-12 md:grid-cols-2 md:gap-16">
+              <li key={s.t} className="grid items-center gap-8 border-t py-12 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-14">
                 <div className={i % 2 ? "min-w-0 md:order-2" : "min-w-0"}>
                   <span className="font-mono text-6xl font-extrabold text-primary/80 md:text-7xl">{String(i + 1).padStart(2, "0")}</span>
                   <h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">{s.t}</h2>
                   <p className="mt-3 max-w-md text-lg text-muted-foreground">{s.d}</p>
                 </div>
-                <div className="flex justify-center">
-                  <PhoneFrame screen={s.screen} eager={i === 0} className="w-[230px] md:w-[270px]" />
+                <div className="min-w-0">
+                  <DeviceDuo screen={s.screen} eager={i === 0} flip={i % 2 === 1} />
                 </div>
               </li>
             ) : (

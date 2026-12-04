@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
-import { PhoneTrio } from "@/components/app-screens";
+import { DeviceDuo } from "@/components/app-screens";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/faq")({
@@ -55,7 +55,7 @@ function Faq() {
             <h2 className="font-display text-3xl font-extrabold">Still curious? Have a look.</h2>
             <p className="mt-3 text-muted-foreground">This is what your group sees: every game on a calendar, a panel for each night, and who's got it.</p>
           </div>
-          <PhoneTrio screens={["calendar", "gameSheet", "groupHome"]} className="h-[420px] md:h-[480px]" />
+          <DeviceDuo screen="gameSheet" />
         </div>
       </section>
       <CtaBand />
