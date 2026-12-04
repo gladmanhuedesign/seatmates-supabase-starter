@@ -30,3 +30,4 @@ npm run dev
 - Tailwind CSS
 - Supabase
 
+
