@@ -1,3 +1,4 @@
 - All-groups pages (`isAllGroupsPath`: /groups, /games, /trades) set All groups; global pages (`isGlobalPath`: chat, notifications, profile, admin) keep the last selection; Chat, bell and avatar sit apart from group nav. Why: global items never switch groups silently.
 - Group Home side column: progress panel until games are assigned, then Season scoreboard + Activity (`activity.server.ts`; claimers/pending trades shown only to people involved). Why: user choice; privacy.
 - Admin Teams embeds the color editor alongside photo management and reuses GroupHeaderOverlay; all team-name pills use TeamNamePill. Why: previews match user-facing colors while round badges stay independent.
+- GroupHeaderOverlay normalizes light neutrals via headerGradientColor without mutating TeamColors. Why: page headers and admin previews match without changing badges or saved palettes.
