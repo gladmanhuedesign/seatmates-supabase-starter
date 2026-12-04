@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { GroupHero } from "@/components/group-hero";
+import { GroupTabs } from "@/components/group-nav";
 import { groupQuery, homeQuery } from "@/lib/queries";
 import { formatMoneySafe } from "@/lib/format";
 
@@ -34,7 +35,7 @@ function OffersPage() {
   const offers = home.offersToMe.filter((o) => o.groupId === groupId);
   return (
     <AppShell heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
-      <h1 className="mb-4 font-display text-2xl font-extrabold">Games offered to you</h1>
+      <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} title="Offers" />
       {offers.length === 0 ? (
         <Empty>Nothing offered to you right now. You'll get a notification when someone offers you a game.</Empty>
       ) : (

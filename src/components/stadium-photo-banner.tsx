@@ -32,10 +32,10 @@ export function StadiumPhotoBanner(props: Props) {
       )}
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
       <div className={`absolute inset-x-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
-        <GroupHeading groupName={props.groupName} teamName={props.title} leagueId={props.leagueId} colors={props.colors} compact={compact} />
+        <GroupHeading teamName={props.title} detail={[photo?.venue, props.seatsLine].filter(Boolean).join(" · ") || null} leagueId={props.leagueId} colors={props.colors} compact={compact} />
         {photo && (
           <a href={photo.source} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-chalk/60 drop-shadow">
-            {photo.venue} · Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
+            Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
           </a>
         )}
       </div>

@@ -88,7 +88,7 @@ function TradesPage() {
 
   return (
     <AppShell heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
-      <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} />
+      <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} title="Trades" />
       <Button asChild className="mb-6 h-11 w-full">
         <Link to="/g/$groupId/trades/new" params={{ groupId }}>
           <Plus /> Propose a trade

@@ -15,7 +15,7 @@ export function GroupBack() {
  * and "More" for members. Game preferences shows while games aren't assigned yet.
  * The main nav covers Home, Games, Trades, Circles and Chat.
  */
-export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isMember: boolean; isAdmin: boolean }) {
+export function GroupTabs({ groupId, isMember, isAdmin, title }: { groupId: string; isMember: boolean; isAdmin: boolean; title?: string }) {
   const { data: group } = useQuery(groupQuery(groupId));
   const unassigned = !group?.holdings.some((h) => h.holder_id);
   const manage = [
@@ -27,10 +27,11 @@ export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isM
   ].filter((t) => t.show);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const manageActive = manage.some((m) => pathname.endsWith(m.to.replace("/g/$groupId", "")));
-  if (manage.length === 0) return null;
+  if (manage.length === 0 && !title) return null;
   return (
-    <div className="mb-5 flex justify-end">
-      <DropdownMenu>
+    <div className="mb-5 flex items-center justify-between gap-3">
+      {title ? <h2 className="min-w-0 truncate font-display text-2xl font-bold">{title}</h2> : <span />}
+      {manage.length > 0 && <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant={manageActive ? "default" : "outline"} size="sm" className="shrink-0 rounded-full">
             <Settings2 /> {isAdmin ? "Manage" : "More"} <ChevronDown />
@@ -43,7 +44,7 @@ export function GroupTabs({ groupId, isMember, isAdmin }: { groupId: string; isM
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </div>
   );
 }

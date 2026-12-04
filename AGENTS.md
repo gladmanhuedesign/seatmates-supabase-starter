@@ -45,6 +45,7 @@ use the editor.
 - Chat/trade tables deny browser access; `accept_trade` reserves seats and `confirm_trade` atomically moves them after receipt/payment confirmation. Why: private access and consistent multi-game exchanges.
 - ChatPanel: fullScreen in inbox, panel when embedded. Why: one flow, two layouts.
 - Look Around banners: MapKit JS via `src/lib/mapkit-loader.ts`, server-signed tokens from `APPLE_MAPKIT_*`; coords cached on `teams.venue_lat/lng`, per-group override `groups.view_lat/lng`. Why: no key exposure, one lookup per team.
+- Group photo header shows only team (big line) + venue · Sec · Row; group name lives only in the switcher chip; sub-page titles sit in `GroupTabs title` beside Manage/More; group status is a pill on group Home. Why: one job per place.
 - Group header photo: Wikimedia Commons venue image (credited); `HEADER_STYLE` in `group-hero.tsx` flips to Look Around, also the fallback. Why: real photos with rollback.
 - Each club's two main colors live in `src/lib/team-colors.ts` (keyed `leagueId:code`) and are mirrored into `teams.primary_color` / `teams.secondary_color` when teams sync; screens read them with `colorsFromRow` and draw the team mark only through `src/components/team-badge.tsx`. Why: the native app and exports can read colors straight from the database, and one catalog keeps all 92 clubs consistent.
 - AppShell caps width at `max-w-6xl`; `lead`/`aside` props give the desktop main+sticky-sidebar split; main links sit in the top bar from 700px. Why: desktop layout without losing mobile flow.

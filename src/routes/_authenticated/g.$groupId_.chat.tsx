@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell, Card, Empty, Section } from "@/components/app-shell";
 import { ChatPanel } from "@/components/chat-panel";
 import { GroupTabs } from "@/components/group-nav";
+import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
 import { resolveMessageReport, setUserBlock } from "@/lib/chat.functions";
 import { blockedQuery, groupChatQuery, groupQuery } from "@/lib/queries";
@@ -52,8 +53,8 @@ function GroupChatPage() {
   }
 
   return (
-    <AppShell title={group.group.name}>
-      <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} />
+    <AppShell heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
+      <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} title="Chat" />
       <ChatPanel
         thread={data.thread}
         groupId={groupId}

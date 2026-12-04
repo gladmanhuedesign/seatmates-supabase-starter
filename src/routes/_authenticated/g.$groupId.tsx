@@ -46,6 +46,9 @@ function GroupHomePage() {
   const hasAssignments = data.holdings.some((h) => h.holder_id);
   const lastGame = data.games.reduce<string | null>((max, g) => (!max || g.starts_at > max ? g.starts_at : max), null);
   const showNextSeason = data.isAdmin && seasonEnding(lastGame);
+  const seasonOver = !!lastGame && new Date(lastGame).getTime() < Date.now() - 6 * 3600 * 1000;
+  const prefsOpen = !hasAssignments && !data.group.assignStartedAt && (!data.group.prefDeadline || new Date(data.group.prefDeadline).getTime() > Date.now());
+  const status = seasonOver ? "Season over" : data.draftOpen ? "Draft open" : data.draftComplete ? "Draft complete" : prefsOpen ? "Preferences open" : null;
 
   return (
     <HomeFeed
@@ -54,6 +57,7 @@ function GroupHomePage() {
       lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />}
       aside={
         <>
+          {status && <p className="mb-3"><span className="inline-block rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">{status}</span></p>}
           {showNextSeason && <NextSeasonCard groupId={groupId} groupName={data.group.name} season={data.group.season} leagueId={data.group.team?.league_id ?? null} />}
           {data.myDuesOwedCents > 0 && (
             <Card className="mb-3 flex items-center gap-3 border-l-4 border-l-accent p-4">

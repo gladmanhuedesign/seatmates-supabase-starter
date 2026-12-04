@@ -596,6 +596,7 @@ export const getGroup = createServerFn({ method: "POST" })
       /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
       myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
       draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),
+      draftComplete: draftRow?.status === "complete",
       myPrefs: prefOf(context.userId),
       memberPrefs: isMember ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
       opponentColors,

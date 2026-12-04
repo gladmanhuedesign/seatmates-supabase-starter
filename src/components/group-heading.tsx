@@ -2,43 +2,28 @@ import { TeamBadge } from "@/components/team-badge";
 import type { TeamColors } from "@/lib/team-colors";
 
 /**
- * Group page header text: the group's own name is the prominent top line, sitting
- * directly above the team name so both lines share one left edge. The team's
- * colors badge sits beside the pair rather than pushing the group name aside.
+ * Group page header text: the team is the big line, with venue and the group's seats
+ * underneath. The group's own name lives in the switcher chip, not here.
  */
 export function GroupHeading({
-  groupName,
   teamName,
+  detail,
   leagueId,
   colors,
-  badgeSize,
   compact = false,
 }: {
-  groupName: string;
   teamName: string;
+  detail?: string | null;
   leagueId: number | null | undefined;
   colors: TeamColors | null | undefined;
-  badgeSize?: number;
   compact?: boolean;
 }) {
-  const badge = badgeSize ?? (compact ? 30 : 44);
-  if (compact) {
-    return (
-      <div className="flex min-w-0 items-center gap-2">
-        <TeamBadge leagueId={leagueId} colors={colors} size={badge} className="shrink-0 drop-shadow-md" />
-        <div className="min-w-0">
-          <p className="truncate font-display text-lg font-bold leading-tight tracking-tight text-chalk drop-shadow-md sm:text-xl">{groupName}</p>
-          <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-chalk/75 drop-shadow sm:text-xs">{teamName}</p>
-        </div>
-      </div>
-    );
-  }
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <TeamBadge leagueId={leagueId} colors={colors} size={badge} className="shrink-0 drop-shadow-md" />
+    <div className={`flex min-w-0 items-center ${compact ? "gap-2.5" : "gap-3"}`}>
+      <TeamBadge leagueId={leagueId} colors={colors} size={compact ? 36 : 44} className="shrink-0 drop-shadow-md" />
       <div className="min-w-0">
-        <p className="truncate font-display text-xl font-bold leading-tight tracking-tight text-chalk drop-shadow-md sm:text-2xl">{groupName}</p>
-        <h1 className="min-w-0 truncate font-display text-3xl font-extrabold leading-tight text-chalk drop-shadow-md sm:text-4xl">{teamName}</h1>
+        <h1 className={`min-w-0 truncate font-display font-extrabold leading-tight text-chalk drop-shadow-md ${compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>{teamName}</h1>
+        {detail && <p className="truncate text-xs font-semibold text-chalk/80 drop-shadow sm:text-sm">{detail}</p>}
       </div>
     </div>
   );

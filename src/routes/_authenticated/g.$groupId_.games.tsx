@@ -77,7 +77,7 @@ function GamesPage() {
      
       heroSize="short"
       hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}
-      lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />}
+      lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} title="Games" />}
     >
 
       <div className="mb-4 flex flex-wrap items-center gap-2">

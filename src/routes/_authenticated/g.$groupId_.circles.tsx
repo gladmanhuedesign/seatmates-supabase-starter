@@ -126,7 +126,7 @@ function CirclesPage() {
 
   return (
     <AppShell heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
-      <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} />
+      <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} title="Circles" />
       <p className="mb-5 text-sm text-muted-foreground">
         When you can't go, you choose who hears about it: people in your inner circle, group members, or the group-wide circle (everyone's inner circles together). Anyone you add here joins the group-wide circle automatically.
       </p>

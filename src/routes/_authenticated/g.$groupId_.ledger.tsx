@@ -45,7 +45,7 @@ function LedgerPage() {
   const { data } = useSuspenseQuery(ledgerQuery(groupId));
   return (
     <AppShell heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
-      <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} />
+      <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} title="Ledger" />
       <Section title="Season dues">
         <div className="space-y-2">
           {data.dues.map((d) => (
