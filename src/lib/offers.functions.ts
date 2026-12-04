@@ -18,6 +18,7 @@ import {
   tierSources,
 } from "./access.server";
 import { requestOrigin } from "./origin.server";
+import { colorsFromRow } from "./team-colors";
 import { actorFor, forwardAction, nextHandoffStatus, type HandoffAction, type HandoffStatus } from "./rules";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
@@ -153,11 +154,26 @@ export const getOffer = createServerFn({ method: "POST" })
     if (!access.visible) return null;
     const { data: o } = await db
       .from("offers")
-      .select("*, groups(name), team_games(starts_at, opponent_name, opponent_logo, moved_at), offer_tiers(idx, label, user_ids, opened_at), claims(user_id, created_at)")
+      .select("*, groups(name, teams(league_id)), team_games(starts_at, opponent_name, opponent_logo, moved_at), offer_tiers(idx, label, user_ids, opened_at), claims(user_id, created_at)")
       .eq("id", data.offerId)
       .single();
     if (!o) return null;
-    const { data: pkg } = await db.from("packages").select("section, row_label, extras").eq("group_id", o.group_id).maybeSingle();
+    const groupLeague = (o.groups as unknown as { teams?: { league_id: number | null } | null }).teams?.league_id ?? null;
+    const opponentName = (o.team_games as unknown as { opponent_name?: string | null } | null)?.opponent_name ?? null;
+    const opponentColorsQuery = opponentName
+      ? (() => {
+          let q = db
+            .from("teams")
+            .select("name, league_id, code, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color")
+            .eq("name", opponentName);
+          if (groupLeague != null) q = q.eq("league_id", groupLeague);
+          return q.limit(1).maybeSingle();
+        })()
+      : Promise.resolve({ data: null });
+    const [{ data: pkg }, { data: oppRow }] = await Promise.all([
+      db.from("packages").select("section, row_label, extras").eq("group_id", o.group_id).maybeSingle(),
+      opponentColorsQuery,
+    ]);
     const isHolder = o.holder_id === me;
     const canManage = isHolder || !!access.isManager;
     const claims = o.claims as { user_id: string; created_at: string }[];
@@ -210,6 +226,8 @@ export const getOffer = createServerFn({ method: "POST" })
       currentTier: o.current_tier,
       tierDeadline: o.tier_deadline,
       game,
+      opponentColors: colorsFromRow(oppRow),
+      opponentLeagueId: oppRow?.league_id ?? groupLeague,
       pkg: pkg ? { section: pkg.section, row: pkg.row_label, extras: pkg.extras } : null,
       holderName: names.get(o.holder_id)?.name ?? "",
       isHolder,

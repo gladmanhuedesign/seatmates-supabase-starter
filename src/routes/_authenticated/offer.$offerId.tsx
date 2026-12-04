@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
+import { TeamBadge } from "@/components/team-badge";
 import { ChatPanel } from "@/components/chat-panel";
 import { OfferRecipientPicker } from "@/components/offer-recipient-picker";
 import { Button } from "@/components/ui/button";
@@ -90,7 +91,7 @@ function OfferPage() {
             <h2 className="truncate font-display text-2xl font-extrabold">vs {o.game.opponent_name}</h2>
             <p className="text-sm text-muted-foreground">{gameDate(o.game.starts_at)} · {gameTime(o.game.starts_at)}</p>
           </div>
-          {o.game.opponent_logo && <img src={o.game.opponent_logo} alt="" className="size-12 shrink-0 object-contain" />}
+          <TeamBadge leagueId={o.opponentLeagueId} colors={o.opponentColors} size={48} className="shrink-0" />
         </div>
         <div className="stitch" />
         <div className="grid grid-cols-3 divide-x text-center">
