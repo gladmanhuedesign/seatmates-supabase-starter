@@ -54,16 +54,16 @@ const FEATURES = [
   { icon: Send, t: "Send and done", d: "The buyer's transfer email, a copy button and Open Ticketmaster. Done in seconds." },
 ];
 
-const LEAGUES = ["MLB", "NBA", "NHL"];
-
 function Landing() {
   return (
     <MarketingShell>
       <section className="relative isolate">
         <StadiumHeroBg />
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pt-20">
-        <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground shadow-[0_0_26px_-6px_var(--primary)] ring-1 ring-primary/50">
-          Season ticket sharing for MLB, NBA &amp; NHL
+        <p className="mb-5 inline-flex items-center rounded-full border border-primary/60 bg-primary/5 p-1 shadow-[0_0_26px_-8px_var(--primary)]">
+          <span className="rounded-[0.6rem] bg-primary-foreground px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary">
+            Season ticket sharing for MLB, NBA &amp; NHL and more to come...
+          </span>
         </p>
         <h1 className="max-w-4xl font-display text-5xl font-extrabold leading-[0.95] md:text-7xl">
           The season, run by the people who share the seats.
@@ -80,13 +80,6 @@ function Landing() {
           <Button asChild size="lg" variant="outline" className="h-12 px-6 text-base">
             <Link to="/how-it-works">See how it works</Link>
           </Button>
-        </div>
-        <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground/85">Every home game, pulled in for you:</span>
-          {LEAGUES.map((l) => (
-            <span key={l} className="rounded-md border border-primary/35 bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-primary">{l}</span>
-          ))}
-          <span className="font-mono text-xs italic text-muted-foreground">and more to come…</span>
         </div>
         </div>
       </section>
