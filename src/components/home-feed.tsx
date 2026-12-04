@@ -35,6 +35,8 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
     isFriendOnly: groupId ? !all.groups.find((g) => g.id === groupId)?.roles.some((r) => r !== "friend") : all.isFriendOnly,
   };
   const tasks = data.tasks.filter((t) => t.need);
+  const teamOf = new Map(all.groups.map((g) => [g.id, g.team]));
+  const matchup = (gid: string, opponent: string) => `${teamOf.get(gid) ? `${teamOf.get(gid)} ` : ""}vs ${opponent}`;
 
   return (
     <AppShell
@@ -96,7 +98,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                   <TriangleAlert className="size-5 shrink-0 text-accent" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{t.need}</p>
-                    <p className="truncate text-sm text-muted-foreground">vs {t.opponent} · {gameDate(t.startsAt)}</p>
+                    <p className="truncate text-sm text-muted-foreground">{matchup(t.groupId, t.opponent)} · {gameDate(t.startsAt)}</p>
                     {t.seatLine && <p className="truncate text-xs text-muted-foreground">Seats being transferred: {t.seatLine}</p>}
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -132,7 +134,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                 <Card className="flex items-center gap-3 p-3">
                   <DateStub iso={o.startsAt} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">vs {o.opponent}</p>
+                    <p className="truncate font-semibold">{matchup(o.groupId, o.opponent)}</p>
                     <p className="text-sm text-muted-foreground">
                       {o.seats} seat{o.seats > 1 ? "s" : ""} · {o.priceCents > 0 ? formatMoney(o.priceCents) : "Free"} · from {o.holder}
                     </p>
@@ -171,7 +173,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                           {g.homeName}
                         </span>
                       )}
-                      <p className="truncate font-semibold">vs {g.opponent}</p>
+                      <p className="truncate font-semibold">{g.homeName ? `${g.homeName} vs ` : "vs "}{g.opponent}</p>
                       <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
@@ -201,7 +203,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                 <Card className="flex items-center gap-3 p-3">
                   <DateStub iso={o.startsAt} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">vs {o.opponent}</p>
+                    <p className="truncate font-semibold">{matchup(o.groupId, o.opponent)}</p>
                     <p className="text-sm text-muted-foreground">
                       {o.status === "awarded" ? "Awarded — handoff in progress" : `${o.claims} want${o.claims === 1 ? "s" : ""} it`}
                     </p>

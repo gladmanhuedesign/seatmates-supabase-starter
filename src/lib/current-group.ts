@@ -65,7 +65,7 @@ export function useCurrentGroup(explicit?: string | null) {
 }
 
 /** Pages that cover every group at once; the nav and switcher stay in "All groups" there. */
-export const ALL_GROUP_PATHS = new Set(["/groups", "/games", "/trades"]);
+export const ALL_GROUP_PATHS = new Set(["/groups", "/games", "/trades", "/chat"]);
 export function isAllGroupsPath(pathname: string) {
   return ALL_GROUP_PATHS.has(pathname.replace(/\/$/, "") || "/");
 }

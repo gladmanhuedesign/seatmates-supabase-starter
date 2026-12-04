@@ -19,25 +19,20 @@ type NavItem = { key: string; label: string; icon: typeof Home; to: string; para
 
 /** Home · Games · Trades · Circles · Chat for members; Home · Offers · Chat for friends. All scoped to the current group. */
 function useNavItems(current: ReturnType<typeof useCurrentGroup>, allView: boolean): NavItem[] {
-  const chats = useUnreadChats();
   const { groupId, isMember } = current;
   if (!groupId) return [];
   const params = { groupId };
-  // Chat always covers every group.
-  const chat: NavItem = { key: "chat", label: "Chat", icon: MessagesSquare, to: "/chat", badge: chats };
   if (allView) {
     return [
       { key: "home", label: "Home", icon: Home, to: "/groups", exact: true },
       { key: "games", label: "Games", icon: CalendarDays, to: "/games" },
       { key: "trades", label: "Trades", icon: ArrowLeftRight, to: "/trades" },
-      chat,
     ];
   }
   if (!isMember) {
     return [
       { key: "home", label: "Home", icon: Home, to: "/g/$groupId", params, exact: true },
       { key: "offers", label: "Offers", icon: Tag, to: "/g/$groupId/offers", params },
-      chat,
     ];
   }
   return [
@@ -45,7 +40,6 @@ function useNavItems(current: ReturnType<typeof useCurrentGroup>, allView: boole
     { key: "games", label: "Games", icon: CalendarDays, to: "/g/$groupId/games", params },
     { key: "trades", label: "Trades", icon: ArrowLeftRight, to: "/g/$groupId/trades", params },
     { key: "circles", label: "Circles", icon: UsersRound, to: "/g/$groupId/circles", params },
-    chat,
   ];
 }
 
@@ -71,11 +65,16 @@ function useUnreadNotifications() {
 const iconBtn = (onHero: boolean) =>
   `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
 
-/** Bell and the avatar menu, on every screen size. */
+/** Chat, bell and the avatar menu: global across groups, set apart from the group nav. */
 function HeaderIcons({ onHero = false }: { onHero?: boolean }) {
   const notes = useUnreadNotifications();
+  const chats = useUnreadChats();
   return (
-    <div className="flex items-center gap-1.5">
+    <div className={`flex items-center gap-1.5 min-[700px]:ml-1 min-[700px]:border-l min-[700px]:pl-3 ${onHero ? "border-white/25" : "border-border"}`}>
+      <Link to="/chat" aria-label={chats ? `Chat, ${chats} unread` : "Chat"} className={iconBtn(onHero)} activeProps={{ className: "!text-primary" }}>
+        <MessagesSquare className="size-5" />
+        <Badge count={chats} />
+      </Link>
       <Link to="/notifications" aria-label={notes ? `Notifications, ${notes} unread` : "Notifications"} className={iconBtn(onHero)} activeProps={{ className: "!text-primary" }}>
         <Bell className="size-5" />
         <Badge count={notes} />

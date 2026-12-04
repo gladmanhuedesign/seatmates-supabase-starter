@@ -79,7 +79,7 @@ export function GroupSwitcher({ current, onHero = false }: { current: Current; o
         >
           {allView && <span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-background/60"><LayoutGrid className="size-3.5" /></span>}
           {group && <TeamBadge leagueId={group.leagueId} colors={group.colors} size={22} className="shrink-0" />}
-          <span className="min-w-0 truncate">{group ? chipLabel(group) : allView ? "All groups" : "Groups"}</span>
+          <span className="min-w-0 truncate">{group ? group.name : allView ? "All groups" : "Groups"}</span>
           <ChevronDown className="size-3.5 shrink-0" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">

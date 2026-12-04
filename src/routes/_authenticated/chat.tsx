@@ -108,7 +108,7 @@ function ChatInboxPage() {
   }
 
   return (
-    <AppShell title="Chat" groupId={scopeId}>
+    <AppShell title="Chat">
       {chatGroups.length > 0 && (
         <div className="mb-3">
           <Button size="sm" onClick={() => setComposerOpen(true)}><Plus /> New chat</Button>

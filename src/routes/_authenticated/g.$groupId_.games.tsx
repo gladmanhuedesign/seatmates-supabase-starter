@@ -185,7 +185,7 @@ function GamesPage() {
                 <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
                   <DateStub iso={g.starts_at} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">vs {g.opponent_name}</p>
+                    <p className="truncate font-semibold">{data.group.team?.name ? `${data.group.team.name} vs ` : "vs "}{g.opponent_name}</p>
                     <p className="text-sm text-muted-foreground">
                       {gameTime(g.starts_at)}
                       {g.status !== "scheduled" ? ` · ${g.status}` : ""}
