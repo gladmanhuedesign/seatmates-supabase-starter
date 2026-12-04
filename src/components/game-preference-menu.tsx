@@ -84,16 +84,12 @@ export function GamePreferenceMenu({
           Really want
           {current === "want" && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
-        {current && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={busy} onSelect={() => void choose(null)}>
-              <Minus className="size-4" />
-              No preference
-              {current === null && <Check className="ml-auto size-4" />}
-            </DropdownMenuItem>
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={busy} onSelect={() => void choose(null)}>
+          <Minus className="size-4" />
+          Neutral
+          {current === null && <Check className="ml-auto size-4" />}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

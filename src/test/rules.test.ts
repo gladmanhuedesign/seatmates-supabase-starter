@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { groupPeopleSchema, splitRosterReady } from "@/lib/rules";
+import { groupPeopleSchema, splitRosterReady, preferenceHomeState } from "@/lib/rules";
+
+describe("preference completion on Home", () => {
+  const pending = { isMember: true, isAdmin: false, submitted: false, assignStartedAt: null, hasAssignments: false, gameCount: 41 };
+  it("prompts members before assignment even while the roster is filling", () => {
+    expect(preferenceHomeState(pending).showPrompt).toBe(true);
+  });
+  it("dismisses a member's prompt and panel after they mark done", () => {
+    expect(preferenceHomeState({ ...pending, submitted: true })).toEqual({ showPrompt: false, showProgress: false });
+  });
+  it("keeps completion progress for admins after their own submission", () => {
+    expect(preferenceHomeState({ ...pending, isAdmin: true, submitted: true })).toEqual({ showPrompt: false, showProgress: true });
+  });
+  it("does not prompt once assignment starts", () => {
+    expect(preferenceHomeState({ ...pending, assignStartedAt: "2026-12-04T19:52:00Z" }).showPrompt).toBe(false);
+  });
+  it("does not prompt after games are assigned", () => {
+    expect(preferenceHomeState({ ...pending, hasAssignments: true }).showPrompt).toBe(false);
+  });
+  it("does not ask friends or an empty plan for preferences", () => {
+    expect(preferenceHomeState({ ...pending, isMember: false }).showPrompt).toBe(false);
+    expect(preferenceHomeState({ ...pending, gameCount: 0 }).showPrompt).toBe(false);
+  });
+});
 
 describe("group people", () => {
   it("waits for all planned people before dealing games", () => {

@@ -314,6 +314,17 @@ export function canEditPreferences(assignStartedAt: string | null, hasAssignment
   return prefsEditable(assignStartedAt) || hasAssignments;
 }
 
+/** Home prompts follow the member's saved completion, not the rest of the roster. */
+export function preferenceHomeState(p: {
+  isMember: boolean; isAdmin: boolean; submitted: boolean;
+  assignStartedAt: string | null; hasAssignments: boolean; gameCount: number;
+}) {
+  return {
+    showPrompt: p.isMember && !p.submitted && !p.hasAssignments && p.assignStartedAt === null && p.gameCount > 0,
+    showProgress: p.isMember && !p.hasAssignments && (p.isAdmin || !p.submitted),
+  };
+}
+
 /** Every member with a share has pressed done. */
 export function allSubmitted(submitted: boolean[]): boolean {
   return submitted.length > 0 && submitted.every(Boolean);

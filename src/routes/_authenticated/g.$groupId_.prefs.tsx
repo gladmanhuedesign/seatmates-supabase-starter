@@ -126,6 +126,7 @@ function PrefsPage() {
       await finish({ data: { groupId } });
       await refresh();
       toast.success("Done — you can still change your answers until games start going out");
+      await navigate({ to: "/g/$groupId", params: { groupId } });
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -170,7 +171,7 @@ function PrefsPage() {
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           {editable
-            ? "Mark the games you can't go to and the ones you really want. Leaving a game unmarked is fine — it means you're neutral. Only you and the group's admins see your answers."
+            ? "Mark the games you can't go to and the ones you really want. Leaving a game unmarked is fine — it means you're neutral. Everyone in your group can see your answers."
             : "Your answers are locked, so the split uses one stable set."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">

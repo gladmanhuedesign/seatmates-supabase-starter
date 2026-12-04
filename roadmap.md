@@ -1,5 +1,9 @@
 # Roadmap
 
+## Preference completion
+- [x] Home preference action, dismissal after submission, admin completion progress, and explicit Neutral in game menus
+- [ ] Signed-in preference submission and editing through Games — blocked because user-managed Supabase cannot mint a test session
+
 ## Open
 - [ ] Approval emails to waitlist people — sends once the rowbird.app email domain is set up (until then they learn on their next sign-up try)
 - [ ] Automatic invitation emails and admin resend controls — blocked until the sender domain is configured

@@ -4,6 +4,7 @@ import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { gameDate } from "@/lib/format";
 import { MemberAvatar } from "@/components/member-avatar";
+import { preferenceHomeState } from "@/lib/rules";
 
 type Member = { userId: string; name: string; avatar?: string | null; color: number; shareWeight: number; submittedAt: string | null };
 
@@ -38,6 +39,8 @@ export function GroupOverview(p: OverviewProps) {
   const done = sharers.filter((m) => m.submittedAt).length;
   const meSubmitted = !!p.members.find((m) => m.userId === p.me)?.submittedAt;
   const missing = Math.max(0, p.peopleCount - p.members.length);
+
+  if (!preferenceHomeState({ ...p, isMember: true, submitted: meSubmitted }).showProgress) return null;
 
   return (
     <div className="mb-5 space-y-3">
@@ -91,7 +94,6 @@ function NextStep({
   } else if (stage === 1 && !meSubmitted) {
     title = "Which games can you make it to?";
     body = "Mark the games you can't go to and the ones you really want before games get handed out.";
-    action = { label: "Set my preferences", to: "/g/$groupId/prefs" };
   } else if (stage === 1) {
     const allIn = total > 0 && done >= total;
     const pastDeadline = !!prefDeadline && new Date(prefDeadline).getTime() < Date.now();
@@ -100,7 +102,6 @@ function NextStep({
       ? isAdmin ? "You can start handing out games now." : "An admin will hand out games soon."
       : "Your answers are in. Games get handed out once everyone answers or the deadline passes.";
     if (isAdmin && (allIn || pastDeadline)) action = { label: "Start assignment", to: "/g/$groupId/prefs" };
-    else action = { label: "Edit my answers", to: "/g/$groupId/prefs" };
   } else if (stage === 2) {
     title = "Games are being handed out";
     body = isAdmin ? "Preferences are locked. Finish handing out the games." : "Preferences are locked. You'll see your games here soon.";

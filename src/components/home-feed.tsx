@@ -6,6 +6,7 @@ import { ArrowLeftRight, ChevronRight, Plus, TriangleAlert } from "lucide-react"
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { HomeGroupTile } from "@/components/home-group-tile";
 import { HomeDrafts } from "@/components/home-drafts";
+import { HomePreferences } from "@/components/home-preferences";
 import { Button } from "@/components/ui/button";
 import { groupQuery, homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
@@ -61,6 +62,10 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       )}
     >
       <HomeDrafts drafts={data.drafts} />
+
+      {all.groups.filter((g) => inScope(g.id) && g.roles.some((r) => r !== "friend")).map((g) => (
+        <HomePreferences key={g.id} groupId={g.id} showGroupName={!groupId} />
+      ))}
 
       {(!me.first_name || !me.last_name) && (
         <Card className="mb-6 border-accent/40 p-4">
