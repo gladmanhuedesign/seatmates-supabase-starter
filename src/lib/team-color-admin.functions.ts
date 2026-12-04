@@ -6,8 +6,8 @@ import { paletteForEdit, teamColorEditSchema } from "./team-color-editor";
 export const listAdminTeamColors = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: admin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (roleError || admin !== true) throw new Error("Only Rowbird admins can manage team colors");
+    const { data: admin, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (roleError || admin?.role !== "admin") throw new Error("Only Rowbird admins can manage team colors");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const [{ data: teams, error }, { data: settings, error: settingsError }] = await Promise.all([
       db.from("teams").select("name, code, league_id, primary_color, secondary_color, season").order("season", { ascending: false }),
@@ -30,8 +30,8 @@ export const saveAdminTeamColors = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => teamColorEditSchema.parse(input))
   .handler(async ({ context, data }) => {
-    const { data: admin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (roleError || admin !== true) throw new Error("Only Rowbird admins can manage team colors");
+    const { data: admin, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (roleError || admin?.role !== "admin") throw new Error("Only Rowbird admins can manage team colors");
     const palette = paletteForEdit(data);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { error } = await db.from("team_color_settings").upsert({

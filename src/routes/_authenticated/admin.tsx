@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
   loader: async ({ context }) => {
     const { admin } = await context.queryClient.ensureQueryData(adminQuery);
     if (admin) await Promise.all([
-      context.queryClient.ensureQueryData(waitlistQuery),
-      context.queryClient.ensureQueryData(adminTeamColorsQuery),
+      context.queryClient.prefetchQuery(waitlistQuery),
+      context.queryClient.prefetchQuery(adminTeamColorsQuery),
     ]);
   },
   component: AdminPage,
@@ -36,14 +36,23 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
+  const [section, setSection] = useState<"waitlist" | "colors">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
-  return <Waitlist />;
+  return <AppShell title="Admin">
+    <h1 className="font-display text-3xl font-extrabold">Admin</h1>
+    <div role="tablist" aria-label="Admin sections" className="mt-5 flex gap-2 border-b pb-3">
+      <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
+      <Button role="tab" aria-selected={section === "colors"} variant={section === "colors" ? "default" : "ghost"} onClick={() => setSection("colors")}>Team colors</Button>
+    </div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : <AdminTeamColors />}</div>
+  </AppShell>;
 }
 
 function Waitlist() {
-  const { data: rows } = useSuspenseQuery(waitlistQuery);
+  const query = useQuery(waitlistQuery);
+  const rows = query.data ?? [];
   const qc = useQueryClient();
   const setStatus = useServerFn(setWaitlistStatus);
   const [tab, setTab] = useState<"waiting" | "approved">("waiting");
@@ -57,10 +66,12 @@ function Waitlist() {
   });
   const waiting = rows.filter((r) => r.status === "waiting");
   const shown = rows.filter((r) => r.status === tab);
+  if (query.isPending) return <p role="status" className="py-8 text-muted-foreground">Loading waitlist…</p>;
+  if (query.isError) return <div className="py-8"><p className="text-muted-foreground">Couldn't load the waitlist.</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>Try again</Button></div>;
 
   return (
-    <AppShell title="Admin">
-      <h1 className="font-display text-3xl font-extrabold">Waitlist</h1>
+    <section className="pt-6">
+      <h2 className="font-display text-2xl font-bold">Waitlist</h2>
       <p className="mt-1 text-sm text-muted-foreground">{waiting.length} waiting · {rows.length - waiting.length} approved</p>
       <div className="mt-5 inline-grid grid-cols-2 rounded-lg border p-1 text-sm" role="tablist">
         {(["waiting", "approved"] as const).map((t) => (
@@ -90,7 +101,6 @@ function Waitlist() {
           </li>
         ))}
       </ul>
-      <AdminTeamColors />
-    </AppShell>
+    </section>
   );
 }

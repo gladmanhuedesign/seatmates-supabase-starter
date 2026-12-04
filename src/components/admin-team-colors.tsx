@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { RotateCcw, Save, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -14,12 +14,15 @@ type Team = Awaited<ReturnType<typeof listAdminTeamColors>>[number];
 const leagues: Record<number, string> = { 1: "MLB", 12: "NBA", 57: "NHL" };
 
 export function AdminTeamColors() {
-  const { data: teams } = useSuspenseQuery(adminTeamColorsQuery);
+  const query = useQuery(adminTeamColorsQuery);
+  const teams = query.data ?? [];
   const [search, setSearch] = useState("");
   const [league, setLeague] = useState("all");
   const shown = teams.filter((t) => (league === "all" || String(t.leagueId) === league) && `${t.name} ${t.code}`.toLowerCase().includes(search.toLowerCase()));
+  if (query.isPending) return <p role="status" className="py-8 text-muted-foreground">Loading team colors…</p>;
+  if (query.isError) return <div className="py-8"><p className="text-muted-foreground">Couldn't load team colors.</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>Try again</Button></div>;
   return (
-    <section className="mt-10 border-t pt-8" aria-labelledby="team-colors-title">
+    <section className="pt-6" aria-labelledby="team-colors-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="team-colors-title" className="text-2xl font-bold">Team colors</h2><p className="mt-1 text-sm text-muted-foreground">{teams.length} teams · {teams.filter((t) => t.customized).length} customized</p></div>
         <div className="flex w-full gap-2 sm:w-auto">

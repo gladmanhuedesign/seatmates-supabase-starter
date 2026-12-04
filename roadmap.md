@@ -15,6 +15,7 @@
 - [ ] Actually delivering claim links by email/text — waits on the email domain and Telnyx keys
 
 ## New this ask
+- [x] Fix Admin color authorization and separate Waitlist/Team colors with independent loading and retry states; signed-in checks unavailable on user-managed Supabase
 - [x] Admin team-color editor: all 92 teams, two editable colors, live badge/game tile, Save/Restore; persistence/permissions SQL tests and 169 tests pass; desktop/phone isolated previews checked
 - [ ] Signed-in Admin color-save click-through — blocked because this user-managed Supabase cannot mint a test session
 - [x] Photo credit on the right side everywhere a stadium photo is used: group header, game panel, home group tiles, rotating home hero
