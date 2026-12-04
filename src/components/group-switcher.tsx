@@ -56,7 +56,9 @@ export function GroupSwitcher({ current, onHero = false }: { current: Current; o
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [joinOpen, setJoinOpen] = useState(false);
-  const { group, groups } = current;
+  const { groups } = current;
+  const allView = pathname === "/groups" && groups.length >= 2;
+  const group = allView ? null : current.group;
 
   function go(target: Listed) {
     const targetMember = target.roles.some((r) => r !== "friend");
@@ -73,10 +75,11 @@ export function GroupSwitcher({ current, onHero = false }: { current: Current; o
       <DropdownMenu>
         <DropdownMenuTrigger
           className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-sm font-semibold transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/60" : "bg-secondary text-foreground hover:bg-secondary/70"}`}
-          aria-label={group ? `Current group: ${chipLabel(group)}. Switch group` : "Choose a group"}
+          aria-label={group ? `Current group: ${chipLabel(group)}. Switch group` : allView ? "Viewing all teams. Switch group" : "Choose a group"}
         >
+          {allView && <span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-background/60"><LayoutGrid className="size-3.5" /></span>}
           {group && <TeamBadge leagueId={group.leagueId} colors={group.colors} size={22} className="shrink-0" />}
-          <span className="min-w-0 truncate">{group ? chipLabel(group) : "Groups"}</span>
+          <span className="min-w-0 truncate">{group ? chipLabel(group) : allView ? "All teams" : "Groups"}</span>
           <ChevronDown className="size-3.5 shrink-0" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
@@ -93,7 +96,7 @@ export function GroupSwitcher({ current, onHero = false }: { current: Current; o
           {groups.length > 0 && <DropdownMenuSeparator />}
           {groups.length >= 2 && (
             <DropdownMenuItem asChild>
-              <Link to="/groups"><LayoutGrid /> All groups</Link>
+              <Link to="/groups"><LayoutGrid /> <span className="flex-1">All groups</span>{allView && <Check className="size-4 shrink-0 text-primary" />}</Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
