@@ -53,9 +53,9 @@ function Faq() {
         <div className="mx-auto grid max-w-5xl items-center gap-8 px-5 py-14 md:grid-cols-2">
           <div className="min-w-0">
             <h2 className="font-display text-3xl font-extrabold">Still curious? Have a look.</h2>
-            <p className="mt-3 text-muted-foreground">This is what your group sees: every game on a calendar, a panel for each night, and who's got it.</p>
+            <p className="mt-3 text-muted-foreground">This is what your group sees: your games, your circle, and an offer going out to exactly the people you pick.</p>
           </div>
-          <DeviceDuo screen="gameSheet" />
+          <DeviceDuo screen="cantGo" />
         </div>
       </section>
       <CtaBand />

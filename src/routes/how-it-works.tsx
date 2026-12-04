@@ -24,9 +24,10 @@ export const Route = createFileRoute("/how-it-works")({
 const STEPS: { t: string; d: string; screen?: ScreenKey }[] = [
   { t: "Set up your plan", d: "Pick your team and we pull in the home schedule. Choose the full season or tick the games you bought, set the cost, and say how many people you're splitting with.", screen: "calendar" },
   { t: "Invite your group", d: "Add everyone by email. Each person gets a share, and dues are split to match." },
-  { t: "Everyone marks their games", d: "Members mark each game \"can't go\", \"really want\" or leave it open. Only they and the organizer see the answers.", screen: "gameSheet" },
+  { t: "Everyone marks their games", d: "Members mark each game \"can't go\", \"really want\" or leave it open. Everyone in the group can see the answers, so trades and offers go to the right people.", screen: "preferences" },
   { t: "Hand out the season", d: "The organizer picks how: a fair automatic split, a random deal by share, a live draft together, or by hand. Can't-go games are respected first.", screen: "liveDraft" },
-  { t: "Pass on what you can't use", d: "Offer a game and it goes out in order — your inner circle, then the group, then friends further out — each with its own window.", screen: "groupHome" },
+  { t: "Build your circle", d: "Add the friends and family who'd happily take a game off your hands — a name plus an email or phone. Everyone in the group sees their names; only you see how to reach them.", screen: "circles" },
+  { t: "Pass on what you can't use", d: "Can't go? Pick your seats, then choose exactly who hears about it: your whole inner circle, a few of them, group members, or everyone's circles. Nobody else is notified until you add them.", screen: "cantGo" },
   { t: "Get paid and send tickets", d: "Payment links come pre-filled, the buyer's transfer email is one tap away, and the ledger updates itself." },
 ];
 
@@ -36,7 +37,7 @@ function HowItWorks() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_70%)]" />
         <div className="mx-auto max-w-6xl px-5 pb-6 pt-14 md:pt-20">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Six steps · one season</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Seven steps · one season</p>
           <h1 className="mt-3 font-display text-5xl font-extrabold leading-none md:text-7xl">How it works</h1>
           <div className="stitch mt-6 max-w-xs" />
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">How to split your season tickets with friends, from the first game on the schedule to the last ticket sent.</p>

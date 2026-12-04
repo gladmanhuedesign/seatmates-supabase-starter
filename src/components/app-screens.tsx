@@ -6,6 +6,12 @@ import dGroupHome from "@/assets/screens/desktop-group-home.png.asset.json";
 import dGameSheet from "@/assets/screens/desktop-game-sheet.png.asset.json";
 import dGames from "@/assets/screens/desktop-games-list.png.asset.json";
 import dDraft from "@/assets/screens/desktop-live-draft.png.asset.json";
+import prefs from "@/assets/screens/mobile-preferences.jpg.asset.json";
+import cantGo from "@/assets/screens/mobile-cant-go.jpg.asset.json";
+import circles from "@/assets/screens/mobile-circles.jpg.asset.json";
+import dPrefs from "@/assets/screens/desktop-preferences.png.asset.json";
+import dCantGo from "@/assets/screens/desktop-cant-go.png.asset.json";
+import dCircles from "@/assets/screens/desktop-circles.png.asset.json";
 import { cn } from "@/lib/utils";
 
 /** Real app screenshots (phone + desktop) used on marketing pages. */
@@ -14,6 +20,9 @@ export const SCREENS = {
   gameSheet: { desktop: dGameSheet.url, mobile: gameSheet.url, alt: "A game panel with seats, your answer and what everyone in the group said" },
   calendar: { desktop: dGames.url, mobile: calendar.url, alt: "Games calendar filtered to your own home games" },
   liveDraft: { desktop: dDraft.url, mobile: liveDraft.url, alt: "Live draft with the pick clock running and games to choose from" },
+  preferences: { desktop: dPrefs.url, mobile: prefs.url, alt: "Marking each game can't go, neutral or really want" },
+  circles: { desktop: dCircles.url, mobile: circles.url, alt: "Your inner circle of friends and family who can take your seats" },
+  cantGo: { desktop: dCantGo.url, mobile: cantGo.url, alt: "Can't go: choosing seats and exactly who hears about the offer" },
 } as const;
 
 export type ScreenKey = keyof typeof SCREENS;
