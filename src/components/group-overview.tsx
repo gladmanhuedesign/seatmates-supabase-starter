@@ -60,7 +60,7 @@ export function GroupOverview(p: OverviewProps) {
           </div>
         </div>
         <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Group progress">
-          {STEPS.map((label, i) => (
+          {STEPS.map((step, i) => { const label = step === "Hand out" && p.assignMethod === "draft" ? "Draft" : step; return (
             <li key={label} aria-current={i === stage ? "step" : undefined}>
               <div className={`h-1.5 rounded-full ${i <= stage ? "bg-primary" : "bg-secondary"}`} />
               <p className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold ${i === stage ? "text-foreground" : "text-muted-foreground"}`}>
@@ -68,7 +68,7 @@ export function GroupOverview(p: OverviewProps) {
                 <span className="truncate">{label}</span>
               </p>
             </li>
-          ))}
+          ); })}
         </ol>
       </Card>
 
