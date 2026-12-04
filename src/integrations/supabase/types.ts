@@ -1382,6 +1382,37 @@ export type Database = {
           },
         ]
       }
+      team_color_settings: {
+        Row: {
+          code: string
+          created_at: string
+          customized: boolean
+          league_id: number
+          primary_color: string
+          secondary_color: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          customized?: boolean
+          league_id: number
+          primary_color: string
+          secondary_color: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          customized?: boolean
+          league_id?: number
+          primary_color?: string
+          secondary_color?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       team_games: {
         Row: {
           created_at: string

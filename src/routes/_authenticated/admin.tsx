@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
+import { AdminTeamColors, adminTeamColorsQuery } from "@/components/admin-team-colors";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
@@ -14,19 +15,22 @@ export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Admin — Rowbird" },
-    { name: "description", content: "Review and approve Rowbird waitlist requests." },
+    { name: "description", content: "Manage Rowbird waitlist approvals and team colors." },
     { property: "og:title", content: "Admin — Rowbird" },
-    { property: "og:description", content: "Review and approve Rowbird waitlist requests." },
+    { property: "og:description", content: "Manage Rowbird waitlist approvals and team colors." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
   ] }),
   loader: async ({ context }) => {
     const { admin } = await context.queryClient.ensureQueryData(adminQuery);
-    if (admin) await context.queryClient.ensureQueryData(waitlistQuery);
+    if (admin) await Promise.all([
+      context.queryClient.ensureQueryData(waitlistQuery),
+      context.queryClient.ensureQueryData(adminTeamColorsQuery),
+    ]);
   },
   component: AdminPage,
-  errorComponent: () => <AppShell title="Admin"><p className="text-muted-foreground">Couldn't load the waitlist. Refresh to try again.</p></AppShell>,
+  errorComponent: () => <AppShell title="Admin"><p className="text-muted-foreground">Couldn't load Admin. Refresh to try again.</p></AppShell>,
 });
 
 function AdminPage() {
@@ -85,6 +89,7 @@ function Waitlist() {
           </li>
         ))}
       </ul>
+      <AdminTeamColors />
     </AppShell>
   );
 }

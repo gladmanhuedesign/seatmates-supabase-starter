@@ -180,3 +180,11 @@
 html {
   scrollbar-gutter: stable;
 }
+
+.team-color-example {
+  border-left-color: var(--team-primary);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--team-primary) 20%, transparent), transparent 85%);
+}
+.team-color-example-accent {
+  background-color: var(--team-secondary);
+}

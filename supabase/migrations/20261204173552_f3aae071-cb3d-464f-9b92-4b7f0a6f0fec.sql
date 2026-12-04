@@ -1,0 +1,1 @@
+CREATE POLICY "Service manages team color settings" ON public.team_color_settings FOR ALL TO service_role USING (true) WITH CHECK (true);

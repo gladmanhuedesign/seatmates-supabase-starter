@@ -1,0 +1,77 @@
+import { useState, type CSSProperties } from "react";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { RotateCcw, Save, Search } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { TeamBadge } from "@/components/team-badge";
+import { listAdminTeamColors, saveAdminTeamColors } from "@/lib/team-color-admin.functions";
+import { teamColorEditSchema, type TeamColorEdit } from "@/lib/team-color-editor";
+
+export const adminTeamColorsQuery = queryOptions({ queryKey: ["admin-team-colors"], queryFn: () => listAdminTeamColors() });
+type Team = Awaited<ReturnType<typeof listAdminTeamColors>>[number];
+const leagues: Record<number, string> = { 1: "MLB", 12: "NBA", 57: "NHL" };
+
+export function AdminTeamColors() {
+  const { data: teams } = useSuspenseQuery(adminTeamColorsQuery);
+  const [search, setSearch] = useState("");
+  const [league, setLeague] = useState("all");
+  const shown = teams.filter((t) => (league === "all" || String(t.leagueId) === league) && `${t.name} ${t.code}`.toLowerCase().includes(search.toLowerCase()));
+  return (
+    <section className="mt-10 border-t pt-8" aria-labelledby="team-colors-title">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 id="team-colors-title" className="text-2xl font-bold">Team colors</h2><p className="mt-1 text-sm text-muted-foreground">{teams.length} teams · {teams.filter((t) => t.customized).length} customized</p></div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search teams" placeholder="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
+          <select aria-label="Filter by league" value={league} onChange={(e) => setLeague(e.target.value)} className="h-9 rounded-md border bg-card px-3 text-sm"><option value="all">All leagues</option>{Object.entries(leagues).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        </div>
+      </div>
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">{shown.map((team) => <TeamColorRow key={team.key} team={team} />)}</div>
+      {shown.length === 0 && <p className="py-8 text-sm text-muted-foreground">No teams found.</p>}
+    </section>
+  );
+}
+
+function TeamColorRow({ team }: { team: Team }) {
+  const [primary, setPrimary] = useState(team.colors.primary);
+  const [secondary, setSecondary] = useState(team.colors.secondary);
+  const save = useServerFn(saveAdminTeamColors);
+  const qc = useQueryClient();
+  const valid = teamColorEditSchema.safeParse({ action: "save", leagueId: team.leagueId, code: team.code, primary, secondary }).success;
+  const colors = { primary: /^#[0-9a-f]{6}$/i.test(primary) ? primary : team.colors.primary, secondary: /^#[0-9a-f]{6}$/i.test(secondary) ? secondary : team.colors.secondary };
+  const dirty = primary.toUpperCase() !== team.colors.primary.toUpperCase() || secondary.toUpperCase() !== team.colors.secondary.toUpperCase();
+  const mutation = useMutation({
+    mutationFn: (edit: TeamColorEdit) => save({ data: edit }),
+    onSuccess: async (palette, edit) => {
+      setPrimary(palette.primary); setSecondary(palette.secondary);
+      qc.setQueryData(adminTeamColorsQuery.queryKey, (rows: Team[] | undefined) => rows?.map((row) => row.key === team.key ? { ...row, colors: { primary: palette.primary, secondary: palette.secondary }, customized: palette.customized } : row));
+      await qc.invalidateQueries();
+      toast.success(edit.action === "restore" ? `${team.name}: original colors restored` : `${team.name}: colors saved`);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save colors"),
+  });
+  const vars = { "--team-primary": colors.primary, "--team-secondary": colors.secondary } as CSSProperties;
+  return (
+    <article className="rounded-lg border bg-card p-4" aria-label={team.name}>
+      <div className="mb-4 flex items-center gap-3"><TeamBadge leagueId={team.leagueId} colors={colors} size={36} className="shrink-0" /><div className="min-w-0"><h3 className="font-bold">{team.name}</h3><p className="text-xs text-muted-foreground">{leagues[team.leagueId]}{team.customized ? " · Customized" : " · Original"}</p></div></div>
+      <div className="grid grid-cols-2 gap-3">
+        <ColorField label="Primary" teamName={team.name} value={primary} preview={colors.primary} onChange={setPrimary} disabled={mutation.isPending} />
+        <ColorField label="Secondary" teamName={team.name} value={secondary} preview={colors.secondary} onChange={setSecondary} disabled={mutation.isPending} />
+      </div>
+      <div className="team-color-example mt-4 flex min-h-20 items-center gap-3 border-l-4 p-3" style={vars} aria-label={`${team.name} game tile preview`}>
+        <TeamBadge leagueId={team.leagueId} colors={colors} size={28} className="shrink-0" />
+        <div className="min-w-0"><p className="text-sm font-bold">{team.name}</p><p className="text-xs text-muted-foreground">Home game · 7:00 PM</p><span className="team-color-example-accent mt-1 block h-1 w-12 rounded-full" /></div>
+      </div>
+      {!valid && <p className="mt-2 text-xs text-destructive">Use # followed by six hex digits.</p>}
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="ghost" disabled={mutation.isPending || (!team.customized && !dirty)} onClick={() => mutation.mutate({ action: "restore", leagueId: team.leagueId, code: team.code })}><RotateCcw />Restore original colors</Button>
+        <Button size="sm" disabled={mutation.isPending || !valid || !dirty} onClick={() => mutation.mutate({ action: "save", leagueId: team.leagueId, code: team.code, primary, secondary })}><Save />{mutation.isPending ? "Saving…" : "Save"}</Button>
+      </div>
+    </article>
+  );
+}
+
+function ColorField({ label, teamName, value, preview, onChange, disabled }: { label: string; teamName: string; value: string; preview: string; onChange: (value: string) => void; disabled: boolean }) {
+  return <label className="block min-w-0"><span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span><div className="flex items-center gap-2"><Input type="color" aria-label={`${teamName} ${label.toLowerCase()} color picker`} value={preview} onChange={(e) => onChange(e.target.value.toUpperCase())} disabled={disabled} className="size-9 shrink-0 cursor-pointer p-1" /><Input aria-label={`${teamName} ${label.toLowerCase()} hex color`} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} maxLength={7} spellCheck={false} className="min-w-0 font-mono text-xs" /></div></label>;
+}

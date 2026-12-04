@@ -15,6 +15,8 @@
 - [ ] Actually delivering claim links by email/text — waits on the email domain and Telnyx keys
 
 ## New this ask
+- [x] Admin team-color editor: all 92 teams, two editable colors, live badge/game tile, Save/Restore; persistence/permissions SQL tests and 169 tests pass; desktop/phone isolated previews checked
+- [ ] Signed-in Admin color-save click-through — blocked because this user-managed Supabase cannot mint a test session
 - [x] Photo credit on the right side everywhere a stadium photo is used: group header, game panel, home group tiles, rotating home hero
 - [x] Game panel: per-member "Trade to" / "Offer it to" on own games, "Request trade" beside the holder otherwise
 - [x] Cache stadium metadata across reloads and images for tile/header reuse; 14 tests pass and browser confirms repeat image use without a download (signed-in tile/header checks still blocked by test-session availability)
