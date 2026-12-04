@@ -31,10 +31,12 @@ export function StadiumPhotoBanner(props: Props) {
         <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="absolute inset-0 size-full object-cover" />
       )}
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/10 to-background" />
-      <div className={`absolute inset-x-0 z-20 mx-auto max-w-6xl px-4 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
-        <GroupHeading teamName={props.title} detail={[photo?.venue, props.seatsLine].filter(Boolean).join(" · ") || null} leagueId={props.leagueId} colors={props.colors} compact={compact} />
+      <div className={`absolute inset-x-0 z-20 mx-auto flex max-w-6xl flex-col items-stretch gap-1 px-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-6 ${compact ? "bottom-2" : "bottom-4"}`}>
+        <div className="min-w-0">
+          <GroupHeading teamName={props.title} detail={[photo?.venue, props.seatsLine].filter(Boolean).join(" · ") || null} leagueId={props.leagueId} colors={props.colors} compact={compact} />
+        </div>
         {photo && (
-          <a href={photo.source} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-chalk/60 drop-shadow">
+          <a href={photo.source} target="_blank" rel="noreferrer" className="min-w-0 truncate text-right text-[10px] text-chalk/60 drop-shadow hover:text-chalk/90 sm:max-w-[45%]">
             Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}, Wikimedia Commons
           </a>
         )}
