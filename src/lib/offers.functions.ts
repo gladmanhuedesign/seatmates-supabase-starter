@@ -175,6 +175,21 @@ export const getOffer = createServerFn({ method: "POST" })
       opponentColorsQuery,
     ]);
     const isHolder = o.holder_id === me;
+    const canSeeContacts = isHolder || !!access.isManager;
+    const contactInvites = canSeeContacts
+      ? ((await db
+          .from("offer_contact_invites")
+          .select("contact_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name)")
+          .eq("offer_id", data.offerId)
+          .order("created_at")).data ?? []).map((r) => {
+          const c = r.circle_contacts as unknown as { first_name: string; last_name: string } | null;
+          return {
+            contactId: r.contact_id,
+            name: c ? `${c.first_name} ${c.last_name}` : "Contact",
+            status: r.claimed_at ? "claimed" : r.passed_at ? "passed" : r.viewed_at ? "viewed" : "sent",
+          } as const;
+        })
+      : [];
     const canManage = isHolder || !!access.isManager;
     const claims = o.claims as { user_id: string; created_at: string }[];
     const { data: handoffs } = await db.from("handoffs").select("*").eq("offer_id", o.id).order("created_at", { ascending: false });
@@ -244,6 +259,7 @@ export const getOffer = createServerFn({ method: "POST" })
         people: t.user_ids.map((userId) => ({ userId, name: names.get(userId)?.name ?? "Member" })),
       })) : [],
       handoff,
+      contactInvites,
     };
   });
 

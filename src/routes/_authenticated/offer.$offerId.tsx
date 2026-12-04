@@ -189,6 +189,25 @@ function OfferPage() {
                 </li>
               ))}
             </ol>
+            {o.contactInvites.length > 0 && (
+              <div className="mt-3 rounded-lg border bg-card px-3 py-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 font-semibold">Your inner circle (personal links)</span>
+                  <span>{o.contactInvites.length} {o.contactInvites.length === 1 ? "person" : "people"}</span>
+                  <Check className="size-4 shrink-0 text-primary" />
+                </div>
+                <ul className="mt-2 space-y-1">
+                  {o.contactInvites.map((c) => (
+                    <li key={c.contactId} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate">{c.name}</span>
+                      <span className={`shrink-0 ${c.status === "claimed" ? "text-primary" : "text-muted-foreground"}`}>
+                        {{ claimed: "Wants it", passed: "Passed", viewed: "Opened", sent: "Sent" }[c.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {(() => {
               const next = o.status === "open" ? o.tiers.find((t) => t.idx === o.currentTier + 1) : undefined;
               return next && o.isHolder ? (
