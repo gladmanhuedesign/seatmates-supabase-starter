@@ -1382,6 +1382,64 @@ export type Database = {
           },
         ]
       }
+      stadium_photos: {
+        Row: {
+          candidate: Json | null
+          created_at: string
+          credit: string
+          last_checked_at: string | null
+          last_error: string | null
+          license: string
+          license_url: string
+          original_url: string
+          pinned: boolean
+          quality_score: number
+          source: string
+          storage_path: string | null
+          team_name: string
+          updated_at: string
+          venue: string
+          view_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidate?: Json | null
+          created_at?: string
+          credit?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          license?: string
+          license_url?: string
+          original_url?: string
+          pinned?: boolean
+          quality_score?: number
+          source?: string
+          storage_path?: string | null
+          team_name: string
+          updated_at?: string
+          venue?: string
+          view_type: string
+        }
+        Update: {
+          candidate?: Json | null
+          created_at?: string
+          credit?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          license?: string
+          license_url?: string
+          original_url?: string
+          pinned?: boolean
+          quality_score?: number
+          source?: string
+          storage_path?: string | null
+          team_name?: string
+          updated_at?: string
+          venue?: string
+          view_type?: string
+        }
+        Relationships: []
+      }
       team_color_settings: {
         Row: {
           code: string

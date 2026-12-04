@@ -1,0 +1,1 @@
+ALTER TABLE public.stadium_photos ADD COLUMN candidate jsonb;
