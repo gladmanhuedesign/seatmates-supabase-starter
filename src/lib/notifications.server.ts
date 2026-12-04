@@ -37,7 +37,7 @@ export async function notify(
         const { data } = await db.auth.admin.getUserById(id);
         const to = data.user?.email;
         if (!to) return;
-        await sendEmail(to, email);
+        await sendEmail({ to, ...email });
       } catch (e) {
         console.error("[notify] email failed", e);
       }

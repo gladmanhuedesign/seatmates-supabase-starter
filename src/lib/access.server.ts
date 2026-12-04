@@ -171,7 +171,7 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
         const link = `${origin}/claim/${row.token}`;
         const via: string[] = [];
         if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`))) via.push("text");
-        if (c.email && info && (await sendEmail(c.email, renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin })))) via.push("email");
+        if (c.email && info && (await sendEmail({ to: c.email, label: "offer-contact", ...renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin }) }))) via.push("email");
         if (via.length) await db.from("offer_contact_invites").update({ sent_via: via }).eq("token", row.token);
       }),
     );

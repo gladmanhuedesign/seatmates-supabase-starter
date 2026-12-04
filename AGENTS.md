@@ -60,5 +60,5 @@ use the editor.
 - `getGroup`/`getHome` run independent reads, the daily schedule check and offer clock ticks in one parallel batch (status changes from a tick show on the next load); `groupQuery` stays fresh for 30s and game rows prefetch it on hover/touch. Why: game panels must open fast.
 - Brand: `Logo` shows `public/brand/rowbird-logo.svg`; icons derive from `public/favicon.svg`. Why: one source.
 - Interior screening: see src/lib/AGENTS.md. Why: portable decoding.
-- Email: Lovable managed app emails from updates.rowbird.app via src/lib/email-templates (send only from server code). Why: managed delivery/unsubscribe.
+- Email: Lovable managed app emails, sender domain updates.rowbird.app, From notifications@rowbird.app, Reply-To privacy@rowbird.app, all via sendEmail() in src/lib/email.server.ts (never throws, skips without LOVABLE_API_KEY). Why: managed delivery/unsubscribe.
 - Email content: build every email with templates in src/lib/email-templates.server.ts (renderEmail → {subject, html, text}, escaped, absolute links); notify() accepts an optional template body, else generic. Previews at /admin/emails. Why: one branded, client-safe layout.

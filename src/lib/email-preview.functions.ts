@@ -1,15 +1,41 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type EmailPreview = { id: string; group: string; name: string; subject: string; html: string; text: string };
+
+async function assertAdmin(userId: string) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const { data: role } = await db.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  if (!role) throw new Error("You don't have permission to do that");
+  return db;
+}
 
 /** Site-admin only: every email template rendered with sample data. Nothing is sent. */
 export const listEmailPreviews = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<EmailPreview[]> => {
-    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: role } = await db.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
-    if (!role) throw new Error("You don't have permission to do that");
+    await assertAdmin(context.userId);
+    return buildPreviews();
+  });
+
+/** Site-admin only: sends one sample template to the signed-in admin's own address. */
+export const sendTestEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().min(1).max(60) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await assertAdmin(context.userId);
+    const preview = (await buildPreviews()).find((p) => p.id === data.id);
+    if (!preview) throw new Error("Unknown template");
+    const { data: u } = await db.auth.admin.getUserById(context.userId);
+    const to = u.user?.email;
+    if (!to) throw new Error("Your account has no email address");
+    const { sendEmail } = await import("./email.server");
+    const sent = await sendEmail({ to, subject: `[Test] ${preview.subject}`, html: preview.html, text: preview.text, label: `test-${preview.id}` });
+    return { sent, to };
+  });
+
+async function buildPreviews(): Promise<EmailPreview[]> {
     const { requestOrigin } = await import("./origin.server");
     const t = await import("./email-templates.server");
     const origin = requestOrigin() ?? t.DEFAULT_ORIGIN;
@@ -40,4 +66,4 @@ export const listEmailPreviews = createServerFn({ method: "GET" })
       ["generic", "Other", "Any other notification", t.genericEmail({ title: "Your dues payment was recorded", body: "$250.00 marked as received.", link: "/home" }), reason],
     ];
     return list.map(([id, group, name, body, why]) => ({ id, group, name, ...t.renderEmail(body, { origin, reason: why }) }));
-  });
+}
