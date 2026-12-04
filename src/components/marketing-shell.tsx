@@ -4,7 +4,7 @@ import { Logo } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 
 const LINKS = [
-  { to: "/how-it-works", label: "How it works" },
+  { to: "/features", label: "Features" },
   { to: "/faq", label: "FAQ" },
 ] as const;
 
@@ -33,7 +33,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             <p className="mt-3 max-w-sm">Shared season tickets, without the group-text chaos. Rowbird never asks for your Ticketmaster login and never moves money.</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link to="/how-it-works" className="hover:text-foreground">How it works</Link>
+            <Link to="/features" className="hover:text-foreground">Features</Link>
             <Link to="/faq" className="hover:text-foreground">FAQ</Link>
             <Link to="/waitlist" className="hover:text-foreground">Waitlist</Link>
             <Link to="/auth" className="hover:text-foreground">Sign in</Link>

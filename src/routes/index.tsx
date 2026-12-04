@@ -79,7 +79,7 @@ function Landing() {
             <Link to="/waitlist">Join the waitlist <ArrowRight /></Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="h-12 px-6 text-base">
-            <Link to="/how-it-works">See how it works</Link>
+            <Link to="/features">See all features</Link>
           </Button>
         </div>
         </div>
@@ -104,7 +104,7 @@ function Landing() {
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">See it in action</p>
             <h2 className="mt-3 font-display text-3xl font-extrabold md:text-4xl">Your whole season, on any screen.</h2>
             <p className="mt-4 text-muted-foreground">Your next games, what everyone can make, and a live draft that keeps the clock honest — on your laptop or your phone.</p>
-            <Link to="/how-it-works" className="mt-6 inline-flex items-center gap-2 font-semibold text-primary hover:underline">See how it works <ArrowRight className="size-4" /></Link>
+            <Link to="/features" className="mt-6 inline-flex items-center gap-2 font-semibold text-primary hover:underline">See all features <ArrowRight className="size-4" /></Link>
           </div>
           <DeviceDuo screen="groupHome" />
         </div>
