@@ -154,6 +154,7 @@
 }
 
 @layer base {
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], select, [type="checkbox"]:not(:disabled), [type="radio"]:not(:disabled) { cursor: pointer; }
   * {
     border-color: var(--color-border);
   }
