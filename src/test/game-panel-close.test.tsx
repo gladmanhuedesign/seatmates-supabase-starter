@@ -8,9 +8,12 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
 });
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: undefined }),
+  queryOptions: (o: unknown) => o,
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock("@/lib/offers.functions", () => ({ createOffer: vi.fn() }));
+vi.mock("@/lib/offers.functions", () => ({ createOffer: vi.fn(), withdrawOffer: vi.fn() }));
+vi.mock("@/lib/trades.functions", () => ({ closeTradePost: vi.fn(), respondToTrade: vi.fn() }));
+vi.mock("@/lib/game-actions.functions", () => ({ getGameAction: vi.fn(), startGameAction: vi.fn() }));
 vi.mock("@/lib/stadium-photo.functions", () => ({ getStadiumInteriorPhoto: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 

@@ -8,7 +8,6 @@ import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell
 import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +31,8 @@ import {
   type TradeView,
 } from "@/lib/trades.functions";
 import { groupQuery, tradesQuery } from "@/lib/queries";
+import { gameMonth, lookingForLabel } from "@/lib/game-status";
+import { TradePostFields, draftFrom, lookingForFrom, type PostDraft } from "@/components/trade-post-fields";
 import { errMsg, formatMoneySafe, gameDate } from "@/lib/format";
 
 type Search = { new?: boolean; to?: string; game?: string };
@@ -132,12 +133,13 @@ function TradesPage() {
                   {post.game && <DateStub iso={post.game.startsAt} />}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase tracking-wide text-primary">
-                      {post.userId === data.me ? "Your request" : post.name}
+                      {post.userId === data.me ? "You're open to trades" : `${post.name} is open to trades`}
                     </p>
                     <p className="truncate font-semibold">
                       {post.game ? `vs ${post.game.opponent}` : "Game unavailable"}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">“{post.note}”</p>
+                    {post.lookingFor && <p className="mt-1 text-sm font-semibold">Looking for {lookingForLabel(post.lookingFor)}</p>}
+                    {post.note && <p className="mt-1 text-sm text-muted-foreground">“{post.note}”</p>}
                   </div>
                 </div>
                 <div className="mt-3 flex justify-end">
@@ -158,8 +160,8 @@ function TradesPage() {
                     </Button>
                   ) : (
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/g/$groupId/trades/new" params={{ groupId }} search={{ to: post.userId, game: post.gameId }}>
-                        <ArrowLeftRight /> Propose a swap
+                      <Link to="/g/$groupId/trades/new" params={{ groupId }} search={{ to: post.userId, game: post.gameId, post: post.id }}>
+                        <ArrowLeftRight /> Propose a trade
                       </Link>
                     </Button>
                   )}
@@ -257,17 +259,25 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
     return locked ? [] : [entry.game];
   });
   const [gameId, setGameId] = useState("");
-  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState<PostDraft>(draftFrom(null));
   const [open, setOpen] = useState(false);
+  const future = data.games.filter((g) => new Date(g.game.startsAt).getTime() > Date.now());
+  const opponents = [...new Set(future.map((g) => g.game.opponent))].sort();
+  const months = [...new Set(future.map((g) => gameMonth(g.game.startsAt)))];
   async function submit() {
-    if (!gameId || note.trim().length < 2) {
-      toast.error("Choose a game and say what you want");
+    const lookingFor = lookingForFrom(draft);
+    if (!gameId) {
+      toast.error("Choose one of your games");
+      return;
+    }
+    if (typeof lookingFor === "string") {
+      toast.error(lookingFor);
       return;
     }
     try {
-      await post({ data: { groupId, gameId, note } });
+      await post({ data: { groupId, gameId, note: draft.note, lookingFor } });
       setGameId("");
-      setNote("");
+      setDraft(draftFrom(null));
       setOpen(false);
       await qc.invalidateQueries({ queryKey: ["trades", groupId] });
       toast.success("Added to the trade board");
@@ -285,7 +295,7 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Post a game you'd swap</DialogTitle>
-          <DialogDescription>Pick one of your games and say what you'd want for it.</DialogDescription>
+          <DialogDescription>Your group will see it and can send you trade offers. Friends and circle contacts won't.</DialogDescription>
         </DialogHeader>
       <div className="space-y-3">
         <div>
@@ -303,16 +313,7 @@ function NewBoardPost({ data, groupId }: { data: TradeData; groupId: string }) {
             </SelectContent>
           </Select>
         </div>
-        <div>
-          <Label htmlFor="board-note">What would you want?</Label>
-          <Input
-            id="board-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={200}
-            placeholder="Any weekend, a rival game, cash…"
-          />
-        </div>
+        <TradePostFields value={draft} onChange={setDraft} opponents={opponents} months={months} />
         <Button className="w-full" onClick={submit}>
           Post to the board
         </Button>

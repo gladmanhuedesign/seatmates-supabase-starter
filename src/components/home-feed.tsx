@@ -12,6 +12,8 @@ import { groupQuery, homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
 import { TeamBadge } from "@/components/team-badge";
 import { TeamNamePill } from "@/components/team-name-pill";
+import { GameStatusPill } from "@/components/game-status-pill";
+import { OfferOrTradeSheet, offerOrTradeLabel } from "@/components/offer-or-trade-sheet";
 
 /**
  * Next games, offers, trades and steps waiting on you. With `groupId` it covers one group
@@ -21,6 +23,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
   const qc = useQueryClient();
   const warmGroup = (groupId: string) => void qc.prefetchQuery(groupQuery(groupId));
   const [openGame, setOpenGame] = useState<{ groupId: string; gameId: string } | null>(null);
+  const [actionGame, setActionGame] = useState<{ groupId: string; game: { id: string; startsAt: string; opponent: string } } | null>(null);
   const { data: all } = useSuspenseQuery(homeQuery());
   const { data: me } = useSuspenseQuery(meQuery());
   const inScope = (id: string) => !groupId || id === groupId;
@@ -179,14 +182,8 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                     </div>
                   </button>
                   <div className="flex shrink-0 gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
-                    <Button asChild size="sm" variant="outline">
-                      <Link to="/g/$groupId/offer/$gameId" params={{ groupId: g.groupId, gameId: g.gameId }}>Offer it up</Link>
-                    </Button>
-                    <Button asChild size="sm" variant="ghost">
-                      <Link to="/g/$groupId/trades/new" params={{ groupId: g.groupId }} search={{ game: g.gameId }}>
-                        <ArrowLeftRight className="size-4" /> Trade it
-                      </Link>
-                    </Button>
+                    {g.action && <GameStatusPill status={{ kind: g.action, holderId: me.id, withName: null, mine: true }} />}
+                    <Button size="sm" onClick={() => setActionGame({ groupId: g.groupId, game: { id: g.gameId, startsAt: g.startsAt, opponent: g.opponent } })}>{offerOrTradeLabel(g.action)}</Button>
                   </div>
                 </Card>
               ))}
@@ -217,6 +214,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
         </Section>
       )}
 
+      {actionGame && <OfferOrTradeSheet groupId={actionGame.groupId} game={actionGame.game} open onOpenChange={(o) => { if (!o) setActionGame(null); }} />}
       {openGame && <GroupGameSheet groupId={openGame.groupId} gameId={openGame.gameId} onClose={() => setOpenGame(null)} />}
     </AppShell>
   );

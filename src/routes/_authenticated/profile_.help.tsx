@@ -25,11 +25,11 @@ const FAQ = [
   },
   {
     q: "I can't go to one of my games. What now?",
-    a: "Offer it up from the game. People in your group can claim it, and once someone does, Rowbird walks you through handing the tickets over and getting paid.",
+    a: "Tap Offer or trade on the game and pick one of three choices. Someone can have it: give it away or sell it to your group or circle, and Rowbird walks you through the handoff. Open to trades: your group sees you'd swap it and sends you trade offers. Swap for a specific game: pick a game another member holds and propose a swap. A game does one of these at a time; picking another asks you to switch.",
   },
   {
     q: "Can I swap a game for one of someone else's?",
-    a: "Yes. Open Trades, pick the games you'd give and the games you'd get, and add cash if you want. The other person can accept, decline, or counter. Games only change hands after you both confirm the tickets and any money actually moved.",
+    a: "Yes. Tap Ask to swap on their game (or Offer or trade, then Swap for a specific game, on yours), pick the games you'd give and get, and add cash if you want. The other person can accept, decline, or counter. Games only change hands after you both confirm the tickets and any money actually moved.",
   },
   {
     q: "Does Rowbird move money?",

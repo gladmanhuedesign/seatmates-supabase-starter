@@ -1650,7 +1650,9 @@ export type Database = {
           created_at: string
           group_id: string
           id: string
+          looking_for: Json | null
           note: string
+          nudged_at: string | null
           status: string
           team_game_id: string
           updated_at: string
@@ -1661,7 +1663,9 @@ export type Database = {
           created_at?: string
           group_id: string
           id?: string
+          looking_for?: Json | null
           note?: string
+          nudged_at?: string | null
           status?: string
           team_game_id: string
           updated_at?: string
@@ -1671,7 +1675,9 @@ export type Database = {
           created_at?: string
           group_id?: string
           id?: string
+          looking_for?: Json | null
           note?: string
+          nudged_at?: string | null
           status?: string
           team_game_id?: string
           updated_at?: string
@@ -2011,6 +2017,10 @@ export type Database = {
         Returns: undefined
       }
       send_due_draft_reminders: { Args: { p_now?: string }; Returns: undefined }
+      send_trade_post_nudges: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       signup_allowed: { Args: { _email: string }; Returns: boolean }
       tick_draft_clocks: {
         Args: Record<PropertyKey, never>

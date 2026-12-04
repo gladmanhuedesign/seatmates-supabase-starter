@@ -84,7 +84,9 @@ const SECTIONS: Section[] = [
     blurb: "Swap games with other members, with or without cash.",
     screen: "gameSheet",
     items: [
-      { q: "What can I trade?", a: "Any of your games for any of theirs, with cash or with nothing extra. Trades can be accepted, declined or countered, and there's an open trade board for your group." },
+      { q: "What can I trade?", a: "Any of your games for any of theirs, with cash or with nothing extra. Trades can be accepted, declined or countered." },
+      { q: "What does Offer or trade do?", a: "Every game you hold has one Offer or trade button with three choices. Someone can have it: give it away or sell it to your group or circle. Open to trades: let your group know you'd swap it, with what you're looking for, and they send you offers. Swap for a specific game: pick a game another member holds and propose a swap. A game does one of these at a time, and the game shows which: Up for grabs, Open to trades or Swap proposed." },
+      { q: "Who sees that I'm open to trades?", a: "Only members of your group. Friends and circle contacts never see it. If nothing's been accepted four days before the game, Rowbird reminds you once in case you'd rather offer it up." },
       { q: "When do the tickets officially change hands?", a: "Only after both sides confirm the tickets, and any agreed cash, were actually exchanged. Until then the seats are reserved so nobody else can claim them." },
       { q: "Can I see what someone else wants before I propose a trade?", a: "Yes. The trade screen shows which games each person marked can't go or really want." },
     ],

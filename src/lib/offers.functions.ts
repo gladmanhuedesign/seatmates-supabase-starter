@@ -61,6 +61,8 @@ export const createOffer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId);
+    const { assertGameFree } = await import("./game-actions.server");
+    await assertGameFree(data.groupId, context.userId, data.gameId, "offer");
     const id = await createOfferRecord({
       groupId: data.groupId,
       gameId: data.gameId,

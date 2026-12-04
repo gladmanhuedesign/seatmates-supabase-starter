@@ -1,3 +1,4 @@
+import { gameActionState, parseLookingFor, visibleBoardPosts } from "./game-status";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -154,11 +155,24 @@ export const getHome = createServerFn({ method: "GET" })
       ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color").in("name", oppNames)
       : { data: [] };
     const oppColors = new Map((oppRows ?? []).map((t) => [`${t.league_id}:${t.name}`, colorsFromRow(t)]));
+    const [{ data: myOpenOffers }, { data: myPosts }, { data: mySwapItems }] = await Promise.all([
+      db.from("offers").select("team_game_id, holder_id, status, group_id").eq("holder_id", me).eq("status", "open"),
+      db.from("trade_posts").select("team_game_id, user_id, group_id").eq("user_id", me).eq("status", "open"),
+      db.from("trade_items").select("team_game_id, holder_id, trades!inner(group_id, status)").eq("holder_id", me).eq("trades.status", "pending"),
+    ]);
+    const actionOf = (groupId: string, gameId: string) => gameActionState({
+      gameId,
+      holderId: me,
+      offers: (myOpenOffers ?? []).filter((o) => o.group_id === groupId),
+      posts: (myPosts ?? []).filter((p) => p.group_id === groupId).map((p) => ({ gameId: p.team_game_id, userId: p.user_id })),
+      swaps: (mySwapItems ?? []).filter((i) => (i.trades as unknown as { group_id: string }).group_id === groupId).map((i) => ({ gameId: i.team_game_id, holderId: i.holder_id })),
+    });
     const myGames = [...gamesMap.values()]
       .map((g) => {
         const grp = byGroup.get(g.groupId);
         return {
           ...g,
+          action: actionOf(g.groupId, g.gameId),
           groupName: grp?.name ?? "",
           homeName: grp?.team ?? "",
           leagueId: grp?.leagueId ?? null,
@@ -541,6 +555,12 @@ export const getGroup = createServerFn({ method: "POST" })
         return { data: rows ?? [] };
       }),
     ]);
+    const [{ data: postRows }, { data: swapRows }] = isMember
+      ? await Promise.all([
+          db.from("trade_posts").select("id, team_game_id, user_id, note, looking_for").eq("group_id", data.groupId).eq("status", "open"),
+          db.from("trade_items").select("team_game_id, holder_id, trades!inner(id, group_id, status, proposer_id, recipient_id)").eq("trades.group_id", data.groupId).eq("trades.status", "pending"),
+        ])
+      : [{ data: [] as never[] }, { data: [] as never[] }];
     console.log(`[getGroup] ${data.groupId} reads took ${Date.now() - t0}ms`);
     const memberList = (members ?? []).map((m) => ({
       userId: m.user_id,
@@ -598,6 +618,15 @@ export const getGroup = createServerFn({ method: "POST" })
       draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),
       draftComplete: draftRow?.status === "complete",
       myPrefs: prefOf(context.userId),
+      /** Open "open to trades" posts. Group members only; friends never see them. */
+      posts: visibleBoardPosts(myRoles, (postRows ?? []).map((p) => ({ id: p.id, gameId: p.team_game_id, userId: p.user_id, note: p.note, lookingFor: parseLookingFor(p.looking_for) }))),
+      /** Pending swaps per held game; who it's with only for the two people and admins. */
+      swaps: (swapRows ?? []).map((r) => {
+        const t = r.trades as unknown as { id: string; proposer_id: string; recipient_id: string };
+        const involved = isAdmin || t.proposer_id === context.userId || t.recipient_id === context.userId;
+        const other = r.holder_id === t.proposer_id ? t.recipient_id : t.proposer_id;
+        return { gameId: r.team_game_id, holderId: r.holder_id, tradeId: involved ? t.id : null, withUserId: involved ? other : null };
+      }),
       memberPrefs: isMember ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
       opponentColors,
     };

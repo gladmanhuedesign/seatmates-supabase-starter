@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { counterTrade, createTrade, type getTrades, type TradeView } from "@/lib/trades.functions";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
 import { tradeTermsError, type Preference } from "@/lib/rules";
+import { matchesLookingFor } from "@/lib/game-status";
 
 type TradeData = Awaited<ReturnType<typeof getTrades>>;
 type CashFrom = "proposer" | "recipient" | null;
@@ -30,7 +31,10 @@ export function TradeComposer({
   initialGameId,
   layout = "sheet",
   onDone,
+  postId,
 }: {
+  /** Responding to an "open to trades" post: your games that fit what they want come first. */
+  postId?: string | undefined;
   data: TradeData;
   groupId: string;
   original?: TradeView;
@@ -72,7 +76,15 @@ export function TradeComposer({
   const [cash, setCash] = useState(original?.cashCents ? String(original.cashCents / 100) : "");
   const [note, setNote] = useState(original?.note ?? "");
   const [busy, setBusy] = useState(false);
-  const myGames = useMemo(() => gamesFor(data, data.me), [data]);
+  const post = postId ? data.posts.find((p) => p.id === postId) : undefined;
+  const matches = useMemo(() => {
+    if (!post?.lookingFor || original) return undefined;
+    return new Set(gamesFor(data, data.me).filter((g) => matchesLookingFor(g, post.lookingFor)).map((g) => g.id));
+  }, [data, post, original]);
+  const myGames = useMemo(() => {
+    const all = gamesFor(data, data.me);
+    return matches ? [...all.filter((g) => matches.has(g.id)), ...all.filter((g) => !matches.has(g.id))] : all;
+  }, [data, matches]);
   const theirGames = useMemo(() => gamesFor(data, recipientId), [data, recipientId]);
 
   function chooseRecipient(id: string) {
@@ -160,6 +172,7 @@ export function TradeComposer({
           { label: "You", prefs: data.memberPrefs[data.me] },
           { label: recipientName === "They" ? "They" : recipientName, prefs: data.memberPrefs[recipientId] },
         ]}
+        matches={matches}
         onToggle={(id) => toggle("mine", id)}
       />
       <div className={page ? "flex justify-center lg:pt-10" : "flex justify-center"}>
@@ -283,7 +296,9 @@ function GamePicker({
   userId,
   prefLines = [],
   onToggle,
+  matches,
 }: {
+  matches?: Set<string> | undefined;
   tall?: boolean;
   title: string;
   games: ComposerGame[];
@@ -305,7 +320,10 @@ function GamePicker({
         </p>
       ) : (
         <div className={`${tall ? "max-h-[55vh]" : "max-h-56"} space-y-1.5 overflow-y-auto pr-1`}>
-          {games.map((game) => {
+          {games.map((game, index) => {
+            const heading = matches && matches.size > 0 && (index === 0 || (!matches.has(game.id) && matches.has(games[index - 1]?.id ?? "")))
+              ? (matches.has(game.id) ? "Matches what they want" : "Your other games")
+              : null;
             const active = selected.includes(game.id);
             const marks = prefLines.flatMap((line) => {
               const pref = line.prefs?.[game.id];
@@ -318,8 +336,9 @@ function GamePicker({
                 o.seats.some((s) => game.seats.includes(s)),
             );
             return (
+              <div key={game.id}>
+              {heading && <p className={`px-1 pb-1 text-xs font-bold uppercase tracking-wide ${matches?.has(game.id) ? "text-primary" : "pt-2 text-muted-foreground"}`}>{heading}</p>}
               <button
-                key={game.id}
                 type="button"
                 disabled={locked}
                 aria-pressed={active}
@@ -355,6 +374,7 @@ function GamePicker({
                     : `Seat${game.seats.length > 1 ? "s" : ""} ${game.seats.join(", ")}`}
                 </span>
               </button>
+              </div>
             );
           })}
         </div>

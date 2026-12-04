@@ -5,6 +5,7 @@ import { GameDetailSheet } from "@/components/game-detail-sheet";
 import { groupQuery } from "@/lib/queries";
 import { canEditPreferences } from "@/lib/rules";
 import { colorsFromRow } from "@/lib/team-colors";
+import { groupGameStatus } from "@/components/game-status-pill";
 
 /** Opens a group's game panel over any page, loading (or reusing) that group's data. */
 export function GroupGameSheet({ groupId, gameId, onClose }: { groupId: string; gameId: string; onClose: () => void }) {
@@ -33,6 +34,8 @@ export function GroupGameSheet({ groupId, gameId, onClose }: { groupId: string; 
       preference={data.myPrefs[game.id]}
       memberPrefs={data.memberPrefs}
       canEditPreference={data.isMember && canEditPreferences(data.group.assignStartedAt, hasAssignments)}
+      status={groupGameStatus(data, game.id)}
+      posts={data.posts.filter((p) => p.gameId === game.id)}
       onClose={onClose}
     />
   );

@@ -16,8 +16,11 @@ import { calendarDayChoice, canEditPreferences } from "@/lib/rules";
 import { GameDetailSheet } from "@/components/game-detail-sheet";
 import { colorsFromRow } from "@/lib/team-colors";
 import { GamePreferenceMenu, GamePreferenceStatus } from "@/components/game-preference-menu";
+import { GameStatusPill, groupGameStatus } from "@/components/game-status-pill";
+import { OfferOrTradeSheet, offerOrTradeLabel } from "@/components/offer-or-trade-sheet";
+import { gameActionState } from "@/lib/game-status";
 
-type Search = { game?: string; holder?: string; view?: "list" | "calendar" };
+type Search = { game?: string; holder?: string; view?: "list" | "calendar"; switch?: "offer" };
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/games")({
   staticData: { sitemap: false },
@@ -25,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/games")({
     ...(typeof s["game"] === "string" ? { game: s["game"] } : {}),
     ...(typeof s["holder"] === "string" ? { holder: s["holder"] } : {}),
     ...(s["view"] === "calendar" || s["view"] === "list" ? { view: s["view"] } : {}),
+    ...(s["switch"] === "offer" ? { switch: "offer" as const } : {}),
   }),
   head: () => ({
     meta: [
@@ -48,6 +52,7 @@ function GamesPage() {
   const { data } = useSuspenseQuery(groupQuery(groupId));
   const view = search.view ?? "list";
   const [dayGames, setDayGames] = useState<(typeof data.games)>([]);
+  const [actionGame, setActionGame] = useState<(typeof data.games)[number] | null>(null);
   const memberById = useMemo(() => new Map(data.members.map((m) => [m.userId, m])), [data.members]);
 
   const awayQ = useQuery({ ...awayGamesQuery(groupId), enabled: data.isMember && (search.view ?? "list") === "calendar" });
@@ -168,6 +173,7 @@ function GamesPage() {
                 <div className="hidden min-w-0 leading-tight md:block">
                   <p className="font-mono text-[10px] text-muted-foreground">{gameTime(g.starts_at)}</p>
                   <p className="truncate text-[11px]">vs {g.opponent_name}</p>
+                  {(() => { const st = groupGameStatus(data, g.id); return st ? <div className="mt-0.5"><GameStatusPill status={st} compact /></div> : null; })()}
                   <span className={`mt-1 inline-block max-w-full truncate rounded-full px-1.5 py-px text-[10px] font-semibold ${holders[0] ? `${memberBg(first?.color)} text-chalk` : "bg-secondary text-muted-foreground"}`}>{names.length ? names.join(", ") : "Unassigned"}</span>
                 </div>
               </div>
@@ -215,7 +221,7 @@ function GamesPage() {
                         );
                       })
                     )}
-                    {offered && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span>}
+                    {(() => { const st = groupGameStatus(data, g.id); return st ? <GameStatusPill status={st} /> : offered ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span> : null; })()}
                     {reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}
                   </div>
                 {data.isMember && (canEditPrefs || new Date(g.starts_at).getTime() > Date.now()) && (() => {
@@ -223,19 +229,16 @@ function GamesPage() {
                   const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
                   const other = holders.find((id) => id && id !== data.me);
                   const future = new Date(g.starts_at).getTime() > Date.now();
-                  const canOffer = future && myFree.length > 0;
+                  const canOffer = future && (myFree.length > 0 || mine > 0);
                   const canRequest = future && !canOffer && !!other && !reserved;
                   if (!canOffer && !canRequest && !canEditPrefs) return null;
                   return (
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:contents">
                       {canOffer && (
-                        <>
-                          <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: g.id } })}>Offer it up</Button>
-                          <Button size="sm" variant="ghost" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { game: g.id } })}>Trade it</Button>
-                        </>
+                        <Button size="sm" onClick={() => setActionGame(g)}>{offerOrTradeLabel(gameActionState({ gameId: g.id, holderId: data.me, offers: data.offers, posts: data.posts, swaps: data.swaps }))}</Button>
                       )}
                       {canRequest && other && (
-                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Request to trade</Button>
+                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Ask to swap</Button>
                       )}
                       {canEditPrefs && (
                         <div className="ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
@@ -270,7 +273,13 @@ function GamesPage() {
         </SheetContent>
       </Sheet>
 
-      {selected && (
+      {actionGame && (
+        <OfferOrTradeSheet groupId={groupId} game={{ id: actionGame.id, startsAt: actionGame.starts_at, opponent: actionGame.opponent_name }} open onOpenChange={(o) => { if (!o) setActionGame(null); }} />
+      )}
+      {selected && search.switch && (
+        <OfferOrTradeSheet groupId={groupId} game={{ id: selected.id, startsAt: selected.starts_at, opponent: selected.opponent_name }} open startWith={search.switch} onOpenChange={(o) => { if (!o) void navigate({ search: ({ switch: _s, ...p }) => p }); }} />
+      )}
+      {selected && !search.switch && (
         <GameDetailSheet
           key={selected.id}
           groupId={groupId}
@@ -289,6 +298,8 @@ function GamesPage() {
           preference={data.myPrefs[selected.id]}
           memberPrefs={data.memberPrefs}
           canEditPreference={canEditPrefs}
+          status={groupGameStatus(data, selected.id)}
+          posts={data.posts.filter((p) => p.gameId === selected.id)}
           onClose={() => navigate({ search: ({ game: _omit, ...p }) => p })}
         />
       )}

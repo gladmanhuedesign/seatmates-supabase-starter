@@ -18,14 +18,21 @@ import { photoSrcSet } from "@/lib/stadium-photo-library";
 import { defaultInteriorPhoto } from "@/lib/default-interior-photos";
 import { gameDate, gameTime } from "@/lib/format";
 import type { TeamColors } from "@/lib/team-colors";
+import { GameStatusPill, type GameStatus } from "@/components/game-status-pill";
+import { OfferOrTradeSheet, offerOrTradeLabel } from "@/components/offer-or-trade-sheet";
+import { lookingForLabel, type LookingFor } from "@/lib/game-status";
 
 type Member = { userId: string; name: string; avatar?: string | null; color: number };
 type Pref = "cant" | "want";
 
 export function GameDetailSheet({
   groupId, groupName, game, home, awayColors, seats, pkgSeats, members, memberById, me, offers, reservedSeats,
-  preference, memberPrefs, canEditPreference, onClose, pkg,
+  preference, memberPrefs, canEditPreference, onClose, pkg, status = null, posts = [],
 }: {
+  /** What the game is doing now (up for grabs, open to trades, swap proposed). */
+  status?: GameStatus | null;
+  /** Open "open to trades" posts on this game (group members only). */
+  posts?: { id: string; userId: string; note: string; lookingFor: LookingFor | null }[];
   /** Section, row and extras, so an offer shows exactly which seats it covers. */
   pkg?: SeatPackage | null;
   groupId: string;
@@ -50,6 +57,7 @@ export function GameDetailSheet({
   const create = useServerFn(createOffer);
   const [offerTo, setOfferTo] = useState<Member | null>(null);
   const [sending, setSending] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const fetchPhoto = useServerFn(getStadiumInteriorPhoto);
   const { data: photoData } = useQuery({
     queryKey: ["stadium-interior-photo", "sport-default-v1", home.name],
@@ -91,6 +99,7 @@ export function GameDetailSheet({
               </SheetDescription>
               {photo?.venue && <p className="text-sm text-chalk/85">{photo.venue}</p>}
               <p className="text-sm text-chalk/70">{groupName}</p>
+              {status && <div className="pt-1"><GameStatusPill status={status} /></div>}
               {photo?.credit && (
                 <a href={photo.source} target="_blank" rel="noreferrer" className="mx-auto block max-w-full truncate pt-2 text-[10px] text-chalk/50 hover:text-chalk/80">
                   Photo: {photo.credit}{photo.license ? ` (${photo.license})` : ""}{photo.source.includes('commons.wikimedia.org') ? ', Wikimedia Commons' : ''}
@@ -103,6 +112,22 @@ export function GameDetailSheet({
         <div className="relative z-10 min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
           {reservedSeats.length > 0 && <p className="text-sm font-semibold text-accent">Seats {reservedSeats.join(", ")} reserved for a trade awaiting exchange confirmation.</p>}
           {game.moved_at && <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">This game moved{game.previous_starts_at ? ` from ${gameDate(game.previous_starts_at)}` : ""}.</p>}
+
+          {posts.filter((p) => p.userId !== me).map((p) => {
+            const holder = memberById.get(p.userId);
+            return (
+              <div key={p.id} className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2.5 sm:flex-row sm:items-center">
+                <p className="min-w-0 flex-1 text-sm">
+                  <span className="font-bold">{holder?.name || "A member"}</span> is open to trades
+                  {p.lookingFor ? <>: Looking for {lookingForLabel(p.lookingFor)}</> : ""}
+                  {p.note && <span className="block text-muted-foreground">“{p.note}”</span>}
+                </p>
+                {future && (
+                  <Button size="sm" className="shrink-0" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: p.userId, game: game.id, post: p.id } })}>Propose a trade</Button>
+                )}
+              </div>
+            );
+          })}
 
           <section className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seats</h3>
@@ -153,7 +178,7 @@ export function GameDetailSheet({
                         </span>
                       )}
                       {future && !ownsAny && seats.some((s) => s.holder_id === m.userId) && (
-                        <Button size="sm" className="h-8 shrink-0 px-2.5 text-xs" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: m.userId, game: game.id } })}>Request trade</Button>
+                        <Button size="sm" className="h-8 shrink-0 px-2.5 text-xs" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: m.userId, game: game.id } })}>Ask to swap</Button>
                       )}
                     </li>
                   );
@@ -172,18 +197,18 @@ export function GameDetailSheet({
 
         {future && (mySeats.length > 0 || ownsAny || otherHolder) && (
           <footer className="relative z-10 flex shrink-0 gap-2 border-t bg-background/80 px-5 py-3 backdrop-blur-sm sm:px-7">
-            {mySeats.length > 0 && (
-              <Button className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/offer/$gameId", params: { groupId, gameId: game.id } })}>Offer it up</Button>
-            )}
             {ownsAny && (
-              <Button variant="outline" className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { game: game.id } })}>Trade it</Button>
+              <Button className="h-11 flex-1" onClick={() => setActionsOpen(true)}>{offerOrTradeLabel(status?.mine ? status.kind : null)}</Button>
             )}
             {!ownsAny && otherHolder && (
-              <Button className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: otherHolder, game: game.id } })}>Request to trade</Button>
+              <Button className="h-11 flex-1" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: otherHolder, game: game.id } })}>Ask to swap</Button>
             )}
           </footer>
         )}
       </SheetContent>
+      {ownsAny && (
+        <OfferOrTradeSheet groupId={groupId} game={{ id: game.id, startsAt: game.starts_at, opponent: game.opponent_name }} open={actionsOpen} onOpenChange={setActionsOpen} />
+      )}
       <AlertDialog open={!!offerTo} onOpenChange={(o) => !o && !sending && setOfferTo(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

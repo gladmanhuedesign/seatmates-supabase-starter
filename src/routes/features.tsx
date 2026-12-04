@@ -23,7 +23,7 @@ export const Route = createFileRoute("/features")({
 });
 
 const STEPS: { t: string; d: string; screen: ScreenKey; tag: string; icon: LucideIcon }[] = [
-  { t: "One home for your group", d: "Your group's home shows your next games, what you owe, how the season is going and what's happening — with Offer it up and Trade it one tap away on every game.", screen: "groupHome", tag: "Home", icon: Home },
+  { t: "One home for your group", d: "Your group's home shows your next games, what you owe, how the season is going and what's happening — with one Offer or trade button on every game: let someone have it, open it to trades, or swap it for a specific game.", screen: "groupHome", tag: "Home", icon: Home },
   { t: "Set your preferences", d: "Mark each game \"can't go\", \"really want\" or leave it neutral. Everyone in the group can see the answers, so the split, trades and offers go to the right people.", screen: "preferences", tag: "Preferences", icon: Heart },
   { t: "Draft or hand out the season", d: "Run a live draft together with a pick clock, or let the organizer hand-pick, split fairly or deal at random. Can't-go games are respected first.", screen: "liveDraft", tag: "Draft", icon: Trophy },
   { t: "Build your circle", d: "Add the friends and family who'd happily take a game off your hands — a name plus an email or phone. Everyone in the group sees their names; only you see how to reach them.", screen: "circles", tag: "Circles", icon: Users },

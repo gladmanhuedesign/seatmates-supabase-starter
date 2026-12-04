@@ -4,13 +4,14 @@ import { TradeComposer } from "@/components/trade-composer";
 import { TradeCloseButton } from "@/components/trade-close-button";
 import { groupQuery, tradesQuery } from "@/lib/queries";
 
-type Search = { to?: string; game?: string };
+type Search = { to?: string; game?: string; post?: string };
 
 export const Route = createFileRoute("/_authenticated/g/$groupId_/trades_/new")({
   staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["to"] === "string" ? { to: s["to"] } : {}),
     ...(typeof s["game"] === "string" ? { game: s["game"] } : {}),
+    ...(typeof s["post"] === "string" ? { post: s["post"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -57,6 +58,7 @@ function NewTradePage() {
           groupId={groupId}
           initialRecipientId={search.to}
           initialGameId={search.game}
+          postId={search.post}
           layout="page"
           onDone={() => {}}
         />

@@ -7,6 +7,7 @@ import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 import { requestOrigin } from "./origin.server";
+import { lookingForSchema, parseLookingFor } from "./game-status";
 import { formatMoney, tradeSeatsLocked, tradeTermsError, tradeCompletionReady, type Preference } from "./rules";
 
 const uuid = z.string().uuid();
@@ -178,6 +179,10 @@ async function createTradeRecord(input: {
     cashFrom: input.cashFrom,
   });
   if (invalid) throw new Error(invalid);
+  if (!input.counterOf) {
+    const { assertGameFree } = await import("./game-actions.server");
+    for (const gameId of new Set(input.myGameIds)) await assertGameFree(input.groupId, input.proposerId, gameId, "swap");
+  }
   const items = await buildTradeItems(
     input.groupId,
     input.proposerId,
@@ -328,6 +333,7 @@ export const getTrades = createServerFn({ method: "POST" })
               } as TradeGame)
             : null,
           note: p.note,
+          lookingFor: parseLookingFor(p.looking_for),
           createdAt: p.created_at,
         };
       }),
@@ -368,6 +374,11 @@ export const respondToTrade = createServerFn({ method: "POST" })
     if (trade.status !== "pending") throw new Error("This trade has already been answered");
     if (data.action === "accept") {
       if (trade.recipient_id !== context.userId) throw new Error("Only the recipient can accept");
+      const { data: ownItems } = await db.from("trade_items").select("team_game_id").eq("trade_id", trade.id);
+      const tradedGames = [...new Set((ownItems ?? []).map((i) => i.team_game_id))];
+      const { data: rivalItems } = tradedGames.length
+        ? await db.from("trade_items").select("trade_id, trades!inner(id, status, group_id, proposer_id, recipient_id)").in("team_game_id", tradedGames).eq("trades.status", "pending").eq("trades.group_id", trade.group_id).neq("trade_id", trade.id)
+        : { data: [] };
       const { error } = await db.rpc("accept_trade", {
         p_trade_id: trade.id,
         p_user_id: context.userId,
@@ -398,6 +409,19 @@ export const respondToTrade = createServerFn({ method: "POST" })
           });
         } catch {
           // The accepted trade is already durable; a chat problem must not undo it.
+        }
+      }
+      const rivals = new Map((rivalItems ?? []).map((i) => {
+        const t = i.trades as unknown as { id: string; proposer_id: string; recipient_id: string };
+        return [t.id, t] as const;
+      }));
+      if (rivals.size) {
+        const { data: declined } = await db.from("trades").select("id").in("id", [...rivals.keys()]).eq("status", "declined");
+        for (const d of declined ?? []) {
+          const t = rivals.get(d.id);
+          if (!t) continue;
+          const others = [t.proposer_id, t.recipient_id].filter((id) => id !== trade.proposer_id && id !== trade.recipient_id);
+          await notify(others, { groupId: trade.group_id, kind: "trade", title: "This game was traded", body: "Your proposal for it was closed because the holder accepted another trade.", link: `/g/${trade.group_id}/trades/${t.id}`, origin: requestOrigin() });
         }
       }
       await notify([trade.proposer_id], { groupId: trade.group_id, kind: "trade", title: "Your trade was accepted", body: "Seats are reserved. Exchange tickets and confirm receipt to complete the trade.", link: `/g/${trade.group_id}/trades/${trade.id}`, origin: requestOrigin(), email: await (await import("./trade-email.server")).tradeEmail(trade.id, trade.proposer_id, trade.recipient_id, trade.group_id, "accepted") });
@@ -473,20 +497,14 @@ export const counterTrade = createServerFn({ method: "POST" })
 export const createTradePost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ groupId: uuid, gameId: uuid, note: z.string().trim().min(2).max(200) }).parse(d),
+    z.object({ groupId: uuid, gameId: uuid, note: z.string().trim().max(200), lookingFor: lookingForSchema.nullable().optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, MEMBER_ROLES);
     await buildTradeItems(data.groupId, context.userId, context.userId, [data.gameId], []);
-    const { data: existing } = await db
-      .from("trade_posts")
-      .select("id")
-      .eq("group_id", data.groupId)
-      .eq("user_id", context.userId)
-      .eq("team_game_id", data.gameId)
-      .eq("status", "open")
-      .limit(1);
-    if (existing?.length) throw new Error("That game is already on your trade board");
+    const { assertGameFree } = await import("./game-actions.server");
+    const state = await assertGameFree(data.groupId, context.userId, data.gameId, "post");
+    if (state.post) throw new Error("That game is already open to trades");
     const { error } = await db
       .from("trade_posts")
       .insert({
@@ -494,6 +512,7 @@ export const createTradePost = createServerFn({ method: "POST" })
         user_id: context.userId,
         team_game_id: data.gameId,
         note: data.note,
+        looking_for: data.lookingFor ?? null,
       });
     if (error) throw new Error("Couldn't post this game");
     return { ok: true };

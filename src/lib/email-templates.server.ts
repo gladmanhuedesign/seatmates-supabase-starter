@@ -248,7 +248,7 @@ export function draftSoonEmail(a: { groupName: string; startsAt: string; draftPa
 }
 
 export function gameSoonEmail(a: { game: GameInfo; seatLine: string; gamePath: string }): EmailBody {
-  return { subject: `Your ${a.game.team} game is in 2 days`, preheader: `${matchup(a.game)} · ${a.seatLine}`, headline: "Your game is in 2 days", paragraphs: ["Make sure the tickets are in your Ticketmaster account. Can't go after all? Offer it up."], details: gameRows(a.game, a.seatLine), button: { label: "View the game", path: a.gamePath } };
+  return { subject: `Your ${a.game.team} game is in 2 days`, preheader: `${matchup(a.game)} · ${a.seatLine}`, headline: "Your game is in 2 days", paragraphs: ["Make sure the tickets are in your Ticketmaster account. Can't go after all? Offer it to someone else."], details: gameRows(a.game, a.seatLine), button: { label: "View the game", path: a.gamePath } };
 }
 
 // ---------- Waitlist ----------
