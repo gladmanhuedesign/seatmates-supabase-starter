@@ -35,7 +35,7 @@ export function GameStatusPill({ status, compact = false }: { status: GameStatus
   if (!status) return null;
   const text = status.kind === "swap" && status.withName && !compact ? `${STATE_LABEL.swap} · ${status.withName}` : STATE_LABEL[status.kind];
   return (
-    <span className={`inline-block max-w-full truncate rounded-full font-bold uppercase ${compact ? "px-1 py-px text-[8px]" : "px-2 py-0.5 text-[10px]"} ${TONE[status.kind]}`}>
+    <span className={`inline-flex max-w-full shrink-0 items-center self-center whitespace-nowrap rounded-full font-semibold uppercase leading-none tracking-wide ${compact ? "h-4 px-1.5 text-[8px]" : "h-6 px-2.5 text-[10px]"} ${TONE[status.kind]}`}>
       {text}
     </span>
   );

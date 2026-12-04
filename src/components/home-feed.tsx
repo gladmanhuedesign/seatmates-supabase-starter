@@ -181,7 +181,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
                   </button>
-                  <div className="flex shrink-0 gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
+                  <div className="flex shrink-0 items-center gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
                     {g.action && <GameStatusPill status={{ kind: g.action, holderId: me.id, withName: null, mine: true }} />}
                     <Button size="sm" onClick={() => setActionGame({ groupId: g.groupId, game: { id: g.gameId, startsAt: g.startsAt, opponent: g.opponent } })}>{offerOrTradeLabel(g.action)}</Button>
                   </div>
