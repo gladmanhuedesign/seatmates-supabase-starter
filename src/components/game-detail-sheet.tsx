@@ -69,7 +69,7 @@ export function GameDetailSheet({
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" overlayClassName="bg-black/60 backdrop-blur-sm" className="mx-auto flex h-[88vh] min-h-[75vh] max-w-3xl flex-col gap-0 overflow-hidden rounded-t-2xl bg-background p-0 [&>button]:hidden">
-        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-105 object-cover blur-[2px] brightness-[0.55]" />}
+        {photo && <img src={stadiumImageUrl(photo.url)} alt="" aria-hidden fetchPriority="high" className="pointer-events-none absolute inset-0 z-0 h-full w-full scale-110 object-cover blur-[1px] brightness-[0.7]" />}
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ backgroundImage: panelTint(awayColors, home.colors) }} />
         <SheetClose className="absolute right-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-black/50 text-chalk backdrop-blur-sm transition hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-5" />
@@ -232,13 +232,16 @@ function rgba(hex: string | undefined, alpha: number) {
 /**
  * The panel wash: the away club's color comes in from the left, the home club's
  * from the right, both pulled back with charcoal so the text stays readable.
+ * The photo shows through from the first pixel to the last; only the header gets
+ * a soft scrim so the two team names keep their contrast.
  */
 function panelTint(away: TeamColors | null, home: TeamColors | null) {
   const layers = [
-    away?.secondary ? `linear-gradient(to right, ${rgba(away.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
-    home?.secondary ? `linear-gradient(to left, ${rgba(home.secondary, 0.14)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
+    `linear-gradient(180deg, rgba(${PANEL_INK},0.66) 0%, rgba(${PANEL_INK},0.34) 20%, rgba(${PANEL_INK},0) 42%)`,
+    away?.secondary ? `linear-gradient(to right, ${rgba(away.secondary, 0.16)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
+    home?.secondary ? `linear-gradient(to left, ${rgba(home.secondary, 0.16)} 0%, rgba(${PANEL_INK},0) 32%)` : "",
     `linear-gradient(105deg, ${rgba(away?.primary, 0.32)} 0%, rgba(${PANEL_INK},0.34) 50%, ${rgba(home?.primary, 0.32)} 100%)`,
-    `linear-gradient(180deg, rgba(${PANEL_INK},0.16) 0%, rgba(${PANEL_INK},0.52) 45%, rgba(${PANEL_INK},0.76) 100%)`,
+    `linear-gradient(180deg, rgba(${PANEL_INK},0.08) 0%, rgba(${PANEL_INK},0.42) 45%, rgba(${PANEL_INK},0.68) 100%)`,
   ];
   return layers.filter(Boolean).join(", ");
 }
