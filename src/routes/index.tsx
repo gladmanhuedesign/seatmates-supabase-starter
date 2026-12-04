@@ -62,7 +62,7 @@ function Landing() {
       <section className="relative isolate">
         <StadiumHeroBg />
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pt-20">
-        <p className="mb-5 inline-block rounded-full bg-secondary px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-secondary-foreground">
+        <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground shadow-[0_0_26px_-6px_var(--primary)] ring-1 ring-primary/50">
           Season ticket sharing for MLB, NBA &amp; NHL
         </p>
         <h1 className="max-w-4xl font-display text-5xl font-extrabold leading-[0.95] md:text-7xl">
@@ -81,11 +81,12 @@ function Landing() {
             <Link to="/how-it-works">See how it works</Link>
           </Button>
         </div>
-        <div className="mt-10 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Every home game, pulled in for you:</span>
+        <div className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground/85">Every home game, pulled in for you:</span>
           {LEAGUES.map((l) => (
-            <span key={l} className="rounded-md border px-2 py-0.5 font-mono text-xs font-bold text-foreground">{l}</span>
+            <span key={l} className="rounded-md border border-primary/35 bg-primary/10 px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-primary">{l}</span>
           ))}
+          <span className="font-mono text-xs italic text-muted-foreground">and more to come…</span>
         </div>
         </div>
       </section>
