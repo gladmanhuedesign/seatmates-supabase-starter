@@ -85,3 +85,38 @@ export function GroupActivity({ groupId }: { groupId: string }) {
     </Card>
   );
 }
+
+/** Open offers and unassigned upcoming games in this group, each with a quick action. */
+export function GroupOpenItems({ groupId, games, holdings, offers }: {
+  groupId: string;
+  games: { id: string; starts_at: string; status: string; opponent_name: string }[];
+  holdings: { team_game_id: string; holder_id: string | null }[];
+  offers: { id: string; team_game_id: string; status: string }[];
+}) {
+  const now = Date.now();
+  const byId = new Map(games.map((g) => [g.id, g]));
+  const upcoming = (id: string) => { const g = byId.get(id); return g && g.status !== "cancelled" && new Date(g.starts_at).getTime() > now ? g : null; };
+  const open = offers.filter((o) => o.status === "open" && upcoming(o.team_game_id));
+  const unassigned = [...new Set(holdings.filter((h) => !h.holder_id).map((h) => h.team_game_id))].filter(upcoming);
+  if (!open.length && !unassigned.length) return null;
+  const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return (
+    <Card className="mb-3 p-4">
+      <p className="font-display text-lg font-bold">Open in this group</p>
+      <ul className="mt-2 space-y-2 text-sm">
+        {open.slice(0, 4).map((o) => { const g = byId.get(o.team_game_id)!; return (
+          <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <span className="min-w-0 truncate"><Tag className="mr-1.5 inline size-3.5 text-accent" />vs {g.opponent_name} · {date(g.starts_at)}</span>
+            <Link to="/offer/$offerId" params={{ offerId: o.id }} className="text-xs font-semibold text-primary">View</Link>
+          </li>
+        ); })}
+        {unassigned.length > 0 && (
+          <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <span className="min-w-0 truncate"><Ticket className="mr-1.5 inline size-3.5 text-muted-foreground" />{unassigned.length} unassigned game{unassigned.length > 1 ? "s" : ""}</span>
+            <Link to="/g/$groupId/games" params={{ groupId }} className="text-xs font-semibold text-primary">See games</Link>
+          </li>
+        )}
+      </ul>
+    </Card>
+  );
+}

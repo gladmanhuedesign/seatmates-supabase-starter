@@ -1,10 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { GroupTabs } from "@/components/group-nav";
 import { GroupOverview } from "@/components/group-overview";
-import { GroupActivity, SeasonScoreboard } from "@/components/group-season";
+import { GroupActivity, GroupOpenItems, SeasonScoreboard } from "@/components/group-season";
 import { GroupHero } from "@/components/group-hero";
 import { GroupGameSheet } from "@/components/group-game-sheet";
 import { HomeFeed } from "@/components/home-feed";
@@ -60,12 +61,14 @@ function GroupHomePage() {
               <div className="min-w-0">
                 <p className="font-semibold">You owe {formatMoneySafe(data.myDuesOwedCents)} in season dues</p>
                 <p className="text-sm text-muted-foreground">Pay your group admin. They'll mark it received here.</p>
+                <Link to="/g/$groupId/ledger" params={{ groupId }} className="mt-1 inline-block text-sm font-semibold text-primary">Open ledger</Link>
               </div>
             </Card>
           )}
           {data.isMember && hasAssignments && (
             <>
               <SeasonScoreboard me={data.me} members={data.members} games={data.games} holdings={data.holdings} />
+              <GroupOpenItems groupId={groupId} games={data.games} holdings={data.holdings} offers={data.offers} />
               <GroupActivity groupId={groupId} />
             </>
           )}
