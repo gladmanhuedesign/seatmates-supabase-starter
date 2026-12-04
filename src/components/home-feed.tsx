@@ -157,6 +157,28 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       </Section>
       )}
 
+      {data.myOffers.length > 0 && (
+        <Section title="Your offers">
+          <div className="flex flex-col gap-2.5">
+            {data.myOffers.map((o) => (
+              <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
+                <Card className="flex items-center gap-3 p-3">
+                  <DateStub iso={o.startsAt} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{matchup(o.groupId, o.opponent)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {o.status === "awarded" ? "Awarded — handoff in progress" : `${o.claims} want${o.claims === 1 ? "s" : ""} it`}
+                    </p>
+                    {o.seatLine && <p className="truncate text-xs text-muted-foreground">{o.seatLine}</p>}
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+
       {!data.isFriendOnly && (
         <Section title="My next games" action={groupId ? <Link to="/g/$groupId/games" params={{ groupId }} search={{ holder: me.id }} className="text-sm font-semibold text-primary">See all</Link> : undefined}>
           {data.myGames.length === 0 ? (
@@ -189,28 +211,6 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
               ))}
             </div>
           )}
-        </Section>
-      )}
-
-      {data.myOffers.length > 0 && (
-        <Section title="Your offers">
-          <div className="flex flex-col gap-2.5">
-            {data.myOffers.map((o) => (
-              <Link key={o.id} to="/offer/$offerId" params={{ offerId: o.id }}>
-                <Card className="flex items-center gap-3 p-3">
-                  <DateStub iso={o.startsAt} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{matchup(o.groupId, o.opponent)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {o.status === "awarded" ? "Awarded — handoff in progress" : `${o.claims} want${o.claims === 1 ? "s" : ""} it`}
-                    </p>
-                    {o.seatLine && <p className="truncate text-xs text-muted-foreground">{o.seatLine}</p>}
-                  </div>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Card>
-              </Link>
-            ))}
-          </div>
         </Section>
       )}
 

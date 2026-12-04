@@ -72,7 +72,7 @@ function GroupHomePage() {
           {data.isMember && hasAssignments && (
             <>
               <SeasonScoreboard me={data.me} members={data.members} games={data.games} holdings={data.holdings} />
-              <GroupOpenItems groupId={groupId} games={data.games} holdings={data.holdings} offers={data.offers} />
+              <GroupOpenItems groupId={groupId} games={data.games} holdings={data.holdings} />
               <GroupActivity groupId={groupId} />
             </>
           )}
