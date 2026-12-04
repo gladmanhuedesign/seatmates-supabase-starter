@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { groupQuery, homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
 import { TeamBadge } from "@/components/team-badge";
-import { badgeInk } from "@/lib/team-colors";
+import { TeamNamePill } from "@/components/team-name-pill";
 
 /**
  * Next games, offers, trades and steps waiting on you. With `groupId` it covers one group
@@ -166,12 +166,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                     <DateStub iso={g.startsAt} />
                     <div className="min-w-0 flex-1">
                       {g.homeName && (
-                        <span
-                          className="inline-block max-w-full truncate rounded-full px-2 py-0.5 text-xs font-bold"
-                          style={g.homeColors ? { backgroundColor: g.homeColors.primary, color: badgeInk(g.homeColors), border: `1px solid ${g.homeColors.secondary}` } : undefined}
-                        >
-                          {g.homeName}
-                        </span>
+                        <TeamNamePill name={g.homeName} colors={g.homeColors} />
                       )}
                       <p className="truncate font-semibold">{g.homeName ? `${g.homeName} vs ` : "vs "}{g.opponent}</p>
                       <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>

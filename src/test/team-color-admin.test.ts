@@ -50,6 +50,11 @@ describe("team color admin permissions", () => {
     expect(mocks.roleFrom).toHaveBeenCalledWith("user_roles");
     expect(mocks.eq).toHaveBeenCalledWith("user_id", "member-test");
     expect(mocks.eq).toHaveBeenCalledWith("role", "admin");
-    expect(mocks.upsert).toHaveBeenCalledWith({ league_id: 57, code: "DET", primary_color: "#123456", secondary_color: "#ABCDEF", customized: true }, { onConflict: "league_id,code" });
+    expect(mocks.upsert).toHaveBeenCalledWith({ league_id: 57, code: "DET", primary_color: "#123456", secondary_color: "#ABCDEF", customized: true, pill_border_color: null, pill_background_color: null, pill_text_color: null }, { onConflict: "league_id,code" });
+  });
+  it("persists each optional pill override for a verified admin", async () => {
+    mocks.role.mockResolvedValue({ data: { role: "admin" }, error: null });
+    await handler({ context, data: { action: "save", leagueId: 57, code: "DET", primary: "#CE2028", secondary: "#000000", pillBorder: "#FFFFFF", pillBackground: null, pillText: "#ABCDEF" } });
+    expect(mocks.upsert).toHaveBeenCalledWith({ league_id: 57, code: "DET", primary_color: "#CE2028", secondary_color: "#000000", customized: true, pill_border_color: "#FFFFFF", pill_background_color: null, pill_text_color: "#ABCDEF" }, { onConflict: "league_id,code" });
   });
 });

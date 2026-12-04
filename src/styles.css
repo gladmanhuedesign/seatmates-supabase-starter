@@ -189,6 +189,12 @@ html {
   background-color: var(--team-secondary);
 }
 
+.team-name-pill {
+  background-color: var(--team-pill-background, var(--secondary));
+  border-color: var(--team-pill-border, var(--border));
+  color: var(--team-pill-text, var(--secondary-foreground));
+}
+
 /* Team color remains over the entire photo; charcoal keeps navigation readable. */
 .group-header-overlay {
   --group-header-primary: var(--field);

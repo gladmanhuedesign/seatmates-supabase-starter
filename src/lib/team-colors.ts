@@ -9,7 +9,8 @@
 
 export type Sport = "baseball" | "basketball" | "hockey";
 
-export type TeamColors = { primary: string; secondary: string };
+export type PillOverrides = { border?: string | null; background?: string | null; text?: string | null };
+export type TeamColors = { primary: string; secondary: string; pill?: PillOverrides };
 
 /** League ids used across the app: MLB, NBA, NHL. */
 export const LEAGUE_MLB = 1;
@@ -139,13 +140,20 @@ export type TeamColorRow = {
   league_id: number | null;
   primary_color: string | null;
   secondary_color: string | null;
+  pill_border_color?: string | null;
+  pill_background_color?: string | null;
+  pill_text_color?: string | null;
 };
 
 /** Colors for a saved team: the pair stored on the row, otherwise the catalog entry. */
 export function colorsFromRow(row: TeamColorRow | null | undefined): TeamColors | null {
   if (!row) return null;
-  if (row.primary_color && row.secondary_color) return { primary: row.primary_color, secondary: row.secondary_color };
-  return colorsFor(row.league_id, row.code);
+  const colors = row.primary_color && row.secondary_color
+    ? { primary: row.primary_color, secondary: row.secondary_color }
+    : colorsFor(row.league_id, row.code);
+  if (!colors) return null;
+  if (!row.pill_border_color && !row.pill_background_color && !row.pill_text_color) return colors;
+  return { ...colors, pill: { border: row.pill_border_color ?? null, background: row.pill_background_color ?? null, text: row.pill_text_color ?? null } };
 }
 
 /** Perceived brightness of a hex color, 0 (black) to 1 (white). */
@@ -167,4 +175,14 @@ export function isDark(hex: string): boolean {
 /** Ink color that stays readable on a badge split between the two team colors. */
 export function badgeInk(colors: TeamColors): string {
   return (luminance(colors.primary) + luminance(colors.secondary)) / 2 < 0.55 ? "#FFFFFF" : "#0B0B0B";
+}
+
+/** Pill overrides are independent; round badges continue to use the team palette. */
+export function teamPillColors(colors: TeamColors) {
+  const background = colors.pill?.background ?? colors.primary;
+  return {
+    background,
+    border: colors.pill?.border ?? colors.secondary,
+    text: colors.pill?.text ?? (isDark(background) ? "var(--chalk)" : "var(--tile-scrim)"),
+  };
 }

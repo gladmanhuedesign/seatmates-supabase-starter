@@ -1449,6 +1449,9 @@ export type Database = {
           created_at: string
           customized: boolean
           league_id: number
+          pill_background_color: string | null
+          pill_border_color: string | null
+          pill_text_color: string | null
           primary_color: string
           secondary_color: string
           updated_at: string
@@ -1459,6 +1462,9 @@ export type Database = {
           created_at?: string
           customized?: boolean
           league_id: number
+          pill_background_color?: string | null
+          pill_border_color?: string | null
+          pill_text_color?: string | null
           primary_color: string
           secondary_color: string
           updated_at?: string
@@ -1468,6 +1474,9 @@ export type Database = {
           created_at?: string
           customized?: boolean
           league_id?: number
+          pill_background_color?: string | null
+          pill_border_color?: string | null
+          pill_text_color?: string | null
           primary_color?: string
           secondary_color?: string
           updated_at?: string
@@ -1538,6 +1547,9 @@ export type Database = {
           league_id: number
           logo: string | null
           name: string
+          pill_background_color: string | null
+          pill_border_color: string | null
+          pill_text_color: string | null
           primary_color: string | null
           season: string
           secondary_color: string | null
@@ -1554,6 +1566,9 @@ export type Database = {
           league_id: number
           logo?: string | null
           name: string
+          pill_background_color?: string | null
+          pill_border_color?: string | null
+          pill_text_color?: string | null
           primary_color?: string | null
           season: string
           secondary_color?: string | null
@@ -1569,6 +1584,9 @@ export type Database = {
           league_id?: number
           logo?: string | null
           name?: string
+          pill_background_color?: string | null
+          pill_border_color?: string | null
+          pill_text_color?: string | null
           primary_color?: string | null
           season?: string
           secondary_color?: string | null

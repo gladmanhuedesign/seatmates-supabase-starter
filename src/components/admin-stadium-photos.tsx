@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, X, RefreshCw, Upload, ImageIcon, Search, Shrink, Trash2 } from 'lucide-react';
@@ -12,16 +12,23 @@ import { clearPhotoMetadataCache } from '@/lib/stadium-photo-cache';
 import { AdminPhotoSearch } from './admin-photo-search';
 import { preparePhotoUpload } from '@/lib/stadium-photo-upload';
 import { defaultInteriorPhoto } from '@/lib/default-interior-photos';
+import { TeamColorRow, type Team } from '@/components/admin-team-colors';
+import { GroupHeaderOverlay } from '@/components/group-header-overlay';
+import { GroupHeading } from '@/components/group-heading';
+import type { TeamColors } from '@/lib/team-colors';
 
 const queryKey = ['admin-stadium-photos'];
 type Photo = Awaited<ReturnType<typeof listAdminStadiumPhotos>>['photos'][number];
-export function AdminStadiumPhotos() {
+export function AdminStadiumPhotos({ teamColors }: { teamColors?: Team[] } = {}) {
   const list = useServerFn(listAdminStadiumPhotos);
   const manage = useServerFn(manageStadiumPhoto);
   const upload = useServerFn(uploadStadiumPhoto);
   const qc = useQueryClient();
   const query = useQuery({ queryKey, queryFn: () => list() });
   const [search, setSearch] = useState('');
+  const [league, setLeague] = useState('all');
+  const [previews, setPreviews] = useState<Record<string, TeamColors>>({});
+  const updatePreview = useCallback((name: string, colors: TeamColors) => setPreviews((old) => ({ ...old, [name]: colors })), []);
   const [reviewOnly, setReviewOnly] = useState(false);
   const [busy, setBusy] = useState('');
   const [progress, setProgress] = useState('');
@@ -53,28 +60,32 @@ export function AdminStadiumPhotos() {
   if (query.isError) return <div className="py-8"><p>Couldn't load stadium photos.</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>Try again</Button></div>;
   const photos = query.data.photos;
   const pending = photos.filter((p) => photoCandidateSchema.safeParse(p.candidate).success).length;
-  const shown = query.data.teams.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()) && (!reviewOnly || photos.some((p) => p.team_name === t.name && p.candidate)));
+  const shown = query.data.teams.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()) && (league === 'all' || String(t.league_id) === league) && (!reviewOnly || photos.some((p) => p.team_name === t.name && p.candidate)));
   return <section className="pt-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">Stadium photos</h2><p className="mt-1 text-sm text-muted-foreground">{photos.filter((p) => p.storage_path).length} stored · {pending} awaiting review</p></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-bold">{teamColors ? 'Teams' : 'Stadium photos'}</h2><p className="mt-1 text-sm text-muted-foreground">{query.data.teams.length} teams · {photos.filter((p) => p.storage_path).length} photos · {pending} awaiting review</p></div>
       <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy} onClick={() => void checkAll('resize')}><Shrink />Create smaller sizes</Button><Button variant="outline" disabled={!!busy} onClick={() => void checkAll()}><RefreshCw className={busy === 'all' ? 'animate-spin' : ''} />Check all teams</Button></div>
     </div>
     {progress && <p role="status" className="mt-3 text-sm text-primary">{progress}</p>}
-    <div className="mt-5 flex flex-wrap gap-3"><Input aria-label="Search stadium teams" placeholder="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} />Awaiting review</label></div>
-    <div className="mt-5 grid gap-4">{shown.map((team) => <article key={team.name} className="rounded-lg border bg-card p-4">
+    <div className="mt-5 flex flex-wrap gap-3"><Input aria-label="Search stadium teams" placeholder="Search teams" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" /><select aria-label="Filter teams by league" value={league} onChange={(e) => setLeague(e.target.value)} className="h-9 rounded-md border bg-card px-3 text-sm"><option value="all">All leagues</option><option value="1">MLB</option><option value="12">NBA</option><option value="57">NHL</option></select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={reviewOnly} onChange={(e) => setReviewOnly(e.target.checked)} />Awaiting review</label></div>
+    <div className="mt-5 grid gap-4">{shown.map((team) => {
+      const colorTeam = teamColors?.find((t) => t.name === team.name);
+      const colors = previews[team.name] ?? colorTeam?.colors ?? null;
+      return <article key={team.name} className="rounded-lg border bg-card p-4">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">{team.name}</h3><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(team.name, 'exterior', 'check')}><RefreshCw className={busy.startsWith(team.name) ? 'animate-spin' : ''} />Re-check</Button></div>
+      {colorTeam && <TeamColorRow team={colorTeam} embedded onPreviewChange={updatePreview} />}
       <div className="grid gap-6 md:grid-cols-2">{(['exterior', 'interior'] as const).map((view) => {
         const row = photos.find((p) => p.team_name === team.name && p.view_type === view);
         const parsed = photoCandidateSchema.safeParse(row?.candidate);
         const candidate = parsed.success ? parsed.data : null;
         return <div key={view} className="min-w-0"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-medium capitalize">{view}</h4><div className="flex gap-1"><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setFinding({ teamName: team.name, view })}><Search />Search</Button><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setEditing({ teamName: team.name, view })}><Upload />Upload</Button></div></div>
-          {view === 'interior' && !row?.storage_path ? <DefaultPreview leagueId={team.league_id} label={`${team.name} default interior`} /> : <PhotoPreview photo={row?.storage_path ? row : null} label={`${team.name} ${view}`} />}
+          {view === 'interior' && !row?.storage_path ? <DefaultPreview leagueId={team.league_id} label={`${team.name} default interior`} /> : <PhotoPreview photo={row?.storage_path ? row : null} label={`${team.name} ${view}`} colors={view === 'exterior' ? colors : null} teamName={team.name} leagueId={team.league_id} venue={row?.venue ?? ''} />}
           {view === 'interior' && row?.storage_path && <Button size="sm" variant="ghost" className="mt-2" disabled={!!busy} onClick={() => setRemoving(team.name)}><Trash2 />Remove</Button>}
           <p className="mt-2 text-xs text-muted-foreground">{row?.last_checked_at ? `Checked ${new Date(row.last_checked_at).toLocaleDateString()}` : 'Not checked yet'}{row?.pinned && row.storage_path ? ' · Manually selected' : ''}</p>
           {row?.last_error && <p className="mt-1 text-xs text-destructive">{row.last_error}</p>}
-          {candidate && <div className="mt-4 border-t pt-3"><p className="mb-2 text-xs font-semibold text-accent">Suggested replacement</p><PhotoPreview photo={candidate} label={`${team.name} suggested ${view}`} /><div className="mt-3 flex gap-2"><Button size="sm" disabled={!!busy} onClick={() => void act(team.name, view, 'approve')}><Check />Approve</Button><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(team.name, view, 'reject')}><X />Dismiss</Button></div></div>}
+          {candidate && <div className="mt-4 border-t pt-3"><p className="mb-2 text-xs font-semibold text-accent">Suggested replacement</p><PhotoPreview photo={candidate} label={`${team.name} suggested ${view}`} colors={view === 'exterior' ? colors : null} teamName={team.name} leagueId={team.league_id} venue={candidate.venue} /><div className="mt-3 flex gap-2"><Button size="sm" disabled={!!busy} onClick={() => void act(team.name, view, 'approve')}><Check />Approve</Button><Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(team.name, view, 'reject')}><X />Dismiss</Button></div></div>}
         </div>;
       })}</div>
-    </article>)}</div>
+    </article>; })}</div>
     {!shown.length && <p className="py-8 text-muted-foreground">No teams found.</p>}
     <Dialog open={!!removing} onOpenChange={(open) => { if (!open && !busy) setRemoving(null); }}><DialogContent><DialogHeader><DialogTitle>Remove interior photo?</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">{removing} will use its sport default until you choose a replacement. The exterior photo stays unchanged.</p><div className="flex justify-end gap-2"><Button variant="ghost" disabled={!!busy} onClick={() => setRemoving(null)}>Cancel</Button><Button disabled={!!busy} onClick={() => { if (removing) void act(removing, 'interior', 'remove'); }}><Trash2 />{busy ? 'Removing…' : 'Remove photo'}</Button></div></DialogContent></Dialog>
     {finding && <AdminPhotoSearch key={`${finding.teamName}:${finding.view}`} {...finding} venue={photos.find((p) => p.team_name === finding.teamName)?.venue ?? ''} onClose={() => setFinding(null)} />}
@@ -96,6 +107,6 @@ function DefaultPreview({ leagueId, label }: { leagueId: number; label: string }
   const photo = defaultInteriorPhoto(leagueId);
   return <><div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">{photo ? <img src={photo.url} srcSet={photo.srcSet} sizes="(min-width: 768px) 500px, 90vw" alt={label} loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon className="size-8 text-muted-foreground" />}</div><p className="mt-2 text-xs text-muted-foreground">Sport default</p></>;
 }
-function PhotoPreview({ photo, label }: { photo: Pick<Photo, 'storage_path' | 'credit' | 'license' | 'source' | 'license_url'> | null; label: string }) {
-  return <><div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">{photo?.storage_path ? <img src={photoSizeUrl(storedPhotoUrl(photo.storage_path), 480)} srcSet={photoSrcSet(storedPhotoUrl(photo.storage_path))} sizes="(min-width: 768px) 500px, 90vw" alt={label} loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon className="size-8 text-muted-foreground" />}</div>{photo && <p className="mt-2 break-words text-xs text-muted-foreground">{photo.source ? <a href={photo.source} target="_blank" rel="noreferrer" className="underline">{photo.credit}</a> : photo.credit} · {photo.license_url ? <a href={photo.license_url} target="_blank" rel="noreferrer" className="underline">{photo.license}</a> : photo.license}</p>}</>;
+function PhotoPreview({ photo, label, colors = null, teamName = '', leagueId = null, venue = '' }: { photo: Pick<Photo, 'storage_path' | 'credit' | 'license' | 'source' | 'license_url'> | null; label: string; colors?: TeamColors | null; teamName?: string; leagueId?: number | null; venue?: string }) {
+  return <><div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted">{photo?.storage_path ? <img src={photoSizeUrl(storedPhotoUrl(photo.storage_path), 480)} srcSet={photoSrcSet(storedPhotoUrl(photo.storage_path))} sizes="(min-width: 768px) 500px, 90vw" alt={label} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <ImageIcon className="size-8 text-muted-foreground" />}{colors && <><GroupHeaderOverlay colors={colors} /><div className="absolute inset-x-0 bottom-3 px-3"><GroupHeading teamName={teamName} detail={venue || null} leagueId={leagueId} colors={colors} compact /></div></>}</div>{photo && <p className="mt-2 break-words text-xs text-muted-foreground">{photo.source ? <a href={photo.source} target="_blank" rel="noreferrer" className="underline">{photo.credit}</a> : photo.credit} · {photo.license_url ? <a href={photo.license_url} target="_blank" rel="noreferrer" className="underline">{photo.license}</a> : photo.license}</p>}</>;
 }

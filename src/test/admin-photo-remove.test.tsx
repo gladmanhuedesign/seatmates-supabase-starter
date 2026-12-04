@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ list: vi.fn(), manage: vi.fn(), removed:false 
 vi.mock('@tanstack/react-start', () => ({useServerFn: (fn: unknown) => fn}));
 vi.mock('@/lib/stadium-photo-admin.functions', () => ({ listAdminStadiumPhotos:mocks.list, manageStadiumPhoto:mocks.manage, uploadStadiumPhoto:vi.fn() }));
 vi.mock('@/components/admin-photo-search', () => ({AdminPhotoSearch:()=>null}));
+vi.mock('@/components/admin-team-colors', () => ({ TeamColorRow: () => null }));
 vi.mock('sonner', () => ({toast:{success:vi.fn(),error:vi.fn()}}));
 import { AdminStadiumPhotos } from '@/components/admin-stadium-photos';
 it('confirms interior removal and reads back the default without changing the exterior', async () => {

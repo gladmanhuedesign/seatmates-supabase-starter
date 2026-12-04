@@ -6,9 +6,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
-import { AdminTeamColors } from "@/components/admin-team-colors";
+import { AdminTeams } from "@/components/admin-teams";
 import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
-import { AdminStadiumPhotos } from "@/components/admin-stadium-photos";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
@@ -37,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
-  const [section, setSection] = useState<"waitlist" | "colors" | "photos">("waitlist");
+  const [section, setSection] = useState<"waitlist" | "teams">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
@@ -45,10 +44,9 @@ function AdminPage() {
     <h1 className="font-display text-3xl font-extrabold">Admin</h1>
     <div role="tablist" aria-label="Admin sections" className="mt-5 flex flex-wrap gap-2 border-b pb-3">
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
-      <Button role="tab" aria-selected={section === "colors"} variant={section === "colors" ? "default" : "ghost"} onClick={() => setSection("colors")}>Team colors</Button>
-      <Button role="tab" aria-selected={section === "photos"} variant={section === "photos" ? "default" : "ghost"} onClick={() => setSection("photos")}>Stadium photos</Button>
+      <Button role="tab" aria-selected={section === "teams"} variant={section === "teams" ? "default" : "ghost"} onClick={() => setSection("teams")}>Teams</Button>
     </div>
-    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "colors" ? <AdminTeamColors /> : <AdminStadiumPhotos />}</div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : <AdminTeams />}</div>
   </AppShell>;
 }
 

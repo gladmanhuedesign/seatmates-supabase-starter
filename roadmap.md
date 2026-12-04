@@ -15,6 +15,8 @@
 - [ ] Actually delivering claim links by email/text — waits on the email domain and Telnyx keys
 
 ## New this ask
+- [x] Combine team colors/photos in Admin with live exterior overlays and app-wide team-name pill overrides (default to team palette; round badges unchanged); 35 tests pass, desktop/phone isolated previews checked
+- [ ] Signed-in combined Teams save/read-back — blocked by unavailable test sessions on user-managed Supabase
 - [x] Photo replacements require admin approval, including monthly suggestions; initial import may fill missing photos
 
 - [x] Store stadium photos and credits; monthly checks suggest replacements for admin approval; Admin photo previews and updates; 168 photos imported, 16 unavailable views flagged; 199 tests pass; desktop/mobile public images verified

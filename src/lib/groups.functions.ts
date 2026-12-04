@@ -50,7 +50,7 @@ async function requireAnswersLocked(groupId: string) {
 async function groupListForUser(userId: string) {
   const { data: roleRows, error } = await db
     .from("group_roles")
-    .select("group_id, role, groups(id, name, season, assign_method, draft_scheduled_at, draft_start_error, teams(name, logo, code, league_id, primary_color, secondary_color), packages(section, row_label))")
+    .select("group_id, role, groups(id, name, season, assign_method, draft_scheduled_at, draft_start_error, teams(name, logo, code, league_id, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color), packages(section, row_label))")
     .eq("user_id", userId);
   if (error) throw new Error("Couldn't load your groups");
   type Listed = { id: string; name: string; season: string; assignMethod: AssignMethod; draftScheduledAt: string | null; draftStartError: string | null; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; section: string | null; row: string | null; roles: Role[] };
@@ -58,7 +58,7 @@ async function groupListForUser(userId: string) {
   for (const r of roleRows ?? []) {
     const g = r.groups as unknown as {
       id: string; name: string; season: string; assign_method: AssignMethod; draft_scheduled_at: string | null; draft_start_error: string | null;
-      teams: { name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null } | null;
+      teams: { name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; pill_border_color: string | null; pill_background_color: string | null; pill_text_color: string | null } | null;
       packages: { section: string; row_label: string } | { section: string; row_label: string }[] | null;
     };
     const pkg = Array.isArray(g.packages) ? g.packages[0] : g.packages;
@@ -151,7 +151,7 @@ export const getHome = createServerFn({ method: "GET" })
     const byGroup = new Map(groups.map((g) => [g.id, g]));
     const oppNames = [...new Set([...gamesMap.values()].map((g) => g.opponent))];
     const { data: oppRows } = oppNames.length
-      ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color").in("name", oppNames)
+      ? await db.from("teams").select("name, league_id, code, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color").in("name", oppNames)
       : { data: [] };
     const oppColors = new Map((oppRows ?? []).map((t) => [`${t.league_id}:${t.name}`, colorsFromRow(t)]));
     const myGames = [...gamesMap.values()]
@@ -498,7 +498,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const myRoles = await requireRole(data.groupId, context.userId);
     const isMember = myRoles.some((r) => MEMBER_ROLES.includes(r));
     const isAdmin = myRoles.includes("admin") || myRoles.includes("owner");
-    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
+    const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
     if (group.assign_method === "draft" && scheduledDraftDue(group.draft_scheduled_at)) await db.rpc("tick_scheduled_drafts");
     const t0 = Date.now();
@@ -537,7 +537,7 @@ export const getGroup = createServerFn({ method: "POST" })
       planGamesP.then(async ({ games: pg }) => {
         const oppNames = [...new Set(pg.map((g) => g.opponent_name))];
         if (!oppNames.length || groupTeam?.league_id == null) return { data: [] };
-        const { data: rows } = await db.from("teams").select("name, league_id, code, primary_color, secondary_color").eq("league_id", groupTeam.league_id).in("name", oppNames);
+        const { data: rows } = await db.from("teams").select("name, league_id, code, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color").eq("league_id", groupTeam.league_id).in("name", oppNames);
         return { data: rows ?? [] };
       }),
     ]);
@@ -576,7 +576,7 @@ export const getGroup = createServerFn({ method: "POST" })
         assignStartedAt: group.assign_started_at,
         draftScheduledAt: group.draft_scheduled_at,
         draftStartError: group.draft_start_error,
-        team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
+        team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; pill_border_color: string | null; pill_background_color: string | null; pill_text_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
         view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
         memberCode: isAdmin ? group.member_code : null,
         friendCode: isMember ? group.friend_code : null,
