@@ -1,3 +1,4 @@
+import { Smartphone } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app-shell";
@@ -46,6 +47,19 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Non-link "coming soon" badge for the native iPhone app. */
+export function IosComingSoon({ className = "" }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 rounded-xl border border-border bg-background/70 px-3.5 py-2 backdrop-blur-sm ${className}`}>
+      <Smartphone className="size-5 text-primary" aria-hidden />
+      <span className="leading-tight">
+        <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Coming soon</span>
+        <span className="block text-sm font-semibold text-foreground">iOS app</span>
+      </span>
+    </span>
+  );
+}
+
 export function CtaBand() {
   return (
     <section className="bg-field text-field-foreground">
@@ -53,6 +67,7 @@ export function CtaBand() {
         <div>
           <h2 className="font-display text-3xl font-extrabold md:text-4xl">Save your group a seat.</h2>
           <p className="mt-2 opacity-80">We're letting groups in a few at a time.</p>
+          <IosComingSoon className="mt-4" />
         </div>
         <Button asChild size="lg" className="h-12 px-6 text-base"><Link to="/waitlist">Join the waitlist</Link></Button>
       </div>

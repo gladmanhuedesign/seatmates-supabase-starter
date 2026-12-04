@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, HandCoins, MessagesSquare, Repeat2, Send, Users } from "lucide-react";
-import { CtaBand, MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
+import { CtaBand, IosComingSoon, MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { StadiumHeroBg } from "@/components/stadium-hero-bg";
 import { DeviceDuo } from "@/components/app-screens";
@@ -80,6 +80,7 @@ function Landing() {
             <Link to="/features">See all features</Link>
           </Button>
         </div>
+        <IosComingSoon className="mt-6" />
         </div>
       </section>
 
