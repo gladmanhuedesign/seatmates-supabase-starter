@@ -24,6 +24,7 @@ export function GroupGameSheet({ groupId, gameId, onClose }: { groupId: string; 
       awayColors={data.opponentColors[game.opponent_name] ?? null}
       seats={data.holdings.filter((h) => h.team_game_id === game.id)}
       pkgSeats={data.pkg.seats}
+      pkg={data.pkg}
       members={data.members}
       memberById={memberById}
       me={data.me}

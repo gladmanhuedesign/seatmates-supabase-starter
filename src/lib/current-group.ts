@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { useParams, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { groupsQuery, meQuery } from "./queries";
+import { setLastGroup } from "./nav.functions";
+
+const KEY = "rowbird:last-group";
+
+function useHydrated() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready;
+}
+
+export function readStoredGroup(): string | null {
+  try {
+    return window.localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Sections that exist in every group; switching groups keeps the one you are on. */
+export const GROUP_SECTIONS = ["games", "trades", "circles", "offers", "ledger", "assign", "setup", "prefs", "draft"] as const;
+export const MEMBER_ONLY_SECTIONS = new Set(["games", "trades", "circles", "ledger", "assign", "setup", "prefs", "draft"]);
+
+/**
+ * The group the app is built around right now: the one in the URL (or passed by a page such as an
+ * offer), otherwise the last one used. Opening any group remembers it on this device and on the profile.
+ */
+export function useCurrentGroup(explicit?: string | null) {
+  const params = useParams({ strict: false }) as { groupId?: string };
+  const searchGroup = useRouterState({ select: (s) => (s.location.search as Record<string, unknown>)["group"] });
+  const hydrated = useHydrated();
+  const { data: groups } = useQuery(groupsQuery());
+  const { data: me } = useQuery(meQuery());
+  const remember = useServerFn(setLastGroup);
+
+  const fromPage = explicit ?? params.groupId ?? (typeof searchGroup === "string" ? searchGroup : null);
+  const known = (id: string | null | undefined) => !!id && (groups ?? []).some((g) => g.id === id);
+  const stored = hydrated ? readStoredGroup() : null;
+  const id =
+    (fromPage && (groups === undefined || known(fromPage)) ? fromPage : null) ??
+    (known(stored) ? stored : null) ??
+    (known(me?.last_group_id) ? me?.last_group_id ?? null : null) ??
+    groups?.[0]?.id ??
+    null;
+
+  useEffect(() => {
+    if (!fromPage || !known(fromPage)) return;
+    try {
+      window.localStorage.setItem(KEY, fromPage);
+    } catch {
+      // Private mode: the profile still remembers it.
+    }
+    if (me && me.last_group_id !== fromPage) void remember({ data: { groupId: fromPage } }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromPage, groups, me?.last_group_id]);
+
+  const group = (groups ?? []).find((g) => g.id === id) ?? null;
+  const isMember = !!group?.roles.some((r) => r !== "friend");
+  const isAdmin = !!group?.roles.some((r) => r === "owner" || r === "admin");
+  return { groupId: id, group, groups: groups ?? [], isMember, isAdmin };
+}

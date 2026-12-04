@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Ban, CalendarDays, Heart, List, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { MonthCalendar } from "@/components/month-calendar";
 import { Button } from "@/components/ui/button";
@@ -97,7 +97,7 @@ function PrefsPage() {
 
   if (!data.isMember) {
     return (
-      <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}>
+      <AppShell heroSize="short" hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}>
         <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
         <Empty>Only members who share the plan can answer this.</Empty>
       </AppShell>
@@ -159,7 +159,7 @@ function PrefsPage() {
 
   return (
     <AppShell
-      back={<GroupBack />}
+     
       heroSize="short"
       hero={<GroupHero group={data.group} isAdmin={data.isAdmin} compact />}
       lead={<GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />}

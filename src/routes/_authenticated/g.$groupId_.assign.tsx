@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { groupQuery } from "@/lib/queries";
 import { applySplit, assignSeats } from "@/lib/groups.functions";
 import { errMsg, gameTime, memberBg } from "@/lib/format";
@@ -53,7 +53,7 @@ function AssignPage() {
     return c;
   }, [data.holdings]);
 
-  if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can assign games.</p></AppShell>;
+  if (!data.isAdmin) return <AppShell title={data.group.name}><p>Only admins can assign games.</p></AppShell>;
 
   async function apply(gameId: string, seats: string[] | null) {
     if (pending) return;
@@ -99,7 +99,7 @@ function AssignPage() {
   }
 
   return (
-    <AppShell title={data.group.name} back={<GroupBack />}>
+    <AppShell title={data.group.name}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
       {data.pkg.seats.length === 0 ? (
         <Empty>Add your seats first in <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Setup</Link>.</Empty>

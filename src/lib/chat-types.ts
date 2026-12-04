@@ -36,6 +36,8 @@ export type ChatInboxItem = {
   subtitle: string;
   logo: string | null;
   offerId: string | null;
+  /** People in a private or custom chat; empty for group and offer chats. */
+  participantIds: string[];
   lastMessage: string | null;
   lastSender: string | null;
   lastMessageAt: string | null;

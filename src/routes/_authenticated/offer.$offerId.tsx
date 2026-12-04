@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { seatLine } from "@/lib/seat-line";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -80,7 +81,7 @@ function OfferPage() {
   const warn = o.canManage && needsUnclaimedWarning(o.status, o.claimCount, hoursUntil);
 
   return (
-    <AppShell title="Offer" back={back}>
+    <AppShell title="Offer" back={back} groupId={o.groupId}>
       <Card className="mb-5 overflow-hidden">
         <div className="flex items-center gap-4 p-4">
           <DateStub iso={o.game.starts_at} />
@@ -93,12 +94,12 @@ function OfferPage() {
         </div>
         <div className="stitch" />
         <div className="grid grid-cols-3 divide-x text-center">
-          <Stat label="Seats" value={o.seats.join(", ")} />
+          <Stat label="Seats" value={`${o.seats.length} · ${o.seats.join(", ")}`} />
           <Stat label="Price" value={o.priceCents > 0 ? formatMoneySafe(o.priceCents) : "Free"} />
           <Stat label="Status" value={STATUS_LABEL[o.status] ?? o.status} />
         </div>
         <div className="space-y-1 border-t px-4 py-3 text-sm">
-          {o.pkg?.section && <p>Section {o.pkg.section}, Row {o.pkg.row}{o.pkg.extras ? ` · ${o.pkg.extras}` : ""}</p>}
+          <p className="font-semibold">{seatLine(o.pkg, o.seats)}</p>
           <p className="text-muted-foreground">Offered by {o.isHolder ? "you" : o.holderName}{o.claimRule === "first" ? " · first to claim gets it" : ""}</p>
           {o.note && <p className="italic">"{o.note}"</p>}
         </div>
@@ -116,7 +117,7 @@ function OfferPage() {
         </Card>
       )}
 
-      {o.handoff && <div id="handoff"><HandoffPanel offerId={offerId} h={o.handoff} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} /></div>}
+      {o.handoff && <div id="handoff"><HandoffPanel offerId={offerId} h={o.handoff} seatText={seatLine(o.pkg, o.seats)} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} /></div>}
 
       {chat && (
         <div className="mb-7 space-y-5">
@@ -271,7 +272,7 @@ const STEPS = [
   { key: "complete", label: "Done" },
 ] as const;
 
-function HandoffPanel({ offerId, h, gameLabel }: { offerId: string; h: Handoff; gameLabel: string }) {
+function HandoffPanel({ offerId, h, gameLabel, seatText }: { offerId: string; h: Handoff; gameLabel: string; seatText: string }) {
   const qc = useQueryClient();
   const step = useServerFn(handoffStep);
   const [busy, setBusy] = useState(false);
@@ -298,6 +299,7 @@ function HandoffPanel({ offerId, h, gameLabel }: { offerId: string; h: Handoff; 
   return (
     <Section title={h.status === "complete" ? "Handoff complete" : "Handoff"}>
       <Card className="p-4">
+        <p className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm"><span className="text-muted-foreground">Seats being transferred: </span><span className="font-semibold">{seatText}</span></p>
         <ol className="mb-4 flex items-center gap-1">
           {steps.map((s, i) => (
             <li key={s.key} className="flex flex-1 flex-col items-center gap-1">

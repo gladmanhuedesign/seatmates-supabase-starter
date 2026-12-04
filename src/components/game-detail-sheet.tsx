@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { seatLine, type SeatPackage } from "@/lib/seat-line";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -21,8 +22,10 @@ type Pref = "cant" | "want";
 
 export function GameDetailSheet({
   groupId, groupName, game, home, awayColors, seats, pkgSeats, members, memberById, me, offers, reservedSeats,
-  preference, memberPrefs, canEditPreference, onClose,
+  preference, memberPrefs, canEditPreference, onClose, pkg,
 }: {
+  /** Section, row and extras, so an offer shows exactly which seats it covers. */
+  pkg?: SeatPackage | null;
   groupId: string;
   groupName: string;
   game: { id: string; starts_at: string; opponent_name: string; moved_at: string | null; previous_starts_at: string | null };
@@ -158,8 +161,9 @@ export function GameDetailSheet({
           )}
 
           {offers.map((o) => (
-            <Button key={o.id} variant="outline" className="w-full" onClick={() => navigate({ to: "/offer/$offerId", params: { offerId: o.id } })}>
-              View offer for seat{o.seats.length > 1 ? "s" : ""} {o.seats.join(", ")}
+            <Button key={o.id} variant="outline" className="h-auto w-full flex-col items-start gap-0.5 whitespace-normal py-2 text-left" onClick={() => navigate({ to: "/offer/$offerId", params: { offerId: o.id } })}>
+              <span className="text-xs font-bold uppercase tracking-wide text-accent">Offered · {o.seats.length} seat{o.seats.length > 1 ? "s" : ""}</span>
+              <span>{seatLine(pkg, o.seats)}</span>
             </Button>
           ))}
         </div>

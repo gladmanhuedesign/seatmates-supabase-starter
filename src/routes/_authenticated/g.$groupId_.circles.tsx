@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, Empty, Section } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,7 +125,7 @@ function CirclesPage() {
   const listedCount = groupWide.reduce((n, g) => n + g.contacts.length, 0);
 
   return (
-    <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
+    <AppShell heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
       <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} />
       <p className="mb-5 text-sm text-muted-foreground">
         When you can't go, you choose who hears about it: people in your inner circle, group members, or the group-wide circle (everyone's inner circles together). Anyone you add here joins the group-wide circle automatically.

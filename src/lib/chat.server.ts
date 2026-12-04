@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { seatLine } from "./seat-line";
 import type { Tables } from "@/integrations/supabase/types";
 import { canSeeOffer, MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import type {
@@ -264,10 +265,10 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     allOfferIds.length
       ? db
           .from("offers")
-          .select("id, team_games(opponent_name, starts_at)")
+          .select("id, group_id, seats, team_games(opponent_name, starts_at)")
           .in("id", allOfferIds)
       : Promise.resolve({
-          data: [] as { id: string; team_games: { opponent_name: string; starts_at: string } | null }[],
+          data: [] as { id: string; group_id: string; seats: string[]; team_games: { opponent_name: string; starts_at: string } | null }[],
         }),
   ]);
 
@@ -292,6 +293,11 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     (offerDetailsResult.data ?? []).map((o) => [o.id, o] as const),
   );
   const handoffById = new Map(handoffs.map((h) => [h.id, h] as const));
+  const offerGroupIds = [...new Set((offerDetailsResult.data ?? []).map((o) => o.group_id))];
+  const { data: pkgRows } = offerGroupIds.length
+    ? await db.from("packages").select("group_id, section, row_label, extras").in("group_id", offerGroupIds)
+    : { data: [] as { group_id: string; section: string; row_label: string; extras: string }[] };
+  const pkgByGroup = new Map((pkgRows ?? []).map((p) => [p.group_id, { section: p.section, row: p.row_label, extras: p.extras }]));
   const names = await profileNames([
     ...messages.map((m) => m.sender_id).filter((id): id is string => !!id),
     ...handoffs.flatMap((h) => [h.buyer_id, h.seller_id]),
@@ -311,11 +317,11 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     let subtitle = "Group chat";
     if (kind === "offer") {
       title = opponent ? `vs ${opponent}` : "Game offer";
-      subtitle = `${group.name} · Offer chat`;
+      subtitle = offer ? seatLine(pkgByGroup.get(offer.group_id), offer.seats) || `${group.name} · Offer chat` : `${group.name} · Offer chat`;
     } else if (kind === "direct" && handoff) {
       const otherId = handoff.buyer_id === userId ? handoff.seller_id : handoff.buyer_id;
       title = names.get(otherId)?.name ?? "Member";
-      subtitle = `${group.name} · Private handoff${opponent ? ` · vs ${opponent}` : ""}`;
+      subtitle = `Private handoff${opponent ? ` · vs ${opponent}` : ""}${offer ? ` · ${seatLine(pkgByGroup.get(offer.group_id), offer.seats)}` : ""}`;
     } else if (kind === "direct") {
       const otherId = participants.find((id) => id !== userId);
       title = (otherId ? names.get(otherId)?.name : null) ?? "Private chat";
@@ -349,6 +355,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
       subtitle,
       logo: group.logo,
       offerId,
+      participantIds: participants,
       lastMessage: latest?.body ?? null,
       lastSender: latest
         ? latest.sender_id

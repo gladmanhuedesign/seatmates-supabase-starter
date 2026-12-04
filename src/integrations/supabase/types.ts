@@ -1272,6 +1272,7 @@ export type Database = {
           display_name: string
           first_name: string
           id: string
+          last_group_id: string | null
           last_name: string
           notify_group: boolean
           notify_offers: boolean
@@ -1291,6 +1292,7 @@ export type Database = {
           display_name?: string
           first_name?: string
           id: string
+          last_group_id?: string | null
           last_name?: string
           notify_group?: boolean
           notify_offers?: boolean
@@ -1309,6 +1311,7 @@ export type Database = {
           display_name?: string
           first_name?: string
           id?: string
+          last_group_id?: string | null
           last_name?: string
           notify_group?: boolean
           notify_offers?: boolean
@@ -1319,7 +1322,15 @@ export type Database = {
           venmo?: string | null
           zelle?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_last_group_id_fkey"
+            columns: ["last_group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       seat_holdings: {
         Row: {

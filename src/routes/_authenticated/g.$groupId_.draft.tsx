@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search, Star, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,7 +90,7 @@ function DraftPage() {
   const pickerPrefs = !pickerId ? {} : pickerId === data.me ? data.myPrefs : data.memberPrefs?.[pickerId] ?? {};
 
   if (draft.isLoading || !d) return (
-    <AppShell title={data.group.name} back={<GroupBack />}>
+    <AppShell title={data.group.name}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
       {draft.isLoading || !d ? (

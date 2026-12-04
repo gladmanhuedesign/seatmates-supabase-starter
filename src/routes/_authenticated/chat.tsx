@@ -26,14 +26,16 @@ import {
 import { startChat } from "@/lib/chat.functions";
 import type { ChatInboxItem } from "@/lib/chat-types";
 import { errMsg } from "@/lib/format";
-import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupsQuery } from "@/lib/queries";
+import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupQuery, groupsQuery } from "@/lib/queries";
+import { useCurrentGroup } from "@/lib/current-group";
 
-type Search = { conversation?: string };
+type Search = { conversation?: string; group?: string };
 
 export const Route = createFileRoute("/_authenticated/chat")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): Search => ({
     ...(typeof search["conversation"] === "string" ? { conversation: search["conversation"] } : {}),
+    ...(typeof search["group"] === "string" ? { group: search["group"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -55,14 +57,24 @@ export const Route = createFileRoute("/_authenticated/chat")({
 
 function ChatInboxPage() {
   const search = Route.useSearch();
-  const { data: conversations } = useSuspenseQuery(chatInboxQuery());
+  const { data: allConversations } = useSuspenseQuery(chatInboxQuery());
   const { data: groups } = useSuspenseQuery(groupsQuery());
+  const current = useCurrentGroup(search.group ?? null);
+  const scopeId = current.groupId;
+  const scopeMembers = useQuery({ ...groupQuery(scopeId ?? ""), enabled: !!scopeId });
+  const memberIds = new Set((scopeMembers.data?.members ?? []).map((m) => m.userId));
+  // The group's chat, its offer threads and DMs; a one-on-one chat shows in every group you share with that person.
+  const conversations = scopeId
+    ? allConversations.filter((c) =>
+        c.groupId === scopeId ||
+        (c.kind === "direct" && !c.offerId && c.participantIds.length === 2 && c.participantIds.every((id) => memberIds.has(id))))
+    : allConversations;
   const chatGroups = groups.filter((group) => group.roles.some((role) => role !== "friend"));
   const [composerOpen, setComposerOpen] = useState(false);
   const [groupId, setGroupId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const activeGroupId = groupId || chatGroups[0]?.id || "";
+  const activeGroupId = groupId || (chatGroups.some((g) => g.id === scopeId) ? scopeId ?? "" : "") || chatGroups[0]?.id || "";
   const members = useQuery({
     ...chatMembersQuery(activeGroupId),
     enabled: composerOpen && !!activeGroupId,
@@ -75,7 +87,7 @@ function ChatInboxPage() {
     return (
       <ConversationPage
         conversationId={search.conversation}
-        item={conversations.find((c) => c.conversationId === search.conversation)}
+        item={allConversations.find((c) => c.conversationId === search.conversation)}
       />
     );
   }
@@ -93,7 +105,7 @@ function ChatInboxPage() {
         qc.invalidateQueries({ queryKey: ["chat-inbox"] }),
         qc.invalidateQueries({ queryKey: ["chat-thread", result.conversationId] }),
       ]);
-      await navigate({ search: { conversation: result.conversationId } });
+      await navigate({ search: { conversation: result.conversationId, group: activeGroupId } });
     } catch (error) {
       toast.error(errMsg(error));
     } finally {
@@ -102,7 +114,7 @@ function ChatInboxPage() {
   }
 
   return (
-    <AppShell title="Chat">
+    <AppShell title={current.group ? `${current.group.name} chat` : "Chat"} groupId={scopeId}>
       {chatGroups.length > 0 && (
         <div className="mb-3">
           <Button size="sm" onClick={() => setComposerOpen(true)}><Plus /> New chat</Button>
@@ -110,7 +122,7 @@ function ChatInboxPage() {
       )}
       {conversations.length === 0 ? (
         <Empty>
-          No conversations yet. Open <Link to="/groups" className="font-semibold text-primary underline">Groups</Link> to create or join one.
+          No conversations yet. <Link to="/start" className="font-semibold text-primary underline">Start or join a group</Link> to chat.
         </Empty>
       ) : (
         <div className="flex flex-col gap-2.5">
@@ -118,7 +130,7 @@ function ChatInboxPage() {
             <Link
               key={conversation.conversationId}
               to="/chat"
-              search={{ conversation: conversation.conversationId }}
+              search={{ conversation: conversation.conversationId, ...(scopeId ? { group: scopeId } : {}) }}
               resetScroll={false}
             >
               <Card className="flex items-center gap-3 p-3">
@@ -243,7 +255,7 @@ function ConversationPage({ conversationId, item }: { conversationId: string; it
       {...(item ? { subtitle: item.subtitle } : {})}
       back={
         <Button asChild size="icon" variant="ghost" className="shrink-0">
-          <Link to="/chat" search={{}} aria-label="Back to all chats" title="Back to all chats">
+          <Link to="/chat" search={{ group: thread.groupId }} aria-label="Back to chats" title="Back to chats">
             <ArrowLeft className="size-5" />
           </Link>
         </Button>

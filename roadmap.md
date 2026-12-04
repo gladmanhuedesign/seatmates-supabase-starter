@@ -26,6 +26,13 @@
 - [x] Live draft order strip: upcoming picks with round markers, a "You're on the clock in X picks" line, and a per-pick countdown that picks a wanted game for anyone whose time runs out
 - [x] Collapsible By weekday / My favorites / My picks panels in the draft room, remembered per group on this device
 
+## Navigation restructure (this ask)
+- [x] Current group + switcher, group-scoped nav (members/friends), avatar menu, first-run screen, All groups, /home and /tickets redirects
+- [x] Games page with Mine filter; friends' Offers tab; group-scoped chat (DMs in every shared group)
+- [x] Set up next season card and copy
+- [x] Exact seat line on offers everywhere (offer page, claim page, lists, game panel, chat header, notifications/texts, handoff)
+- [ ] Signed-in click-through of the new nav — can't be checked from here (no test session on this user-managed Supabase)
+
 ## Done this round
 - [x] Home: one card per live draft and per draft starting within six hours, with a ticking countdown and Enter/Open button; live drafts sort first
 - [x] Draft scheduling: members are alerted on the first schedule and every changed time; unchanged saves and clearing stay quiet

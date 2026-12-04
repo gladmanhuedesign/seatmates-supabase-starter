@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { seatLine } from "./seat-line";
 import {
   HOUR,
   buildSelectedTiers,
@@ -76,6 +77,8 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
     .single();
   if (!offer) return;
   const names = await profileNames([offer.holder_id]);
+  const { data: pkgRow } = await db.from("packages").select("section, row_label, extras").eq("group_id", offer.group_id).maybeSingle();
+  const pkg = pkgRow ? { section: pkgRow.section, row: pkgRow.row_label, extras: pkgRow.extras } : null;
   const game = offer.team_games as unknown as { starts_at: string; opponent_name: string } | null;
   const when = game ? new Date(game.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
   const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
@@ -83,12 +86,12 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
     groupId: offer.group_id,
     kind: "offer",
     title: `${names.get(offer.holder_id)?.name ?? "A friend"} offered you a game`,
-    body: `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}).`,
+    body: `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}): ${seatLine(pkg, offer.seats)}.`,
     link: `/offer/${offerId}`,
     origin,
   });
   if (!origin) return;
-  const text = `Rowbird: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${offer.seats.length} seat(s) vs ${game?.opponent_name ?? "a home game"} on ${when} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
+  const text = `Rowbird: ${names.get(offer.holder_id)?.name ?? "A friend"} offered you ${game?.opponent_name ?? "a home game"} on ${when}: ${seatLine(pkg, offer.seats, { short: true })} (${price}). ${origin}/offer/${offerId} Reply STOP to opt out.`;
   await Promise.all(
     userIds.map(async (id) => {
       const phone = await phoneOf(id);

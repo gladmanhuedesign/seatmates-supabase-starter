@@ -22,6 +22,7 @@ import { Route as AuthenticatedGroupsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/start'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
 import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
@@ -38,7 +39,9 @@ import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authe
 import { Route as AuthenticatedGGroupIdChatRouteImport } from './routes/_authenticated/g.$groupId_.chat'
 import { Route as AuthenticatedGGroupIdCirclesRouteImport } from './routes/_authenticated/g.$groupId_.circles'
 import { Route as AuthenticatedGGroupIdDraftRouteImport } from './routes/_authenticated/g.$groupId_.draft'
+import { Route as AuthenticatedGGroupIdGamesRouteImport } from './routes/_authenticated/g.$groupId_.games'
 import { Route as AuthenticatedGGroupIdLedgerRouteImport } from './routes/_authenticated/g.$groupId_.ledger'
+import { Route as AuthenticatedGGroupIdOffersRouteImport } from './routes/_authenticated/g.$groupId_.offers'
 import { Route as AuthenticatedGGroupIdPrefsRouteImport } from './routes/_authenticated/g.$groupId_.prefs'
 import { Route as AuthenticatedGGroupIdSetupRouteImport } from './routes/_authenticated/g.$groupId_.setup'
 import { Route as AuthenticatedGGroupIdTradesRouteImport } from './routes/_authenticated/g.$groupId_.trades'
@@ -109,6 +112,11 @@ const AuthenticatedNotificationsRoute =
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStartRoute = AuthenticatedStartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
@@ -200,10 +208,22 @@ const AuthenticatedGGroupIdDraftRoute =
     path: '/g/$groupId/draft',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGGroupIdGamesRoute =
+  AuthenticatedGGroupIdGamesRouteImport.update({
+    id: '/g/$groupId_/games',
+    path: '/g/$groupId/games',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdLedgerRoute =
   AuthenticatedGGroupIdLedgerRouteImport.update({
     id: '/g/$groupId_/ledger',
     path: '/g/$groupId/ledger',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGGroupIdOffersRoute =
+  AuthenticatedGGroupIdOffersRouteImport.update({
+    id: '/g/$groupId_/offers',
+    path: '/g/$groupId/offers',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedGGroupIdPrefsRoute =
@@ -256,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/start': typeof AuthenticatedStartRoute
   '/tickets': typeof AuthenticatedTicketsRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
@@ -272,7 +293,9 @@ export interface FileRoutesByFullPath {
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
+  '/g/$groupId/games': typeof AuthenticatedGGroupIdGamesRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/g/$groupId/offers': typeof AuthenticatedGGroupIdOffersRoute
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
@@ -293,6 +316,7 @@ export interface FileRoutesByTo {
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/start': typeof AuthenticatedStartRoute
   '/tickets': typeof AuthenticatedTicketsRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
@@ -309,7 +333,9 @@ export interface FileRoutesByTo {
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/g/$groupId/draft': typeof AuthenticatedGGroupIdDraftRoute
+  '/g/$groupId/games': typeof AuthenticatedGGroupIdGamesRoute
   '/g/$groupId/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/g/$groupId/offers': typeof AuthenticatedGGroupIdOffersRoute
   '/g/$groupId/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/g/$groupId/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/g/$groupId/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
@@ -332,6 +358,7 @@ export interface FileRoutesById {
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/start': typeof AuthenticatedStartRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
@@ -348,7 +375,9 @@ export interface FileRoutesById {
   '/_authenticated/g/$groupId_/chat': typeof AuthenticatedGGroupIdChatRoute
   '/_authenticated/g/$groupId_/circles': typeof AuthenticatedGGroupIdCirclesRoute
   '/_authenticated/g/$groupId_/draft': typeof AuthenticatedGGroupIdDraftRoute
+  '/_authenticated/g/$groupId_/games': typeof AuthenticatedGGroupIdGamesRoute
   '/_authenticated/g/$groupId_/ledger': typeof AuthenticatedGGroupIdLedgerRoute
+  '/_authenticated/g/$groupId_/offers': typeof AuthenticatedGGroupIdOffersRoute
   '/_authenticated/g/$groupId_/prefs': typeof AuthenticatedGGroupIdPrefsRoute
   '/_authenticated/g/$groupId_/setup': typeof AuthenticatedGGroupIdSetupRoute
   '/_authenticated/g/$groupId_/trades': typeof AuthenticatedGGroupIdTradesRouteWithChildren
@@ -371,6 +400,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/notifications'
     | '/profile'
+    | '/start'
     | '/tickets'
     | '/claim/$token'
     | '/join/$code'
@@ -387,7 +417,9 @@ export interface FileRouteTypes {
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
     | '/g/$groupId/draft'
+    | '/g/$groupId/games'
     | '/g/$groupId/ledger'
+    | '/g/$groupId/offers'
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
@@ -408,6 +440,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/notifications'
     | '/profile'
+    | '/start'
     | '/tickets'
     | '/claim/$token'
     | '/join/$code'
@@ -424,7 +457,9 @@ export interface FileRouteTypes {
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
     | '/g/$groupId/draft'
+    | '/g/$groupId/games'
     | '/g/$groupId/ledger'
+    | '/g/$groupId/offers'
     | '/g/$groupId/prefs'
     | '/g/$groupId/setup'
     | '/g/$groupId/trades'
@@ -446,6 +481,7 @@ export interface FileRouteTypes {
     | '/_authenticated/home'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
+    | '/_authenticated/start'
     | '/_authenticated/tickets'
     | '/claim/$token'
     | '/join/$code'
@@ -462,7 +498,9 @@ export interface FileRouteTypes {
     | '/_authenticated/g/$groupId_/chat'
     | '/_authenticated/g/$groupId_/circles'
     | '/_authenticated/g/$groupId_/draft'
+    | '/_authenticated/g/$groupId_/games'
     | '/_authenticated/g/$groupId_/ledger'
+    | '/_authenticated/g/$groupId_/offers'
     | '/_authenticated/g/$groupId_/prefs'
     | '/_authenticated/g/$groupId_/setup'
     | '/_authenticated/g/$groupId_/trades'
@@ -578,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/start': {
+      id: '/_authenticated/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof AuthenticatedStartRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tickets': {
       id: '/_authenticated/tickets'
       path: '/tickets'
@@ -690,11 +735,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGGroupIdDraftRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/g/$groupId_/games': {
+      id: '/_authenticated/g/$groupId_/games'
+      path: '/g/$groupId/games'
+      fullPath: '/g/$groupId/games'
+      preLoaderRoute: typeof AuthenticatedGGroupIdGamesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/g/$groupId_/ledger': {
       id: '/_authenticated/g/$groupId_/ledger'
       path: '/g/$groupId/ledger'
       fullPath: '/g/$groupId/ledger'
       preLoaderRoute: typeof AuthenticatedGGroupIdLedgerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/g/$groupId_/offers': {
+      id: '/_authenticated/g/$groupId_/offers'
+      path: '/g/$groupId/offers'
+      fullPath: '/g/$groupId/offers'
+      preLoaderRoute: typeof AuthenticatedGGroupIdOffersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/g/$groupId_/prefs': {
@@ -764,6 +823,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedStartRoute: typeof AuthenticatedStartRoute
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRoute
   AuthenticatedGGroupIdRoute: typeof AuthenticatedGGroupIdRoute
   AuthenticatedGroupsNewRoute: typeof AuthenticatedGroupsNewRoute
@@ -776,7 +836,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGGroupIdChatRoute: typeof AuthenticatedGGroupIdChatRoute
   AuthenticatedGGroupIdCirclesRoute: typeof AuthenticatedGGroupIdCirclesRoute
   AuthenticatedGGroupIdDraftRoute: typeof AuthenticatedGGroupIdDraftRoute
+  AuthenticatedGGroupIdGamesRoute: typeof AuthenticatedGGroupIdGamesRoute
   AuthenticatedGGroupIdLedgerRoute: typeof AuthenticatedGGroupIdLedgerRoute
+  AuthenticatedGGroupIdOffersRoute: typeof AuthenticatedGGroupIdOffersRoute
   AuthenticatedGGroupIdPrefsRoute: typeof AuthenticatedGGroupIdPrefsRoute
   AuthenticatedGGroupIdSetupRoute: typeof AuthenticatedGGroupIdSetupRoute
   AuthenticatedGGroupIdTradesRoute: typeof AuthenticatedGGroupIdTradesRouteWithChildren
@@ -791,6 +853,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedStartRoute: AuthenticatedStartRoute,
   AuthenticatedTicketsRoute: AuthenticatedTicketsRoute,
   AuthenticatedGGroupIdRoute: AuthenticatedGGroupIdRoute,
   AuthenticatedGroupsNewRoute: AuthenticatedGroupsNewRoute,
@@ -803,7 +866,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGGroupIdChatRoute: AuthenticatedGGroupIdChatRoute,
   AuthenticatedGGroupIdCirclesRoute: AuthenticatedGGroupIdCirclesRoute,
   AuthenticatedGGroupIdDraftRoute: AuthenticatedGGroupIdDraftRoute,
+  AuthenticatedGGroupIdGamesRoute: AuthenticatedGGroupIdGamesRoute,
   AuthenticatedGGroupIdLedgerRoute: AuthenticatedGGroupIdLedgerRoute,
+  AuthenticatedGGroupIdOffersRoute: AuthenticatedGGroupIdOffersRoute,
   AuthenticatedGGroupIdPrefsRoute: AuthenticatedGGroupIdPrefsRoute,
   AuthenticatedGGroupIdSetupRoute: AuthenticatedGGroupIdSetupRoute,
   AuthenticatedGGroupIdTradesRoute:

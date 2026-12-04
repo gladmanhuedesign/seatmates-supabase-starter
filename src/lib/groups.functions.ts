@@ -8,6 +8,7 @@ import { requestOrigin } from "./origin.server";
 import { groupMembers, notify } from "./notifications.server";
 import { colorsFromRow, type TeamColors } from "./team-colors";
 import { homeDraftCards } from "./home-drafts";
+import { seatLine } from "./seat-line";
 import { splitDues, currentSeason, SPORTS, balancedAssign, draftOrder, randomAssign, groupPeopleSchema, splitRosterReady, assignmentReady, prefsEditable, canEditPreferences, validPlannedSize, scheduledDraftDue, draftScheduleAlert, type AssignGame, type Preference, type Sport } from "./rules";
 
 const uuid = z.string().uuid();
@@ -49,19 +50,21 @@ async function requireAnswersLocked(groupId: string) {
 async function groupListForUser(userId: string) {
   const { data: roleRows, error } = await db
     .from("group_roles")
-    .select("group_id, role, groups(id, name, season, assign_method, draft_scheduled_at, draft_start_error, teams(name, logo, code, league_id, primary_color, secondary_color))")
+    .select("group_id, role, groups(id, name, season, assign_method, draft_scheduled_at, draft_start_error, teams(name, logo, code, league_id, primary_color, secondary_color), packages(section, row_label))")
     .eq("user_id", userId);
   if (error) throw new Error("Couldn't load your groups");
-  type Listed = { id: string; name: string; season: string; assignMethod: AssignMethod; draftScheduledAt: string | null; draftStartError: string | null; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; roles: Role[] };
+  type Listed = { id: string; name: string; season: string; assignMethod: AssignMethod; draftScheduledAt: string | null; draftStartError: string | null; team: string | null; logo: string | null; leagueId: number | null; colors: TeamColors | null; section: string | null; row: string | null; roles: Role[] };
   const groupsMap = new Map<string, Listed>();
   for (const r of roleRows ?? []) {
     const g = r.groups as unknown as {
       id: string; name: string; season: string; assign_method: AssignMethod; draft_scheduled_at: string | null; draft_start_error: string | null;
       teams: { name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null } | null;
+      packages: { section: string; row_label: string } | { section: string; row_label: string }[] | null;
     };
+    const pkg = Array.isArray(g.packages) ? g.packages[0] : g.packages;
     const cur = groupsMap.get(r.group_id) ?? {
       id: g.id, name: g.name, season: g.season, assignMethod: g.assign_method, draftScheduledAt: g.draft_scheduled_at, draftStartError: g.draft_start_error,
-      team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, leagueId: g.teams?.league_id ?? null, colors: colorsFromRow(g.teams), roles: [],
+      team: g.teams?.name ?? null, logo: g.teams?.logo ?? null, leagueId: g.teams?.league_id ?? null, colors: colorsFromRow(g.teams), section: pkg?.section || null, row: pkg?.row_label || null, roles: [],
     };
     cur.roles.push(r.role as Role);
     groupsMap.set(r.group_id, cur);
@@ -165,13 +168,18 @@ export const getHome = createServerFn({ method: "GET" })
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
+    const { data: pkgRows } = groupIds.length
+      ? await db.from("packages").select("group_id, section, row_label, extras").in("group_id", groupIds)
+      : { data: [] as { group_id: string; section: string; row_label: string; extras: string }[] };
+    const pkgByGroup = new Map((pkgRows ?? []).map((p) => [p.group_id, { section: p.section, row: p.row_label, extras: p.extras }]));
+    const seatsFor = (groupId: string, seats: string[]) => seatLine(pkgByGroup.get(groupId), seats);
     const { data: tierRows } = await db.from("offer_tiers").select("offer_id, opened_at").contains("user_ids", [me]);
     const offerIds = [...new Set((tierRows ?? []).map((t) => t.offer_id))];
-    let offersToMe: { id: string; opponent: string; startsAt: string; seats: number; priceCents: number; holder: string; claimed: boolean }[] = [];
+    let offersToMe: { id: string; groupId: string; opponent: string; startsAt: string; seats: number; seatLine: string; priceCents: number; holder: string; claimed: boolean }[] = [];
     if (offerIds.length) {
       const { data: offers } = await db
         .from("offers")
-        .select("id, current_tier, seats, price_cents, holder_id, team_games(starts_at, opponent_name), claims(user_id)")
+        .select("id, group_id, current_tier, seats, price_cents, holder_id, team_games(starts_at, opponent_name), claims(user_id)")
         .in("id", offerIds)
         .eq("status", "open");
       const names = await profileNames((offers ?? []).map((o) => o.holder_id));
@@ -181,9 +189,11 @@ export const getHome = createServerFn({ method: "GET" })
           const g = o.team_games as unknown as { starts_at: string; opponent_name: string };
           return {
             id: o.id,
+            groupId: o.group_id,
             opponent: g.opponent_name,
             startsAt: g.starts_at,
             seats: o.seats.length,
+            seatLine: seatsFor(o.group_id, o.seats),
             priceCents: o.price_cents,
             holder: names.get(o.holder_id)?.name ?? "",
             claimed: (o.claims as { user_id: string }[]).some((c) => c.user_id === me),
@@ -194,23 +204,24 @@ export const getHome = createServerFn({ method: "GET" })
 
     const { data: hs } = await db
       .from("handoffs")
-      .select("id, offer_id, status, buyer_id, seller_id, sender_id, amount_cents, pay_deadline, offers(team_games(starts_at, opponent_name))")
+      .select("id, offer_id, group_id, status, buyer_id, seller_id, sender_id, amount_cents, pay_deadline, offers(seats, team_games(starts_at, opponent_name))")
       .or(`buyer_id.eq.${me},seller_id.eq.${me},sender_id.eq.${me}`)
       .not("status", "in", "(complete,lapsed)");
     const tasks = (hs ?? []).map((h) => {
-      const g = (h.offers as unknown as { team_games: { starts_at: string; opponent_name: string } }).team_games;
+      const offer = h.offers as unknown as { seats: string[]; team_games: { starts_at: string; opponent_name: string } };
+      const g = offer.team_games;
       const need =
         (h.status === "awaiting_payment" && h.buyer_id === me && "Pay for your tickets") ||
         (h.status === "payment_sent" && h.seller_id === me && "Confirm you got paid") ||
         (h.status === "awaiting_transfer" && h.sender_id === me && "Send the tickets") ||
         (h.status === "transferred" && h.buyer_id === me && "Accept your tickets") ||
         null;
-      return { id: h.id, offerId: h.offer_id, opponent: g.opponent_name, startsAt: g.starts_at, need, status: h.status };
+      return { id: h.id, offerId: h.offer_id, groupId: h.group_id, seatLine: seatsFor(h.group_id, offer.seats), opponent: g.opponent_name, startsAt: g.starts_at, need, status: h.status };
     });
 
     const { data: myOffers } = await db
       .from("offers")
-      .select("id, status, seats, team_games(starts_at, opponent_name), claims(id)")
+      .select("id, group_id, status, seats, team_games(starts_at, opponent_name), claims(id)")
       .eq("holder_id", me)
       .in("status", ["open", "awarded"]);
     const { data: pendingTrades } = await db
@@ -238,7 +249,7 @@ export const getHome = createServerFn({ method: "GET" })
       })),
       myOffers: (myOffers ?? []).map((o) => {
         const g = o.team_games as unknown as { starts_at: string; opponent_name: string };
-        return { id: o.id, status: o.status, seats: o.seats.length, opponent: g.opponent_name, startsAt: g.starts_at, claims: o.claims.length };
+        return { id: o.id, groupId: o.group_id, seatLine: seatsFor(o.group_id, o.seats), status: o.status, seats: o.seats.length, opponent: g.opponent_name, startsAt: g.starts_at, claims: o.claims.length };
       }),
     };
   });

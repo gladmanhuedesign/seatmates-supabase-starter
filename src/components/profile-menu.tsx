@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ChevronDown,
+  Plus,
   CreditCard,
   HelpCircle,
   LogOut,
@@ -40,7 +40,7 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
     window.location.assign("/auth");
   }
 
-  const trigger = `flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 text-sm font-semibold transition ${
+  const trigger = `grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold transition ${
     onHero
       ? "bg-black/35 text-chalk ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/55"
       : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -48,10 +48,9 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={trigger}>
+      <DropdownMenuTrigger className={trigger} aria-label="Profile menu">
         <MemberAvatar name={me?.display_name} avatar={me?.avatar} size={26} />
-        <span className="hidden max-w-28 truncate sm:inline">{me?.first_name || "Profile"}</span>
-        <ChevronDown className="size-3.5" />
+
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
@@ -61,6 +60,11 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
         <DropdownMenuItem asChild>
           <Link to="/profile/edit">
             <UserRound /> Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/groups/new">
+            <Plus /> Create a group
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

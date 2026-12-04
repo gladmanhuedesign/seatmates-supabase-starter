@@ -1,6 +1,7 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { notify } from "./notifications.server";
 import { postSystemMessage } from "./chat-writer.server";
+import { seatLine } from "./seat-line";
 
 async function inviteByToken(token: string) {
   const { data } = await db
@@ -30,7 +31,9 @@ export async function loadContactClaim(token: string) {
   if (!offer || !contact) return null;
   if (!invite.viewed_at) await db.from("offer_contact_invites").update({ viewed_at: new Date().toISOString() }).eq("id", invite.id);
   const game = offer.team_games;
+  const { data: pkgRow } = await db.from("packages").select("section, row_label, extras").eq("group_id", offer.group_id).maybeSingle();
   return {
+    seatLine: seatLine(pkgRow ? { section: pkgRow.section, row: pkgRow.row_label, extras: pkgRow.extras } : null, offer.seats),
     firstName: contact.first_name,
     holder: await holderFirstName(offer.holder_id),
     team: game?.teams?.name ?? null,

@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell, Card, Empty, Section } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +44,7 @@ function LedgerPage() {
   const { data: g } = useSuspenseQuery(groupQuery(groupId));
   const { data } = useSuspenseQuery(ledgerQuery(groupId));
   return (
-    <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
+    <AppShell heroSize="short" hero={<GroupHero group={g.group} isAdmin={g.isAdmin} compact />}>
       <GroupTabs groupId={groupId} isMember={g.isMember} isAdmin={g.isAdmin} />
       <Section title="Season dues">
         <div className="space-y-2">

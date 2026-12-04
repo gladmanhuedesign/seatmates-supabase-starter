@@ -68,7 +68,7 @@ function ClaimPage() {
               </p>
               {data.startsAt && <p className="mt-1 text-muted-foreground">{gameDate(data.startsAt)} · {gameTime(data.startsAt)}</p>}
               <p className="mt-3 text-sm">
-                Seat{data.seats.length === 1 ? "" : "s"} {data.seats.join(", ")} · {data.priceCents > 0 ? formatMoneySafe(data.priceCents) : "Free"}
+                {data.seatLine} · {data.seats.length} seat{data.seats.length === 1 ? "" : "s"} · {data.priceCents > 0 ? formatMoneySafe(data.priceCents) : "Free"}
               </p>
               {data.note && <p className="mt-2 text-sm text-muted-foreground">“{data.note}”</p>}
             </div>

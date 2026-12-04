@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Copy, Mail, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, Section } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,7 +68,7 @@ function SetupPage() {
     return qc.invalidateQueries({ queryKey: ["group", groupId] });
   };
 
-  if (!data.isAdmin) return <AppShell title={data.group.name} back={<GroupBack />}><p>Only admins can change setup.</p></AppShell>;
+  if (!data.isAdmin) return <AppShell title={data.group.name}><p>Only admins can change setup.</p></AppShell>;
 
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
@@ -121,7 +121,7 @@ function SetupPage() {
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast.success("Link copied"));
 
   return (
-    <AppShell title={data.group.name} back={<GroupBack />}>
+    <AppShell title={data.group.name}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
 
       <Section title="Invite people">

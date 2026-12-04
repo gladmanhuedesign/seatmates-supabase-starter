@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_group_id uuid REFERENCES public.groups(id) ON DELETE SET NULL;

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeftRight, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
-import { GroupBack, GroupTabs } from "@/components/group-nav";
+import { GroupTabs } from "@/components/group-nav";
 import { GroupHero } from "@/components/group-hero";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,7 +87,7 @@ function TradesPage() {
   const exchanging = past.filter((t) => t.status === "accepted");
 
   return (
-    <AppShell back={<GroupBack />} heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
+    <AppShell heroSize="short" hero={<GroupHero group={group.group} isAdmin={group.isAdmin} compact />}>
       <GroupTabs groupId={groupId} isMember={group.isMember} isAdmin={group.isAdmin} />
       <Button asChild className="mb-6 h-11 w-full">
         <Link to="/g/$groupId/trades/new" params={{ groupId }}>

@@ -1,8 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bell, Home, MessagesSquare, Ticket, UserRound, UsersRound } from "lucide-react";
+import { ArrowLeftRight, Bell, CalendarDays, Home, MessagesSquare, Tag, UsersRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
 import { ProfileMenu } from "@/components/profile-menu";
+import { GroupSwitcher } from "@/components/group-switcher";
+import { useCurrentGroup } from "@/lib/current-group";
 import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -13,15 +15,30 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-const NAV = [
-  { to: "/home" as const, label: "Home", icon: Home },
-  { to: "/groups" as const, label: "Groups", icon: UsersRound },
-  { to: "/tickets" as const, label: "My tickets", icon: Ticket },
-  { to: "/profile" as const, label: "Profile", icon: UserRound },
-];
+type NavItem = { key: string; label: string; icon: typeof Home; to: string; params?: { groupId: string }; search?: Record<string, string>; exact?: boolean; badge?: number };
 
-/** The top bar shows the three working links; Profile opens as a menu. */
-const TOP_LINKS = NAV.filter((l) => l.to !== "/profile");
+/** Home · Games · Trades · Circles · Chat for members; Home · Offers · Chat for friends. All scoped to the current group. */
+function useNavItems(current: ReturnType<typeof useCurrentGroup>): NavItem[] {
+  const chats = useUnreadChats();
+  const { groupId, isMember } = current;
+  if (!groupId) return [];
+  const params = { groupId };
+  const chat: NavItem = { key: "chat", label: "Chat", icon: MessagesSquare, to: "/chat", search: { group: groupId }, badge: chats };
+  if (!isMember) {
+    return [
+      { key: "home", label: "Home", icon: Home, to: "/g/$groupId", params, exact: true },
+      { key: "offers", label: "Offers", icon: Tag, to: "/g/$groupId/offers", params },
+      chat,
+    ];
+  }
+  return [
+    { key: "home", label: "Home", icon: Home, to: "/g/$groupId", params, exact: true },
+    { key: "games", label: "Games", icon: CalendarDays, to: "/g/$groupId/games", params },
+    { key: "trades", label: "Trades", icon: ArrowLeftRight, to: "/g/$groupId/trades", params },
+    { key: "circles", label: "Circles", icon: UsersRound, to: "/g/$groupId/circles", params },
+    chat,
+  ];
+}
 
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
@@ -45,100 +62,123 @@ function useUnreadNotifications() {
 const iconBtn = (onHero: boolean) =>
   `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
 
-/** Bell (every size) plus the Chat icon at the far right (top bar from 700px). */
+/** Bell and the avatar menu, on every screen size. */
 function HeaderIcons({ onHero = false }: { onHero?: boolean }) {
   const notes = useUnreadNotifications();
-  const chats = useUnreadChats();
   return (
     <div className="flex items-center gap-1.5">
       <Link to="/notifications" aria-label={notes ? `Notifications, ${notes} unread` : "Notifications"} className={iconBtn(onHero)} activeProps={{ className: "!text-primary" }}>
         <Bell className="size-5" />
         <Badge count={notes} />
       </Link>
-      <Link to="/chat" aria-label={chats ? `Chat, ${chats} unread` : "Chat"} className={`${iconBtn(onHero)} hidden min-[700px]:grid`} activeProps={{ className: "!text-primary" }}>
-        <MessagesSquare className="size-5" />
-        <Badge count={chats} />
-      </Link>
+      <ProfileMenu onHero={onHero} />
     </div>
   );
 }
 
+function NavLink({ item, className, activeClassName, children }: { item: NavItem; className: string; activeClassName: string; children: ReactNode }) {
+  return (
+    <Link
+      to={item.to as "/g/$groupId"}
+      params={item.params as { groupId: string }}
+      {...(item.search ? { search: item.search as never } : {})}
+      activeOptions={{ exact: !!item.exact, includeSearch: false }}
+      className={className}
+      activeProps={{ className: activeClassName }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** Main links in the top bar, shown on screens 700px and wider. */
-function TopNav({ onHero = false }: { onHero?: boolean }) {
+function TopNav({ items, onHero = false }: { items: NavItem[]; onHero?: boolean }) {
+  if (!items.length) return null;
   return (
     <nav aria-label="Main navigation" className="hidden items-center gap-1 min-[700px]:flex">
-      {TOP_LINKS.map(({ to, label, icon: Icon }) => (
-        <Link
-          key={to}
-          to={to}
-          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${onHero ? "bg-black/35 text-chalk backdrop-blur-sm hover:bg-black/55" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
-          activeProps={{ className: "!text-primary" }}
+      {items.map((item) => (
+        <NavLink
+          key={item.key}
+          item={item}
+          className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${onHero ? "bg-black/35 text-chalk backdrop-blur-sm hover:bg-black/55" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+          activeClassName="!text-primary"
         >
-          <Icon className="size-4" />
-          {label}
-        </Link>
+          <item.icon className="size-4" />
+          {item.label}
+          {item.badge ? <Badge count={item.badge} /> : null}
+        </NavLink>
       ))}
-      <ProfileMenu onHero={onHero} />
     </nav>
   );
 }
 
-function BottomNav() {
-  const chats = useUnreadChats();
-  const items = [...NAV, { to: "/chat" as const, label: "Chat", icon: MessagesSquare }];
+function BottomNav({ items }: { items: NavItem[] }) {
+  if (!items.length) return null;
   return (
     <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card min-[700px]:hidden">
-      <div className="mx-auto grid max-w-2xl grid-cols-5">
-        {items.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-muted-foreground"
-            activeProps={{ className: "text-primary" }}
-          >
+      <div className="mx-auto grid max-w-2xl" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map((item) => (
+          <NavLink key={item.key} item={item} className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-muted-foreground" activeClassName="text-primary">
             <span className="relative">
-              <Icon className="size-5" />
-              {to === "/chat" && <Badge count={chats} />}
+              <item.icon className="size-5" />
+              {item.badge ? <Badge count={item.badge} /> : null}
             </span>
-            {label}
-          </Link>
+            {item.label}
+          </NavLink>
         ))}
       </div>
     </nav>
   );
 }
 
+function LogoLink({ groupId, onHero }: { groupId: string | null; onHero: boolean }) {
+  const cls = `shrink-0 rounded-lg transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 ${onHero ? "focus-visible:ring-primary-foreground/70" : "focus-visible:ring-primary/60"}`;
+  return groupId ? (
+    <Link to="/g/$groupId" params={{ groupId }} aria-label="Rowbird — group home" className={cls}><Logo className={onHero ? "drop-shadow" : ""} /></Link>
+  ) : (
+    <Link to="/home" aria-label="Rowbird home" className={cls}><Logo className={onHero ? "drop-shadow" : ""} /></Link>
+  );
+}
+
 export function AppShell({
-  title, back, action, hero, heroSize = "tall", lead, aside, asideFirst = true, children,
+  title, back, action, hero, heroSize = "tall", lead, aside, asideFirst = true, groupId, children,
 }: {
   title?: ReactNode;
   back?: ReactNode;
   action?: ReactNode;
   hero?: ReactNode;
   heroSize?: "tall" | "short";
-  /** Full-width content above the main/side columns (e.g. group tabs). */
+  /** Full-width content above the main/side columns. */
   lead?: ReactNode;
   /** Side column: sticky on the right on large screens, stacked on mobile. */
   aside?: ReactNode;
   /** On mobile, show the side column before the main content. */
   asideFirst?: boolean;
+  /** The group this page belongs to when it isn't in the URL (offers, chats). */
+  groupId?: string | null;
   children: ReactNode;
 }) {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const backgroundClass = pathname === "/home" ? "app-background-home" : "";
+  const backgroundClass = pathname === "/groups" ? "app-background-home" : "";
+  const current = useCurrentGroup(groupId);
+  const items = useNavItems(current);
+  const left = (onHero: boolean) => (
+    <div className="flex min-w-0 items-center gap-2">
+      <LogoLink groupId={current.groupId} onHero={onHero} />
+      {current.groups.length > 0 && <GroupSwitcher current={current} onHero={onHero} />}
+    </div>
+  );
 
   return (
-    <div className={`min-h-screen bg-background pb-24 min-[700px]:pb-10 ${backgroundClass}`}>
+    <div className={`min-h-screen bg-background ${items.length ? "pb-24" : "pb-10"} min-[700px]:pb-10 ${backgroundClass}`}>
       {hero ? (
         <header className={`relative w-full overflow-hidden ${heroSize === "short" ? "h-32 sm:h-40" : "h-56 sm:h-72"}`}>
           {hero}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-            <div className="pointer-events-auto mx-auto flex max-w-6xl items-start justify-between gap-3 px-4 py-3 text-chalk sm:px-6">
-              <Link to="/home" aria-label="Rowbird home" className="rounded-lg transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/70">
-                <Logo className="drop-shadow" />
-              </Link>
+            <div className="pointer-events-auto mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-3 text-chalk sm:px-6">
+              {left(true)}
               <div className="flex shrink-0 items-center gap-2">
-                <TopNav onHero />
+                <TopNav items={items} onHero />
                 <HeaderIcons onHero />
               </div>
             </div>
@@ -147,13 +187,9 @@ export function AppShell({
       ) : (
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            <Link to="/home" aria-label="Rowbird home" className="rounded-lg transition hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-              <Logo />
-            </Link>
-          </div>
+          {left(false)}
           <div className="flex shrink-0 items-center gap-2">
-            <TopNav />
+            <TopNav items={items} />
             <HeaderIcons />
           </div>
         </div>
@@ -179,7 +215,7 @@ export function AppShell({
           children
         )}
       </main>
-      <BottomNav />
+      <BottomNav items={items} />
     </div>
   );
 }
