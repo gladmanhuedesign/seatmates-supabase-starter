@@ -18,12 +18,14 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WaitlistRouteImport } from './routes/waitlist'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/games'
 import { Route as AuthenticatedGroupsRouteImport } from './routes/_authenticated/groups'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/start'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
+import { Route as AuthenticatedTradesRouteImport } from './routes/_authenticated/trades'
 import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
@@ -93,6 +95,11 @@ const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGamesRoute = AuthenticatedGamesRouteImport.update({
+  id: '/games',
+  path: '/games',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedGroupsRoute = AuthenticatedGroupsRouteImport.update({
   id: '/groups',
   path: '/groups',
@@ -122,6 +129,11 @@ const AuthenticatedStartRoute = AuthenticatedStartRouteImport.update({
 const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTradesRoute = AuthenticatedTradesRouteImport.update({
+  id: '/trades',
+  path: '/trades',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ClaimTokenRoute = ClaimTokenRouteImport.update({
@@ -272,12 +284,14 @@ export interface FileRoutesByFullPath {
   '/waitlist': typeof WaitlistRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/groups': typeof AuthenticatedGroupsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/start': typeof AuthenticatedStartRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -312,12 +326,14 @@ export interface FileRoutesByTo {
   '/waitlist': typeof WaitlistRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/games': typeof AuthenticatedGamesRoute
   '/groups': typeof AuthenticatedGroupsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/start': typeof AuthenticatedStartRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -354,12 +370,14 @@ export interface FileRoutesById {
   '/waitlist': typeof WaitlistRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
+  '/_authenticated/games': typeof AuthenticatedGamesRoute
   '/_authenticated/groups': typeof AuthenticatedGroupsRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/start': typeof AuthenticatedStartRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
+  '/_authenticated/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -396,12 +414,14 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/admin'
     | '/chat'
+    | '/games'
     | '/groups'
     | '/home'
     | '/notifications'
     | '/profile'
     | '/start'
     | '/tickets'
+    | '/trades'
     | '/claim/$token'
     | '/join/$code'
     | '/g/$groupId'
@@ -436,12 +456,14 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/admin'
     | '/chat'
+    | '/games'
     | '/groups'
     | '/home'
     | '/notifications'
     | '/profile'
     | '/start'
     | '/tickets'
+    | '/trades'
     | '/claim/$token'
     | '/join/$code'
     | '/g/$groupId'
@@ -477,12 +499,14 @@ export interface FileRouteTypes {
     | '/waitlist'
     | '/_authenticated/admin'
     | '/_authenticated/chat'
+    | '/_authenticated/games'
     | '/_authenticated/groups'
     | '/_authenticated/home'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
     | '/_authenticated/start'
     | '/_authenticated/tickets'
+    | '/_authenticated/trades'
     | '/claim/$token'
     | '/join/$code'
     | '/_authenticated/g/$groupId'
@@ -588,6 +612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/games': {
+      id: '/_authenticated/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof AuthenticatedGamesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/groups': {
       id: '/_authenticated/groups'
       path: '/groups'
@@ -628,6 +659,13 @@ declare module '@tanstack/react-router' {
       path: '/tickets'
       fullPath: '/tickets'
       preLoaderRoute: typeof AuthenticatedTicketsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/trades': {
+      id: '/_authenticated/trades'
+      path: '/trades'
+      fullPath: '/trades'
+      preLoaderRoute: typeof AuthenticatedTradesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/claim/$token': {
@@ -819,12 +857,14 @@ const AuthenticatedGGroupIdTradesRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
+  AuthenticatedGamesRoute: typeof AuthenticatedGamesRoute
   AuthenticatedGroupsRoute: typeof AuthenticatedGroupsRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedStartRoute: typeof AuthenticatedStartRoute
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRoute
+  AuthenticatedTradesRoute: typeof AuthenticatedTradesRoute
   AuthenticatedGGroupIdRoute: typeof AuthenticatedGGroupIdRoute
   AuthenticatedGroupsNewRoute: typeof AuthenticatedGroupsNewRoute
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
@@ -849,12 +889,14 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
+  AuthenticatedGamesRoute: AuthenticatedGamesRoute,
   AuthenticatedGroupsRoute: AuthenticatedGroupsRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedStartRoute: AuthenticatedStartRoute,
   AuthenticatedTicketsRoute: AuthenticatedTicketsRoute,
+  AuthenticatedTradesRoute: AuthenticatedTradesRoute,
   AuthenticatedGGroupIdRoute: AuthenticatedGGroupIdRoute,
   AuthenticatedGroupsNewRoute: AuthenticatedGroupsNewRoute,
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,

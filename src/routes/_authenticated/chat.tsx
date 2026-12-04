@@ -26,7 +26,7 @@ import {
 import { startChat } from "@/lib/chat.functions";
 import type { ChatInboxItem } from "@/lib/chat-types";
 import { errMsg } from "@/lib/format";
-import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupQuery, groupsQuery } from "@/lib/queries";
+import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupsQuery } from "@/lib/queries";
 import { useCurrentGroup } from "@/lib/current-group";
 
 type Search = { conversation?: string; group?: string };
@@ -61,14 +61,8 @@ function ChatInboxPage() {
   const { data: groups } = useSuspenseQuery(groupsQuery());
   const current = useCurrentGroup(search.group ?? null);
   const scopeId = current.groupId;
-  const scopeMembers = useQuery({ ...groupQuery(scopeId ?? ""), enabled: !!scopeId });
-  const memberIds = new Set((scopeMembers.data?.members ?? []).map((m) => m.userId));
-  // The group's chat, its offer threads and DMs; a one-on-one chat shows in every group you share with that person.
-  const conversations = scopeId
-    ? allConversations.filter((c) =>
-        c.groupId === scopeId ||
-        (c.kind === "direct" && !c.offerId && c.participantIds.length === 2 && c.participantIds.every((id) => memberIds.has(id))))
-    : allConversations;
+  // Chat always lists every conversation across all groups.
+  const conversations = allConversations;
   const chatGroups = groups.filter((group) => group.roles.some((role) => role !== "friend"));
   const [composerOpen, setComposerOpen] = useState(false);
   const [groupId, setGroupId] = useState("");
@@ -114,7 +108,7 @@ function ChatInboxPage() {
   }
 
   return (
-    <AppShell title={current.group ? `${current.group.name} chat` : "Chat"} groupId={scopeId}>
+    <AppShell title="Chat" groupId={scopeId}>
       {chatGroups.length > 0 && (
         <div className="mb-3">
           <Button size="sm" onClick={() => setComposerOpen(true)}><Plus /> New chat</Button>
@@ -130,7 +124,7 @@ function ChatInboxPage() {
             <Link
               key={conversation.conversationId}
               to="/chat"
-              search={{ conversation: conversation.conversationId, ...(scopeId ? { group: scopeId } : {}) }}
+              search={{ conversation: conversation.conversationId }}
               resetScroll={false}
             >
               <Card className="flex items-center gap-3 p-3">
@@ -255,7 +249,7 @@ function ConversationPage({ conversationId, item }: { conversationId: string; it
       {...(item ? { subtitle: item.subtitle } : {})}
       back={
         <Button asChild size="icon" variant="ghost" className="shrink-0">
-          <Link to="/chat" search={{ group: thread.groupId }} aria-label="Back to chats" title="Back to chats">
+          <Link to="/chat" aria-label="Back to chats" title="Back to chats">
             <ArrowLeft className="size-5" />
           </Link>
         </Button>

@@ -63,3 +63,9 @@ export function useCurrentGroup(explicit?: string | null) {
   const isAdmin = !!group?.roles.some((r) => r === "owner" || r === "admin");
   return { groupId: id, group, groups: groups ?? [], isMember, isAdmin };
 }
+
+/** Pages that cover every group at once; the nav and switcher stay in "All groups" there. */
+export const ALL_GROUP_PATHS = new Set(["/groups", "/games", "/trades"]);
+export function isAllGroupsPath(pathname: string) {
+  return ALL_GROUP_PATHS.has(pathname.replace(/\/$/, "") || "/");
+}

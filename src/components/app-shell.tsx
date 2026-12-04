@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
 import { ProfileMenu } from "@/components/profile-menu";
 import { GroupSwitcher } from "@/components/group-switcher";
-import { useCurrentGroup } from "@/lib/current-group";
+import { isAllGroupsPath, useCurrentGroup } from "@/lib/current-group";
 import type { CSSProperties, ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -18,12 +18,21 @@ export function Logo({ className = "" }: { className?: string }) {
 type NavItem = { key: string; label: string; icon: typeof Home; to: string; params?: { groupId: string }; search?: Record<string, string>; exact?: boolean; badge?: number };
 
 /** Home · Games · Trades · Circles · Chat for members; Home · Offers · Chat for friends. All scoped to the current group. */
-function useNavItems(current: ReturnType<typeof useCurrentGroup>): NavItem[] {
+function useNavItems(current: ReturnType<typeof useCurrentGroup>, allView: boolean): NavItem[] {
   const chats = useUnreadChats();
   const { groupId, isMember } = current;
   if (!groupId) return [];
   const params = { groupId };
-  const chat: NavItem = { key: "chat", label: "Chat", icon: MessagesSquare, to: "/chat", search: { group: groupId }, badge: chats };
+  // Chat always covers every group.
+  const chat: NavItem = { key: "chat", label: "Chat", icon: MessagesSquare, to: "/chat", badge: chats };
+  if (allView) {
+    return [
+      { key: "home", label: "Home", icon: Home, to: "/groups", exact: true },
+      { key: "games", label: "Games", icon: CalendarDays, to: "/games" },
+      { key: "trades", label: "Trades", icon: ArrowLeftRight, to: "/trades" },
+      chat,
+    ];
+  }
   if (!isMember) {
     return [
       { key: "home", label: "Home", icon: Home, to: "/g/$groupId", params, exact: true },
@@ -161,7 +170,8 @@ export function AppShell({
   const pathname = useLocation({ select: (location) => location.pathname });
   const backgroundClass = pathname === "/groups" ? "app-background-home" : "";
   const current = useCurrentGroup(groupId);
-  const items = useNavItems(current);
+  const allView = isAllGroupsPath(pathname) && current.groups.length >= 2;
+  const items = useNavItems(current, allView);
   const left = (onHero: boolean) => (
     <div className="flex min-w-0 items-center gap-2">
       <LogoLink groupId={current.groupId} onHero={onHero} />

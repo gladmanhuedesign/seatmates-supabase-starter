@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { GROUP_SECTIONS, MEMBER_ONLY_SECTIONS } from "@/lib/current-group";
+import { GROUP_SECTIONS, isAllGroupsPath, MEMBER_ONLY_SECTIONS } from "@/lib/current-group";
 import type { useCurrentGroup } from "@/lib/current-group";
 
 type Current = ReturnType<typeof useCurrentGroup>;
@@ -57,13 +57,13 @@ export function GroupSwitcher({ current, onHero = false }: { current: Current; o
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [joinOpen, setJoinOpen] = useState(false);
   const { groups } = current;
-  const allView = pathname === "/groups" && groups.length >= 2;
+  const allView = isAllGroupsPath(pathname) && groups.length >= 2;
   const group = allView ? null : current.group;
 
   function go(target: Listed) {
     const targetMember = target.roles.some((r) => r !== "friend");
     if (pathname === "/chat") return void navigate({ to: "/chat", search: { group: target.id } });
-    const section = /^\/g\/[^/]+\/([^/]+)/.exec(pathname)?.[1];
+    const section = /^\/g\/[^/]+\/([^/]+)/.exec(pathname)?.[1] ?? (pathname === "/games" ? "games" : pathname === "/trades" ? "trades" : undefined);
     const keep = section && (GROUP_SECTIONS as readonly string[]).includes(section) && (targetMember || !MEMBER_ONLY_SECTIONS.has(section));
     const finalSection = keep ? section : null;
     if (finalSection) return void navigate({ to: `/g/$groupId/${finalSection}` as "/g/$groupId/trades", params: { groupId: target.id } });
