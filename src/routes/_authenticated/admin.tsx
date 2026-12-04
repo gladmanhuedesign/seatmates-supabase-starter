@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
-import { AdminTeamColors, adminTeamColorsQuery } from "@/components/admin-team-colors";
+import { AdminTeamColors } from "@/components/admin-team-colors";
+import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });

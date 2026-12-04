@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { RotateCcw, Save, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { TeamBadge } from "@/components/team-badge";
 import { listAdminTeamColors, saveAdminTeamColors } from "@/lib/team-color-admin.functions";
 import { teamColorEditSchema, type TeamColorEdit } from "@/lib/team-color-editor";
+import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
 
-export const adminTeamColorsQuery = queryOptions({ queryKey: ["admin-team-colors"], queryFn: () => listAdminTeamColors() });
 type Team = Awaited<ReturnType<typeof listAdminTeamColors>>[number];
 const leagues: Record<number, string> = { 1: "MLB", 12: "NBA", 57: "NHL" };
 
