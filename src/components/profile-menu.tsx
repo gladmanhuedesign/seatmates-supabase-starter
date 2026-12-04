@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  ChevronDown,
   Plus,
   CreditCard,
   HelpCircle,
@@ -40,7 +41,7 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
     window.location.assign("/auth");
   }
 
-  const trigger = `grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold transition ${
+  const trigger = `flex h-9 shrink-0 items-center gap-0.5 rounded-full pl-1 pr-1.5 text-sm font-semibold transition ${
     onHero
       ? "bg-black/35 text-chalk ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/55"
       : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -50,7 +51,7 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger className={trigger} aria-label="Profile menu">
         <MemberAvatar name={me?.display_name} avatar={me?.avatar} size={26} />
-
+        <ChevronDown className="size-3.5 opacity-70" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
