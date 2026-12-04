@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { getGroupActivity } from "./activity.functions";
 import { getHome, getGroups, getGroup, getCircles, getLedger, getAwayGames } from "./groups.functions";
 import { getMe } from "./profile.functions";
 import { getOffer, getOfferAudience } from "./offers.functions";
@@ -48,3 +49,5 @@ export const tradeQuery = (tradeId: string) =>
   queryOptions({ queryKey: ["trade", tradeId], queryFn: () => getTrade({ data: { tradeId } }), refetchInterval: 5000 });
 export const notificationsQuery = () =>
   queryOptions({ queryKey: ["notifications"], queryFn: () => getNotifications(), refetchInterval: 30_000 });
+export const groupActivityQuery = (groupId: string) =>
+  queryOptions({ queryKey: ["group-activity", groupId], queryFn: () => getGroupActivity({ data: { groupId } }), staleTime: 30_000 });

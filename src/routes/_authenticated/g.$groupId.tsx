@@ -4,6 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { GroupTabs } from "@/components/group-nav";
 import { GroupOverview } from "@/components/group-overview";
+import { GroupActivity, SeasonScoreboard } from "@/components/group-season";
 import { GroupHero } from "@/components/group-hero";
 import { GroupGameSheet } from "@/components/group-game-sheet";
 import { HomeFeed } from "@/components/home-feed";
@@ -62,7 +63,13 @@ function GroupHomePage() {
               </div>
             </Card>
           )}
-          {data.isMember && (
+          {data.isMember && hasAssignments && (
+            <>
+              <SeasonScoreboard me={data.me} members={data.members} games={data.games} holdings={data.holdings} />
+              <GroupActivity groupId={groupId} />
+            </>
+          )}
+          {data.isMember && !hasAssignments && (
             <GroupOverview
               groupId={groupId}
               isAdmin={data.isAdmin}

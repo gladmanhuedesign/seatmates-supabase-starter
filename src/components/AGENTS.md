@@ -1,1 +1,2 @@
 - All-groups pages (`isAllGroupsPath`: /groups, /games, /trades) set All groups; global pages (`isGlobalPath`: chat, notifications, profile, admin) keep the last selection; Chat, bell and avatar sit apart from group nav. Why: global items never switch groups silently.
+- Group Home side column: progress panel until games are assigned, then Season scoreboard + Activity (`activity.server.ts`; claimers/pending trades shown only to people involved). Why: user choice; privacy.
