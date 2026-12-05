@@ -72,7 +72,7 @@ vi.mock("@tanstack/react-start", () => ({
     return chain;
   },
 }));
-vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/emulation-auth", () => ({ requireSupabaseAuth: {}, requireEmulationReadAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: h }));
 vi.mock("@/lib/access.server", () => ({
   MEMBER_ROLES: ["owner", "admin", "member"],

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,11 +24,6 @@ import { meQuery } from "@/lib/queries";
 import { changePassword, deleteAccount, updateSettings } from "@/lib/account.functions";
 import { errMsg } from "@/lib/format";
 
-const emailQuery = {
-  queryKey: ["auth-email"],
-  queryFn: async () => (await supabase.auth.getUser()).data.user?.email ?? null,
-};
-
 export const Route = createFileRoute("/_authenticated/profile_/settings")({
   staticData: { sitemap: false },
   head: () => ({
@@ -48,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/profile_/settings")({
 
 function SettingsPage() {
   const { data: me } = useSuspenseQuery(meQuery());
-  const { data: email } = useQuery(emailQuery);
+  const email = me.authEmail;
   const qc = useQueryClient();
   const saveSettings = useServerFn(updateSettings);
   const [f, setF] = useState({

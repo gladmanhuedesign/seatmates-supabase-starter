@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import {
@@ -95,7 +95,7 @@ export const expandOffer = createServerFn({ method: "POST" })
   });
 
 export const getOfferAudience = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid, offerId: uuid.optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId);
@@ -145,11 +145,11 @@ export const getOfferAudience = createServerFn({ method: "POST" })
   });
 
 export const getOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const me = context.userId;
-    await tickOffers([data.offerId], requestOrigin());
+    if (!context.emulating) await tickOffers([data.offerId], requestOrigin());
     const access = await canSeeOffer(data.offerId, me);
     if (!access.visible) return null;
     const { data: o } = await db
@@ -426,7 +426,7 @@ export const handoffStep = createServerFn({ method: "POST" })
 
 /** Holder's open offers for a game, so the offer form can hide seats already offered. */
 export const offeredSeats = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, [...MEMBER_ROLES, "friend"]);

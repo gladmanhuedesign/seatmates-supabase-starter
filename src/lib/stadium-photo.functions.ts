@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { findStadiumInteriorPhoto, findStadiumPhoto, type StadiumPhoto } from "./stadium-photo.server";
 
 export const getStadiumPhoto = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ teamName: z.string().min(1).max(100) }).parse(d))
   .handler(async ({ data }) => {
     try {
@@ -16,7 +16,7 @@ export const getStadiumPhoto = createServerFn({ method: "POST" })
   });
 
 export const getStadiumInteriorPhoto = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ teamName: z.string().min(1).max(100) }).parse(d))
   .handler(async ({ data, context }) => {
     try {

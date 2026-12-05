@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/emulation-auth";
 import { colorsFor, colorsFromRow } from "./team-colors";
 import { paletteForEdit, teamColorEditSchema } from "./team-color-editor";
 

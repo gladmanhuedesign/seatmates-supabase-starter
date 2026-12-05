@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ role: vi.fn(), upsert: vi.fn(), from: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => { const chain = { middleware: () => chain, inputValidator: () => chain, handler: (h: unknown) => h }; return chain; } }));
-vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
+vi.mock('@/lib/emulation-auth', () => ({ requireSupabaseAuth: {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from: mocks.from } }));
 import { manageStadiumPhoto } from '@/lib/stadium-photo-admin.functions';
 const roles = { select: () => roles, eq: () => roles, maybeSingle: mocks.role };

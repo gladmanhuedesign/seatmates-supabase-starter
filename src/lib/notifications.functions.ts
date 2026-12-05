@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 
 export type NotificationView = { id: string; kind: string; title: string; body: string; link: string | null; readAt: string | null; createdAt: string };
 
 export const getNotifications = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data } = await db

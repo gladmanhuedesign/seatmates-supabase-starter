@@ -1,11 +1,14 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getEmulatedUser } from "@/lib/emulation-state";
 
 /** Broadcasts carry no message data; every refresh still passes server access checks. */
 export function ChatRealtime() {
   const qc = useQueryClient();
   useEffect(() => {
+    // The real session cannot subscribe to another user's private channel; polling remains active.
+    if (getEmulatedUser()) return;
     let disposed = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let identity: string | null = null;

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import type { Tables } from "@/integrations/supabase/types";
 import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
@@ -221,7 +221,7 @@ async function createTradeRecord(input: {
 }
 
 export const getTrades = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId, MEMBER_ROLES);
@@ -341,7 +341,7 @@ export const getTrades = createServerFn({ method: "POST" })
   });
 
 export const getTrade = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ tradeId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const { trade, isAdmin } = await requireTradeAccess(data.tradeId, context.userId);

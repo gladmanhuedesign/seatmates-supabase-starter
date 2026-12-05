@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { sortTeamsByCity, waitlistEntrySchema } from "@/lib/waitlist-entry";
 
@@ -43,14 +43,14 @@ export const joinWaitlist = createServerFn({ method: "POST" })
   });
 
 export const amSiteAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     const { data } = await db.from("user_roles").select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
     return { admin: !!data };
   });
 
 export const listWaitlist = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     await assertSiteAdmin(context.userId);
     const { data } = await db

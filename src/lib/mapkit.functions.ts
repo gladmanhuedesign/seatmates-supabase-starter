@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, requireRole } from "./access.server";
 import { signMapkitToken } from "./mapkit.server";
@@ -8,7 +8,7 @@ import { signMapkitToken } from "./mapkit.server";
 const coord = { lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) };
 
 export const getMapkitToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async () => ({ token: await signMapkitToken() }));
 
 /** First lookup of a team's stadium location is cached on the team for everyone. */

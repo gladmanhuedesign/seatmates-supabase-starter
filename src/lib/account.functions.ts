@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 const handle = z.string().trim().max(80).optional().transform((v) => (v ? v : null));

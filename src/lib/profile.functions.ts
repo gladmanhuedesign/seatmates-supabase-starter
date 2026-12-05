@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 export const getMe = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     const { data } = await db.from("profiles").select("*").eq("id", context.userId).maybeSingle();
-    const row = data ?? (await db.from("profiles").insert({ id: context.userId }).select("*").single()).data;
+    const row = data ?? (context.emulating ? null : (await db.from("profiles").insert({ id: context.userId }).select("*").single()).data);
     if (!row) throw new Error("Couldn't load your profile");
     const { avatarUrlFor } = await import("./avatar.server");
-    return { ...row, avatar: await avatarUrlFor(row) };
+    const { data: identity } = await db.auth.admin.getUserById(context.userId);
+    return { ...row, avatar: await avatarUrlFor(row), authEmail: identity.user?.email ?? null };
   });
 
 const handle = z.string().trim().max(80).optional().transform((v) => (v ? v : null));

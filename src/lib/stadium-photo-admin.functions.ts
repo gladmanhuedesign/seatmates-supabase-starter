@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { requireSupabaseAuth } from '@/lib/emulation-auth';
 import { photoKeySchema, photoCandidateSchema, reusablePhotoLicense } from './stadium-photo-library';
 import { z } from 'zod';
 

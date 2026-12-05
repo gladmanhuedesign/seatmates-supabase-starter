@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { requestOrigin } from "./origin.server";
 import { lookingForSchema } from "./game-status";
@@ -11,7 +11,7 @@ const kindSchema = z.enum(["offer", "post", "swap"]);
 
 /** What one of your games is doing now, for the Offer or trade sheet. */
 export const getGameAction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, MEMBER_ROLES);

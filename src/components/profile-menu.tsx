@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { meQuery } from "@/lib/queries";
 import { amSiteAdmin } from "@/lib/waitlist.functions";
+import { setEmulatedUser } from "@/lib/emulation-state";
 
 /**
  * The Profile button in the top bar. It opens the same six choices the
@@ -37,6 +38,7 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
   const { data: admin } = useQuery({ queryKey: ["site-admin"], queryFn: () => check() });
 
   async function signOut() {
+    setEmulatedUser(null);
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();

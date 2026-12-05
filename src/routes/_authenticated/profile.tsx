@@ -19,11 +19,6 @@ import { MemberAvatar } from "@/components/member-avatar";
 import { meQuery } from "@/lib/queries";
 import { amSiteAdmin } from "@/lib/waitlist.functions";
 
-const emailQuery = {
-  queryKey: ["auth-email"],
-  queryFn: async () => (await supabase.auth.getUser()).data.user?.email ?? null,
-};
-
 export const Route = createFileRoute("/_authenticated/profile")({
   staticData: { sitemap: false },
   head: () => ({
@@ -43,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function ProfileHub() {
   const { data: me } = useSuspenseQuery(meQuery());
-  const { data: email } = useQuery(emailQuery);
+  const email = me.authEmail;
   const { data: admin } = useQuery({ queryKey: ["site-admin"], queryFn: () => check() });
   const qc = useQueryClient();
   const navigate = useNavigate();

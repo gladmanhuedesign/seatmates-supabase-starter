@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/emulation-auth";
 
 export type EmailPreview = { id: string; group: string; name: string; subject: string; html: string; text: string };
 

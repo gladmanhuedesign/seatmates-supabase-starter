@@ -10,6 +10,8 @@ import type {
   ConversationKind,
 } from "./chat-types";
 import { ensureConversation } from "./chat-writer.server";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { EMULATION_HEADER } from "./emulation-state";
 
 export type ConversationRow = Tables<"conversations">;
 
@@ -84,7 +86,8 @@ export async function readThread(
 ): Promise<ChatThreadView> {
   const access = await requireThreadAccess(conversation, userId);
   const { otherUserId } = access;
-  await db
+  const emulating = !!getRequestHeader(EMULATION_HEADER);
+  if (!emulating) await db
     .from("chat_settings")
     .upsert(
       { conversation_id: conversation.id, user_id: userId },
@@ -134,7 +137,7 @@ export async function readThread(
     ? 0
     : mapped.filter((m) => m.senderId !== userId && new Date(m.createdAt).getTime() > lastRead)
         .length;
-  if (!before) await db
+  if (!before && !emulating) await db
     .from("chat_settings")
     .update({ last_read_at: new Date().toISOString() })
     .eq("conversation_id", conversation.id)

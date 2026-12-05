@@ -1,5 +1,10 @@
 # Roadmap
 
+## Admin user emulation
+- [x] Platform-admin user picker, effective-identity reads, persistent banner and one-click exit
+- [x] Verify authorization and read-only boundaries (269 regression tests passed); desktop/phone banner and exit checked
+- [ ] Signed-in user-switching walkthrough — requires a test session from the external Supabase project
+
 ## Legal pages
 - [x] Add supplied Privacy Policy and Terms unchanged, plus approved website analytics/hosting disclosure
 - [x] Public server-rendered legal pages, sitemap/metadata/anchors, and requested footer/account/claim/join/help links

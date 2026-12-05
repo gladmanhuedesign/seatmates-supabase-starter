@@ -1,6 +1,8 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 import type { ConversationKind } from "./chat-types";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import { EMULATION_HEADER } from "./emulation-state";
 
 export async function ensureConversation(input: {
   groupId: string;
@@ -20,6 +22,12 @@ export async function ensureConversation(input: {
   };
   const existing = await find();
   if (existing.data) return existing.data;
+  // Empty chats are represented without creating records while inspecting another identity.
+  if (getRequestHeader(EMULATION_HEADER)) return {
+    id: input.handoffId ?? input.offerId ?? input.groupId, group_id: input.groupId,
+    kind: input.kind, offer_id: input.offerId ?? null, handoff_id: input.handoffId ?? null,
+    created_at: new Date().toISOString(), direct_key: null,
+  };
   const { data, error } = await db
     .from("conversations")
     .insert({

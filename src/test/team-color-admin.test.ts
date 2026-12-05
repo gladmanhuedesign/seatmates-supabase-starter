@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start", () => ({
     return chain;
   },
 }));
-vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/emulation-auth", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
 import { listAdminTeamColors, saveAdminTeamColors } from "@/lib/team-color-admin.functions";
 import type { TeamColorEdit } from "@/lib/team-color-editor";

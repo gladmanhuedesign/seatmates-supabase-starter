@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ role: vi.fn(), from: vi.fn(), userFrom: vi.fn(
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
   const chain = { middleware: () => chain, inputValidator: () => chain, handler: (handler: unknown) => handler }; return chain;
 } }));
-vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
+vi.mock('@/lib/emulation-auth', () => ({ requireSupabaseAuth: {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from: mocks.from } }));
 vi.mock('@/lib/stadium-photo-library.server', () => ({ checkTeamPhotos: mocks.check }));
 import { manageStadiumPhoto, listAdminStadiumPhotos, uploadStadiumPhoto, searchStadiumPhotos, chooseStadiumPhoto } from '@/lib/stadium-photo-admin.functions';

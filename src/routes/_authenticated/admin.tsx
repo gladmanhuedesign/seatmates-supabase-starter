@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.functions";
 import { AdminTeams } from "@/components/admin-teams";
 import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
+import { EmulationPicker } from "@/components/emulation-controls";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
-  const [section, setSection] = useState<"waitlist" | "teams">("waitlist");
+  const [section, setSection] = useState<"waitlist" | "teams" | "emulation">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
@@ -48,8 +49,9 @@ function AdminPage() {
     <div role="tablist" aria-label="Admin sections" className="mt-5 flex flex-wrap gap-2 border-b pb-3">
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
       <Button role="tab" aria-selected={section === "teams"} variant={section === "teams" ? "default" : "ghost"} onClick={() => setSection("teams")}>Teams</Button>
+      <Button role="tab" aria-selected={section === "emulation"} variant={section === "emulation" ? "default" : "ghost"} onClick={() => setSection("emulation")}>Emulate user</Button>
     </div>
-    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : <AdminTeams />}</div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "teams" ? <AdminTeams /> : <EmulationPicker />}</div>
   </AppShell>;
 }
 

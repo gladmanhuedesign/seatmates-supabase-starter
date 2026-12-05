@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { groupsQuery, meQuery } from "./queries";
 import { setLastGroup } from "./nav.functions";
+import { getEmulatedUser } from "./emulation-state";
 
 const KEY = "rowbird:last-group";
+const groupStorage = () => getEmulatedUser() ? window.sessionStorage : window.localStorage;
 
 function useHydrated() {
   const [ready, setReady] = useState(false);
@@ -15,7 +17,7 @@ function useHydrated() {
 
 export function readStoredGroup(): string | null {
   try {
-    return window.localStorage.getItem(KEY);
+    return groupStorage().getItem(KEY);
   } catch {
     return null;
   }
@@ -50,11 +52,11 @@ export function useCurrentGroup(explicit?: string | null) {
   useEffect(() => {
     if (!fromPage || !known(fromPage)) return;
     try {
-      window.localStorage.setItem(KEY, fromPage);
+      groupStorage().setItem(KEY, fromPage);
     } catch {
       // Private mode: the profile still remembers it.
     }
-    if (me && me.last_group_id !== fromPage) void remember({ data: { groupId: fromPage } }).catch(() => {});
+    if (!getEmulatedUser() && me && me.last_group_id !== fromPage) void remember({ data: { groupId: fromPage } }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromPage, groups, me?.last_group_id]);
 
@@ -84,18 +86,18 @@ export function useAllGroupsView(pathname: string, groupCount: number, hasExplic
   const global = isGlobalPath(pathname) && !hasExplicitGroup;
   useEffect(() => {
     if (global) return;
-    try { window.localStorage.setItem(ALL_KEY, onAll ? "1" : "0"); } catch { /* private mode */ }
+    try { groupStorage().setItem(ALL_KEY, onAll ? "1" : "0"); } catch { /* private mode */ }
   }, [onAll, global]);
   if (groupCount < 2) return false;
   if (onAll) return true;
   if (!global || !hydrated) return false;
-  try { return window.localStorage.getItem(ALL_KEY) === "1"; } catch { return false; }
+  try { return groupStorage().getItem(ALL_KEY) === "1"; } catch { return false; }
 }
 
 /** Picking a group from a global page: remember it and leave All groups. */
 export function rememberGroupSelection(groupId: string) {
   try {
-    window.localStorage.setItem(KEY, groupId);
-    window.localStorage.setItem(ALL_KEY, "0");
+    groupStorage().setItem(KEY, groupId);
+    groupStorage().setItem(ALL_KEY, "0");
   } catch { /* private mode */ }
 }

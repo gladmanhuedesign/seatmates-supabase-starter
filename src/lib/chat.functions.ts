@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { canSeeOffer, MEMBER_ROLES, profileNames, requireRole } from "./access.server";
 import { directBlockState, listChatInbox, readThread, reportsForGroup, requireThreadAccess } from "./chat.server";
@@ -10,7 +10,7 @@ import { conversationKindForRecipients, directConversationKey, directMessageBloc
 const uuid = z.string().uuid();
 
 export const getGroupChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId, MEMBER_ROLES);
@@ -22,11 +22,11 @@ export const getGroupChat = createServerFn({ method: "POST" })
   });
 
 export const getChatInbox = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => listChatInbox(context.userId));
 
 export const getConversationChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ conversationId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: conversation } = await db
@@ -39,7 +39,7 @@ export const getConversationChat = createServerFn({ method: "POST" })
   });
 
 export const getChatMembers = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, MEMBER_ROLES);
@@ -61,7 +61,7 @@ export const getChatMembers = createServerFn({ method: "POST" })
   });
 
 export const getOlderChatMessages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ conversationId: uuid, beforeId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: conversation } = await db.from("conversations").select("*").eq("id", data.conversationId).single();
@@ -152,7 +152,7 @@ export const startChat = createServerFn({ method: "POST" })
   });
 
 export const getOfferChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ offerId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const access = await canSeeOffer(data.offerId, context.userId);
@@ -302,7 +302,7 @@ export const setUserBlock = createServerFn({ method: "POST" })
   });
 
 export const getBlockedUsers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     const { data } = await db
       .from("user_blocks")

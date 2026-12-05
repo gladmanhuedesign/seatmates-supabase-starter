@@ -1,7 +1,7 @@
 import { gameActionState, parseLookingFor, visibleBoardPosts } from "./game-status";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth, requireEmulationReadAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { MEMBER_ROLES, profileNames, requireRole, tickGroupOffers, type Role } from "./access.server";
 import { awayGamesForTeam, ensureFreshSchedule, syncTeamGames, syncTeams } from "./schedule.server";
@@ -94,18 +94,18 @@ async function duesOwedForUser(userId: string, groupIds?: string[]) {
 }
 
 export const getGroups = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => groupListForUser(context.userId));
 
 /** Home screen: groups, my upcoming seats, offers to me, and handoff steps waiting on me. */
 export const getHome = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .handler(async ({ context }) => {
     const me = context.userId;
     const groups = await groupListForUser(me);
     const groupIds = groups.map((g) => g.id);
     // Offer clock checks run alongside Home's reads instead of in front of them.
-    const tickP = tickGroupOffers(groupIds, requestOrigin());
+    const tickP = context.emulating ? Promise.resolve() : tickGroupOffers(groupIds, requestOrigin());
 
     const draftsNow = Date.now();
     const draftGroups = groups.filter((group) => group.roles.some((role) => MEMBER_ROLES.includes(role)));
@@ -119,7 +119,7 @@ export const getHome = createServerFn({ method: "GET" })
       const status = draftStatus.get(group.id);
       return group.assignMethod === "draft" && status !== "open" && status !== "complete" && scheduledDraftDue(group.draftScheduledAt, draftsNow);
     });
-    if (needsStartCheck) {
+    if (needsStartCheck && !context.emulating) {
       await db.rpc("tick_scheduled_drafts");
       draftRows = await readDraftStatuses();
       draftStatus = new Map(draftRows.map((draft) => [draft.group_id, draft.status]));
@@ -287,7 +287,7 @@ export const getHome = createServerFn({ method: "GET" })
   });
 
 export const listTeams = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ sport: z.enum(["mlb", "nba", "nhl"]) }).parse(d))
   .handler(async ({ data }) => {
     const sport = data.sport as Sport;
@@ -325,7 +325,7 @@ async function planGameRows(groupId: string): Promise<AssignGame[]> {
 
 /** Home games for a team, for the game picker before a group exists. */
 export const listTeamGames = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ teamId: uuid }).parse(d))
   .handler(async ({ data }) => {
     await ensureFreshSchedule(data.teamId);
@@ -513,7 +513,7 @@ export const joinGroup = createServerFn({ method: "POST" })
 
 /** Road games for the group's team, shown greyed on the calendar for context. Members only. */
 export const getAwayGames = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
@@ -524,7 +524,7 @@ export const getAwayGames = createServerFn({ method: "POST" })
 
 /** Everything a group screen needs. Friends get the group's name and their own seats only. */
 export const getGroup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const myRoles = await requireRole(data.groupId, context.userId);
@@ -532,7 +532,7 @@ export const getGroup = createServerFn({ method: "POST" })
     const isAdmin = myRoles.includes("admin") || myRoles.includes("owner");
     const { data: group } = await db.from("groups").select("*, teams(id, name, logo, code, league_id, primary_color, secondary_color, pill_border_color, pill_background_color, pill_text_color, games_synced_at, venue_lat, venue_lng)").eq("id", data.groupId).single();
     if (!group) throw new Error("Group not found");
-    if (group.assign_method === "draft" && scheduledDraftDue(group.draft_scheduled_at)) await db.rpc("tick_scheduled_drafts");
+    if (!context.emulating && group.assign_method === "draft" && scheduledDraftDue(group.draft_scheduled_at)) await db.rpc("tick_scheduled_drafts");
     const t0 = Date.now();
     const groupTeam = group.teams as unknown as { league_id: number | null } | null;
 
@@ -549,8 +549,8 @@ export const getGroup = createServerFn({ method: "POST" })
       return { ids, games: group.plan_type === "subset" ? (games ?? []).filter((g) => idSet.has(g.id)) : games ?? [] };
     });
     const [, , { data: pkg }, { data: members }, { data: roles }, { ids: selectedGameIds, games: planGames }, { data: holdings }, { data: offers }, { data: prefRows }, { data: invitations }, { data: reservations }, { data: draftRow }, names, { data: oppRows }] = await Promise.all([
-      ensureFreshSchedule(group.team_id),
-      tickGroupOffers([data.groupId], requestOrigin()),
+      context.emulating ? Promise.resolve() : ensureFreshSchedule(group.team_id),
+      context.emulating ? Promise.resolve() : tickGroupOffers([data.groupId], requestOrigin()),
       db.from("packages").select("*").eq("group_id", data.groupId).maybeSingle(),
       membersP,
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
@@ -814,7 +814,7 @@ export const resyncSchedule = createServerFn({ method: "POST" })
   });
 
 export const getLedger = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId, ["admin", "owner"]);
@@ -923,12 +923,14 @@ export const startDraft = createServerFn({ method: "POST" })
   });
 
 export const getDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
-    await db.rpc("tick_scheduled_drafts");
-    await tickPickClock();
+    if (!context.emulating) {
+      await db.rpc("tick_scheduled_drafts");
+      await tickPickClock();
+    }
     const { data: draft } = await db.from("drafts").select("*").eq("group_id", data.groupId).maybeSingle();
     const { data: schedule } = await db.from("groups").select("draft_scheduled_at, draft_start_error").eq("id", data.groupId).single();
     if (!draft) return { draft: null as null | DraftView, scheduledAt: schedule?.draft_scheduled_at ?? null, startError: schedule?.draft_start_error ?? null };
@@ -1044,7 +1046,7 @@ const contactInput = z
   .refine((c) => c.email !== "" || c.phone !== "", { message: "Add an email or phone number" });
 
 export const getCircles = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     const roles = await requireRole(data.groupId, context.userId);
@@ -1221,7 +1223,7 @@ export const startAssignment = createServerFn({ method: "POST" })
 
 // Private starred games per member (draft watchlist). Only the member sees their own.
 export const getFavorites = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireRole(data.groupId, context.userId);

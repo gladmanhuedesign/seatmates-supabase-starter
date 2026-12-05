@@ -223,3 +223,9 @@ html {
 .legal-document h2 a { color: inherit; text-decoration: none; }
 .legal-document h2 a:hover { text-decoration: underline; }
 @media (max-width: 640px) { .legal-document h1 { font-size: 2rem; } }
+
+/* Reserve the measured banner height, including full-screen chat and draft rooms. */
+body.emulation-active { padding-top: var(--emulation-banner-height, 0px); }
+.emulation-active .sticky.top-0 { top: var(--emulation-banner-height, 0px); }
+.emulation-active .fixed.inset-0 { top: var(--emulation-banner-height, 0px); }
+.emulation-active .fixed.inset-0.h-dvh { height: calc(100dvh - var(--emulation-banner-height, 0px)); }

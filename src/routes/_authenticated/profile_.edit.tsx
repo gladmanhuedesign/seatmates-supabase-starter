@@ -13,6 +13,7 @@ import { meQuery } from "@/lib/queries";
 import { clearAvatar, setAvatarPath, updateProfile } from "@/lib/profile.functions";
 import { avatarPathFor, makeAvatarBlob } from "@/lib/avatar-upload";
 import { errMsg } from "@/lib/format";
+import { getEmulatedUser } from "@/lib/emulation-state";
 
 export const Route = createFileRoute("/_authenticated/profile_/edit")({
   staticData: { sitemap: false },
@@ -63,6 +64,7 @@ function EditProfilePage() {
 
   async function onPick(file: File | undefined) {
     if (!file) return;
+    if (getEmulatedUser()) { toast.error("Emulation is read-only. Exit emulation to change photos."); return; }
     setUploading(true);
     try {
       const blob = await makeAvatarBlob(file);
