@@ -179,13 +179,14 @@ export const getOffer = createServerFn({ method: "POST" })
     const contactInvites = canSeeContacts
       ? ((await db
           .from("offer_contact_invites")
-          .select("contact_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name)")
+          .select("contact_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name, owner_user_id)")
           .eq("offer_id", data.offerId)
           .order("created_at")).data ?? []).map((r) => {
-          const c = r.circle_contacts as unknown as { first_name: string; last_name: string } | null;
+          const c = r.circle_contacts as unknown as { first_name: string; last_name: string; owner_user_id: string } | null;
           return {
             contactId: r.contact_id,
             name: c ? `${c.first_name} ${c.last_name}` : "Contact",
+            isInner: c?.owner_user_id === o.holder_id,
             status: r.claimed_at ? "claimed" : r.passed_at ? "passed" : r.viewed_at ? "viewed" : "sent",
           } as const;
         })

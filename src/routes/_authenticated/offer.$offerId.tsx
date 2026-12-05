@@ -9,6 +9,7 @@ import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell
 import { TeamBadge } from "@/components/team-badge";
 import { ChatPanel } from "@/components/chat-panel";
 import { OfferRecipientPicker } from "@/components/offer-recipient-picker";
+import { MemberAvatar } from "@/components/member-avatar";
 import { Button } from "@/components/ui/button";
 import { offerAudienceQuery, offerChatQuery, offerQuery } from "@/lib/queries";
 import { awardOffer, claimOffer, expandOffer, handoffStep, makeOfferFree, offerToNextGroup, withdrawOffer, type getOffer } from "@/lib/offers.functions";
@@ -170,44 +171,7 @@ function OfferPage() {
             )}
           </Section>
           <Section title="Who's heard">
-            <ol className="space-y-1.5">
-              {o.tiers.map((t) => (
-                <li key={t.idx} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${t.opened ? "bg-card" : "bg-muted text-muted-foreground"}`}>
-                  <span className="font-mono text-xs">{t.idx + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t.label}</span>
-                    {t.opened && t.people.length > 0 && (
-                      <details className="mt-1 text-xs text-muted-foreground">
-                        <summary className="cursor-pointer font-semibold">View people</summary>
-                        <p className="mt-1">{t.people.map((p) => p.name).join(", ")}</p>
-                      </details>
-                    )}
-                  </div>
-                  <span>{t.count} {t.count === 1 ? "person" : "people"}</span>
-                  {t.idx === o.currentTier && o.tierDeadline && o.claims.length === 0 && <span className="text-xs text-accent">next in {timeLeft(o.tierDeadline).replace(" left", "")}</span>}
-                  {t.opened && t.idx !== o.currentTier && <Check className="size-4 text-primary" />}
-                </li>
-              ))}
-            </ol>
-            {o.contactInvites.length > 0 && (
-              <div className="mt-3 rounded-lg border bg-card px-3 py-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 font-semibold">Your inner circle (personal links)</span>
-                  <span>{o.contactInvites.length} {o.contactInvites.length === 1 ? "person" : "people"}</span>
-                  <Check className="size-4 shrink-0 text-primary" />
-                </div>
-                <ul className="mt-2 space-y-1">
-                  {o.contactInvites.map((c) => (
-                    <li key={c.contactId} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="min-w-0 truncate">{c.name}</span>
-                      <span className={`shrink-0 ${c.status === "claimed" ? "text-primary" : "text-muted-foreground"}`}>
-                        {{ claimed: "Wants it", passed: "Passed", viewed: "Opened", sent: "Sent" }[c.status]}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <HeardAudience offer={o} />
             {(() => {
               const next = o.status === "open" ? o.tiers.find((t) => t.idx === o.currentTier + 1) : undefined;
               return next && o.isHolder ? (
@@ -234,6 +198,69 @@ function OfferPage() {
         </>
       )}
     </AppShell>
+  );
+}
+
+function HeardAudience({ offer }: { offer: OfferData }) {
+  const isWide = (label: string) => /outer|group-wide|members.*inner/i.test(label);
+  const directTiers = offer.tiers.filter((t) => !isWide(t.label));
+  const directIds = new Set(directTiers.flatMap((t) => t.people.map((p) => p.userId)));
+  const groups = [
+    { label: "Your inner circle", tiers: directTiers.filter((t) => /inner/i.test(t.label)), contacts: offer.contactInvites.filter((c) => c.isInner), collapsible: false },
+    { label: "Group members", tiers: directTiers.filter((t) => !/inner/i.test(t.label)), contacts: [], collapsible: false },
+    { label: "Group-wide circle", tiers: offer.tiers.filter((t) => isWide(t.label)), contacts: offer.contactInvites.filter((c) => !c.isInner), collapsible: true },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {groups.map((group) => {
+        const people = group.tiers.flatMap((t) => t.opened ? t.people : [])
+          .filter((p) => !group.collapsible || !directIds.has(p.userId));
+        const uniquePeople = [...new Map(people.map((p) => [p.userId, p])).values()];
+        if (!group.tiers.length && !group.contacts.length) return null;
+        const count = uniquePeople.length + group.contacts.length;
+        const heading = (
+          <span className="flex items-center justify-between gap-3">
+            <span className="font-semibold">{group.label}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{count} {count === 1 ? "person" : "people"}</span>
+          </span>
+        );
+        const names = (
+          <ul className="mt-2 space-y-2">
+            {uniquePeople.map((person) => (
+              <li key={person.userId} className="flex items-center gap-3 text-sm">
+                <MemberAvatar name={person.name} size={28} />
+                <span className="min-w-0 flex-1 break-words font-medium">{person.name}</span>
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Offered</span>
+              </li>
+            ))}
+            {group.contacts.map((contact) => (
+              <li key={contact.contactId} className="flex items-center gap-3 text-sm">
+                <MemberAvatar name={contact.name} size={28} />
+                <span className="min-w-0 flex-1 break-words font-medium">{contact.name}</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${contact.status === "passed" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                  {{ claimed: "Wants it", passed: "Passed", viewed: "Opened", sent: "Offered" }[contact.status]}
+                </span>
+              </li>
+            ))}
+            {group.tiers.filter((t) => !t.opened).map((t) => (
+              <li key={t.idx} className="text-xs text-muted-foreground">Not offered yet · {t.count} {t.count === 1 ? "person" : "people"}</li>
+            ))}
+          </ul>
+        );
+        return group.collapsible ? (
+          <details key={group.label} className="border-t pt-3">
+            <summary className="cursor-pointer text-sm">{heading}</summary>
+            {names}
+          </details>
+        ) : (
+          <div key={group.label} className="text-sm">
+            {heading}
+            {names}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
