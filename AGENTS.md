@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Rowbird architecture rules
-- Admin emulation keeps the real bearer session and validates its platform role for each effective-identity read; mutations reject emulation, identity changes reload to discard caches, and private realtime remains on polling. Why: inspect target permissions without granting their role to the caller or modifying their data.
+- Admin emulation keeps the real bearer session and validates its platform role on every call; verified admins act fully as the target (real changes allowed, server-logged) except account deletion and browser-session uploads. Identity changes reload to discard caches; private realtime stays on polling. Why: user chose full interactive testing as other members.
 - Standalone pages use non-nested route names (e.g. groups_.new). Why: directory pages do not render child outlets.
 - Home group tiles reuse the stadium-photo query/cache and keep Commons attribution outside the group link. Why: reuse venue photos without nested links.
 - Scan lazy routes and shared controls during Vite dependency optimization; explicitly include controls implicated in reloads. Why: discovering dependencies during navigation reloads the preview and aborts in-flight server calls.

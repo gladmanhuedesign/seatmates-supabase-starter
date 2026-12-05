@@ -54,7 +54,7 @@ export function EmulationBanner() {
   if (!user) return null;
   function exit() { setEmulatedUser(null); window.location.assign("/admin"); }
   return <div ref={banner} role="status" className="fixed inset-x-0 top-0 z-[100] flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-accent bg-background px-4 py-3 text-foreground">
-    <div className="flex min-w-0 items-center gap-2"><Users className="size-4 shrink-0 text-accent" /><MemberAvatar name={user.name} avatar={user.avatar} size={24} /><span className="break-words text-sm">Viewing as <strong>{user.name}</strong> <span className="text-accent">· Read-only</span></span></div>
+    <div className="flex min-w-0 items-center gap-2"><Users className="size-4 shrink-0 text-accent" /><MemberAvatar name={user.name} avatar={user.avatar} size={24} /><span className="break-words text-sm">Viewing as <strong>{user.name}</strong> <span className="text-accent">· Changes are real</span></span></div>
     <Button size="sm" variant="outline" onClick={exit}><LogOut className="size-4" />Exit emulation</Button>
   </div>;
 }

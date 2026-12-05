@@ -64,7 +64,7 @@ function EditProfilePage() {
 
   async function onPick(file: File | undefined) {
     if (!file) return;
-    if (getEmulatedUser()) { toast.error("Emulation is read-only. Exit emulation to change photos."); return; }
+    if (getEmulatedUser()) { toast.error("Photo uploads aren't available while emulating. Exit emulation to change photos."); return; }
     setUploading(true);
     try {
       const blob = await makeAvatarBlob(file);

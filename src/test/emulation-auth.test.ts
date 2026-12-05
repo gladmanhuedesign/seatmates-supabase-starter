@@ -46,10 +46,10 @@ describe("effective identity boundary", () => {
     await expect(read(invocation(true, true).input)).rejects.toThrow("Only platform admins");
     expect(mocks.profileRead).not.toHaveBeenCalled();
   });
-  it("blocks mutation handlers even for a verified platform admin", async () => {
+  it("lets a verified platform admin run mutations as the target", async () => {
     const { input, next } = invocation(true);
-    await expect(mutate(input)).rejects.toThrow("read-only");
-    expect(next).not.toHaveBeenCalled();
+    await mutate(input);
+    expect(next).toHaveBeenCalledWith({ context: { userId: target, emulating: true } });
   });
   it("rejects deleted targets without executing their read", async () => {
     mocks.exists = false;

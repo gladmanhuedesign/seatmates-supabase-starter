@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/lib/emulation-auth";
+import { requireSupabaseAuth, requireNoEmulationAuth } from "@/lib/emulation-auth";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 
 const handle = z.string().trim().max(80).optional().transform((v) => (v ? v : null));
@@ -79,7 +79,7 @@ export const changePassword = createServerFn({ method: "POST" })
  * left with nobody able to run it.
  */
 export const deleteAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireNoEmulationAuth])
   .inputValidator((d) => z.object({ confirmEmail: z.string().trim().email().max(200) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: userRow, error: userErr } = await db.auth.admin.getUserById(context.userId);

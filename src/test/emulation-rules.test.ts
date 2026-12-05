@@ -9,9 +9,12 @@ describe("platform admin emulation", () => {
     expect(() => assertEmulationAllowed(true, false, true)).toThrow("no longer available");
   });
   it("permits verified admins to inspect existing users", () => {
-    expect(() => assertEmulationAllowed(true, true, true)).not.toThrow();
+    expect(() => assertEmulationAllowed(true, true)).not.toThrow();
   });
-  it("blocks real mutations during inspection", () => {
-    expect(() => assertEmulationAllowed(true, true, false)).toThrow("read-only");
+  it("permits verified admins to make real changes as the user", () => {
+    expect(() => assertEmulationAllowed(true, true, false)).not.toThrow();
+  });
+  it("blocks account deletion while emulating", () => {
+    expect(() => assertEmulationAllowed(true, true, true)).toThrow("Account deletion");
   });
 });
