@@ -65,10 +65,8 @@ export function GuideTemplateRequest() {
           <input id="guide-email" name="email" type="email" autoComplete="email" required maxLength={200} placeholder="you@example.com" className={INPUT_CLASS} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="guide-team">Team <span className="font-normal text-muted-foreground">(optional)</span></Label>
-          <div id="guide-team">
-            <WaitlistTeamPicker teams={teams.data ?? []} value={teamId} onSelect={(id, custom) => { setTeamId(id); setCustomTeam(id === OTHER_TEAM ? (custom ?? "") : ""); }} />
-          </div>
+          <Label htmlFor="wl-team">Team <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <WaitlistTeamPicker teams={teams.data ?? []} value={teamId} onSelect={(id, custom) => { setTeamId(id); setCustomTeam(id === OTHER_TEAM ? (custom ?? "") : ""); }} />
         </div>
         {teamId === OTHER_TEAM && (
           <div className="space-y-1.5">

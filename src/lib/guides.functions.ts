@@ -21,14 +21,13 @@ export const requestGuideTemplate = createServerFn({ method: "POST" })
       if (error) throw error;
       if (!requestId) return { status: "already" };
 
-      const [{ sendEmail }, { renderEmail, guideTemplateEmail }, { requestOrigin }] = await Promise.all([
+      const [{ sendEmail }, { renderEmail, guideTemplateEmail }] = await Promise.all([
         import("./email.server"),
         import("./email-templates.server"),
-        import("./origin.server"),
       ]);
       const content = renderEmail(
         guideTemplateEmail({ sheetUrl: GUIDE_TEMPLATE_SHEET_URL || null, downloadPath: GUIDE_TEMPLATE_DOWNLOAD_PATH }),
-        { origin: requestOrigin() ?? "https://rowbird.app" },
+        { origin: "https://rowbird.app" },
       );
       const sent = await sendEmail({
         to: data.email,
