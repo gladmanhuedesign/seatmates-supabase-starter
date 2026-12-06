@@ -34,6 +34,7 @@ export const joinWaitlist = createServerFn({ method: "POST" })
       team_id: data.team_id ?? null,
       custom_team: data.team_id ? null : (data.custom_team ?? null),
       custom_league: data.team_id ? null : (data.custom_league ?? null),
+      source: data.source ?? null,
     });
     if (error) {
       console.error("[waitlist] insert failed", error.message);
@@ -55,7 +56,7 @@ export const listWaitlist = createServerFn({ method: "GET" })
     await assertSiteAdmin(context.userId);
     const { data } = await db
       .from("waitlist")
-      .select("id, first_name, last_name, email, group_size, status, approved_at, created_at, custom_team, custom_league, teams(name, league_id)")
+      .select("id, first_name, last_name, email, group_size, status, approved_at, created_at, custom_team, custom_league, source, teams(name, league_id)")
       .order("created_at", { ascending: false });
     return (data ?? []).map((r) => {
       const team = r.teams as unknown as { name: string; league_id: number } | null;
@@ -67,6 +68,7 @@ export const listWaitlist = createServerFn({ method: "GET" })
         status: r.status as "waiting" | "approved",
         approvedAt: r.approved_at,
         createdAt: r.created_at,
+        source: r.source,
         team: team
           ? `${team.name} (${LEAGUES[team.league_id] ?? ""})`
           : r.custom_team

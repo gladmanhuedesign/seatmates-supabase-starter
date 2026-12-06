@@ -25,6 +25,7 @@ Rowbird is operated by Dan Corcoran, an individual based in Michigan, USA ("we",
 - **Messages and reports:** group chat messages, offer threads and direct messages, plus any reports, blocks or mutes you make.
 - **People you add:** when you add someone to your circle or invite them to a group, you give us their name and email address and/or phone number. See "Information about people who aren't Rowbird users" below.
 - **Waitlist details:** if you join the waitlist, your name, email, team, how many people share your tickets, and anything you type in the "other team" field.
+- **Template requests:** if you ask us to email you the season-ticket draft template, your email address, your team if you choose one, and whether you'd like occasional updates. We only send updates if you tick the box, and every update has an unsubscribe link.
 - **Support messages:** anything you send us when you contact us.
 
 ### Information from your device (iOS app)
@@ -116,6 +117,7 @@ If you received a message from Rowbird and don't want any more, reply STOP to te
 - **Account information** is kept while your account is open.
 - **When you delete your account,** we delete your profile, contact details, payment handles, profile photo, circle contacts and preferences. Some records are shared with other people and are needed to keep their group history accurate, such as chat messages you posted, ledger entries, and completed trades and handoffs. These are kept but no longer linked to your name or account.
 - **Waitlist entries** are kept until you're approved, until the waitlist closes, or until you ask us to remove them.
+- **Template requests** are kept until you ask us to remove them.
 - **Technical logs** are kept by our providers for a limited period for security and troubleshooting.
 - We may keep information longer when the law requires it, or to resolve disputes and enforce our Terms.
 

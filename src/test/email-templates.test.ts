@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offerToContactEmail, renderEmail } from "@/lib/email-templates.server";
+import { guideTemplateEmail, offerToContactEmail, renderEmail } from "@/lib/email-templates.server";
 
 describe("email templates", () => {
   const body = offerToContactEmail({
@@ -25,5 +25,20 @@ describe("email templates", () => {
   });
   it("names the holder in the subject", () => {
     expect(email.subject).toBe("<b>Mike</b> offered you a Detroit Red Wings game");
+  });
+
+  it("renders the guide template email with Sheets and Excel links", () => {
+    const content = renderEmail(guideTemplateEmail({ sheetUrl: "https://docs.google.com/spreadsheets/d/abc/copy", downloadPath: "/downloads/rowbird-season-ticket-draft-template.xlsx" }));
+    expect(content.subject).toBe("Your season-ticket draft template");
+    expect(content.html).toContain("Make a copy in Google Sheets");
+    expect(content.html).toContain('href="https://docs.google.com/spreadsheets/d/abc/copy"');
+    expect(content.html).toContain('href="https://rowbird.app/downloads/rowbird-season-ticket-draft-template.xlsx"');
+    expect(content.text).toContain("Or download it for Excel: https://rowbird.app/downloads/rowbird-season-ticket-draft-template.xlsx");
+  });
+
+  it("omits the Sheets button until its URL is configured", () => {
+    const content = renderEmail(guideTemplateEmail({ downloadPath: "/downloads/rowbird-season-ticket-draft-template.xlsx" }));
+    expect(content.html).not.toContain("Make a copy in Google Sheets");
+    expect(content.html).toContain("Or download it for Excel");
   });
 });

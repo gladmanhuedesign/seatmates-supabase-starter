@@ -63,6 +63,7 @@ async function buildPreviews(): Promise<EmailPreview[]> {
       ["draft-soon", "Group", "Draft starting soon", t.draftSoonEmail({ groupName: "Hockeytown Crew", startsAt: "2026-12-10T00:30:00Z", draftPath: "/g/demo/draft", timeZone: "America/Detroit" }), reason],
       ["game-soon", "Group", "Your game is in 2 days", t.gameSoonEmail({ game, seatLine: seat, gamePath: "/g/demo" }), reason],
       ["waitlist", "Account", "Waitlist approved", t.waitlistApprovedEmail({ firstName: "Jen", signupPath: "/auth?approved=demo" }), null],
+      ["guide-template", "Guides", "Season-ticket draft template", t.guideTemplateEmail({ sheetUrl: "https://docs.google.com/spreadsheets/d/demo/copy", downloadPath: "/downloads/rowbird-season-ticket-draft-template.xlsx" }), null],
       ["generic", "Other", "Any other notification", t.genericEmail({ title: "Your dues payment was recorded", body: "$250.00 marked as received.", link: "/home" }), reason],
     ];
     return list.map(([id, group, name, body, why]) => ({ id, group, name, ...t.renderEmail(body, { origin, reason: why }) }));

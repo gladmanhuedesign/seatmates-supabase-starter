@@ -9,6 +9,7 @@ import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.fun
 import { AdminTeams } from "@/components/admin-teams";
 import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
 import { EmulationPicker } from "@/components/emulation-controls";
+import { AdminGuideRequests } from "@/components/admin-guide-requests";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
 const waitlistQuery = queryOptions({ queryKey: ["waitlist"], queryFn: () => listWaitlist() });
@@ -17,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Admin — Rowbird" },
-    { name: "description", content: "Manage Rowbird waitlist approvals, team colors and stadium photos." },
+    { name: "description", content: "Manage Rowbird waitlist approvals, guide template requests, team colors and stadium photos." },
     { property: "og:title", content: "Admin — Rowbird" },
-    { property: "og:description", content: "Manage Rowbird waitlist approvals, team colors and stadium photos." },
+    { property: "og:description", content: "Manage Rowbird waitlist approvals, guide template requests, team colors and stadium photos." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
-  const [section, setSection] = useState<"waitlist" | "teams" | "emulation">("waitlist");
+  const [section, setSection] = useState<"waitlist" | "teams" | "requests" | "emulation">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
@@ -49,9 +50,10 @@ function AdminPage() {
     <div role="tablist" aria-label="Admin sections" className="mt-5 flex flex-wrap gap-2 border-b pb-3">
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
       <Button role="tab" aria-selected={section === "teams"} variant={section === "teams" ? "default" : "ghost"} onClick={() => setSection("teams")}>Teams</Button>
+      <Button role="tab" aria-selected={section === "requests"} variant={section === "requests" ? "default" : "ghost"} onClick={() => setSection("requests")}>Template requests</Button>
       <Button role="tab" aria-selected={section === "emulation"} variant={section === "emulation" ? "default" : "ghost"} onClick={() => setSection("emulation")}>Emulate user</Button>
     </div>
-    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "teams" ? <AdminTeams /> : <EmulationPicker />}</div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "teams" ? <AdminTeams /> : section === "requests" ? <AdminGuideRequests /> : <EmulationPicker />}</div>
   </AppShell>;
 }
 
@@ -92,6 +94,7 @@ function Waitlist() {
               <p className="truncate text-sm text-muted-foreground">{r.email}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {r.team} · {r.groupSize} {r.groupSize === 1 ? "person" : "people"} · joined {new Date(r.createdAt).toLocaleDateString()}
+                {r.source && ` · ${r.source}`}
                 {r.approvedAt && ` · approved ${new Date(r.approvedAt).toLocaleDateString()}`}
               </p>
             </div>

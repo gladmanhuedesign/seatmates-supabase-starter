@@ -1,0 +1,133 @@
+import draftGuide from "./how-to-run-a-season-ticket-draft.md?raw";
+import costsGuide from "./fair-way-to-split-season-ticket-costs.md?raw";
+import templateGuide from "./free-season-ticket-draft-template.md?raw";
+import tigersGuide from "./how-to-split-tigers-season-tickets.md?raw";
+import unusedTicketsGuide from "./what-to-do-with-season-tickets-you-cant-use.md?raw";
+
+/** Paste the Google Sheets "make a copy" URL here when it is ready. */
+export const GUIDE_TEMPLATE_SHEET_URL = "";
+export const GUIDE_TEMPLATE_DOWNLOAD_PATH = "/downloads/rowbird-season-ticket-draft-template.xlsx";
+export const GUIDE_TEMPLATE_SOURCE = "guide:free-season-ticket-draft-template";
+
+export type GuideFaq = { q: string; a: string };
+export type Guide = {
+  slug: string;
+  title: string;
+  description: string;
+  h1: string;
+  summary: string;
+  updated: string;
+  faq: GuideFaq[];
+  body: string;
+};
+
+/** Parse the deliberately small, consistent front-matter shape used by these supplied guides. */
+export function parseGuide(markdown: string): Guide {
+  const match = markdown.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!match?.[1]) throw new Error("Guide front matter is missing");
+  const fields = new Map<string, string>();
+  const faq: GuideFaq[] = [];
+  let currentFaq: Partial<GuideFaq> | null = null;
+  for (const line of match[1].split("\n")) {
+    const scalar = line.match(/^([a-z0-9_]+):\s*(.*)$/);
+    if (scalar?.[1] && scalar[2] !== undefined) {
+      fields.set(scalar[1], scalar[2]);
+      currentFaq = null;
+      continue;
+    }
+    const question = line.match(/^\s+- q:\s*(.*)$/);
+    if (question?.[1] !== undefined) {
+      currentFaq = { q: question[1] };
+      faq.push(currentFaq as GuideFaq);
+      continue;
+    }
+    const answer = line.match(/^\s+a:\s*(.*)$/);
+    if (answer?.[1] !== undefined && currentFaq) currentFaq.a = answer[1];
+  }
+  const required = ["slug", "title", "description", "h1", "summary", "updated"] as const;
+  for (const key of required) if (!fields.get(key)) throw new Error(`Guide ${key} is missing`);
+  if (faq.some((item) => !item.q || !item.a)) throw new Error("Guide FAQ is incomplete");
+  return {
+    slug: fields.get("slug")!,
+    title: fields.get("title")!,
+    description: fields.get("description")!,
+    h1: fields.get("h1")!,
+    summary: fields.get("summary")!,
+    updated: fields.get("updated")!,
+    faq,
+    body: markdown.slice(match[0].length),
+  };
+}
+
+export const guides: Guide[] = [
+  parseGuide(draftGuide),
+  parseGuide(costsGuide),
+  parseGuide(templateGuide),
+  parseGuide(tigersGuide),
+  parseGuide(unusedTicketsGuide),
+];
+
+export function getGuide(slug: string): Guide | undefined {
+  return guides.find((guide) => guide.slug === slug);
+}
+
+/** Editorial notes stay in the markdown source but never reach visitors or search engines. */
+export function stripCheckMarkers(value: string): string {
+  return value.replace(/\s*\[check[^\]]*\]/gi, "");
+}
+
+const TOPIC_LINKS: Record<string, { phrase: string; slug: string }[]> = {
+  "how-to-run-a-season-ticket-draft": [
+    { phrase: "one shared list", slug: "free-season-ticket-draft-template" },
+    { phrase: "season cost", slug: "fair-way-to-split-season-ticket-costs" },
+    { phrase: "No plan for unused games", slug: "what-to-do-with-season-tickets-you-cant-use" },
+  ],
+  "fair-way-to-split-season-ticket-costs": [
+    { phrase: "in the draft", slug: "how-to-run-a-season-ticket-draft" },
+    { phrase: "Games passed to friends", slug: "what-to-do-with-season-tickets-you-cant-use" },
+  ],
+  "free-season-ticket-draft-template": [
+    { phrase: "snake order", slug: "how-to-run-a-season-ticket-draft" },
+    { phrase: "each person's share", slug: "fair-way-to-split-season-ticket-costs" },
+  ],
+  "how-to-split-tigers-season-tickets": [
+    { phrase: "run a snake draft", slug: "how-to-run-a-season-ticket-draft" },
+    { phrase: "split it by shares", slug: "fair-way-to-split-season-ticket-costs" },
+    { phrase: "games you can't use", slug: "what-to-do-with-season-tickets-you-cant-use" },
+  ],
+  "what-to-do-with-season-tickets-you-cant-use": [
+    { phrase: "If you share your tickets", slug: "how-to-run-a-season-ticket-draft" },
+    { phrase: "face value", slug: "fair-way-to-split-season-ticket-costs" },
+  ],
+};
+
+/** Add relevant internal links without changing any visible supplied copy. */
+export function linkGuideTopics(guide: Guide, markdown: string): string {
+  let linked = markdown;
+  for (const { phrase, slug } of TOPIC_LINKS[guide.slug] ?? []) {
+    const index = linked.indexOf(phrase);
+    if (index >= 0) {
+      linked = `${linked.slice(0, index)}[${phrase}](/guides/${slug})${linked.slice(index + phrase.length)}`;
+    }
+  }
+  return linked;
+}
+
+export function guideContent(guide: Guide) {
+  const cleaned = stripCheckMarkers(guide.body).trim();
+  const lastHeading = cleaned.lastIndexOf("\n## ");
+  if (lastHeading < 0) throw new Error(`Guide ${guide.slug} has no Rowbird section`);
+  const main = cleaned.slice(0, lastHeading);
+  const pitch = cleaned.slice(lastHeading + 1);
+  const pitchBreak = pitch.indexOf("\n");
+  return {
+    main: linkGuideTopics(guide, main),
+    pitchHeading: pitch.slice(3, pitchBreak),
+    pitchBody: pitch.slice(pitchBreak).trim(),
+  };
+}
+
+export function guideUpdatedLabel(updated: string): string {
+  const date = new Date(`${updated}T12:00:00Z`);
+  return `Updated ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date)}`;
+}

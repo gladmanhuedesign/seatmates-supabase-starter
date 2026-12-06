@@ -16,6 +16,11 @@ const teamsQuery = queryOptions({ queryKey: ["waitlist-teams"], queryFn: () => l
 
 export const Route = createFileRoute("/waitlist")({
   staticData: { sitemap: true },
+  validateSearch: (search): { source?: string } => {
+    const value = search["source"];
+    const source = typeof value === "string" && /^guide:[a-z0-9-]+$/.test(value) && value.length <= 100 ? value : undefined;
+    return source ? { source } : {};
+  },
   head: () => marketingHead("/waitlist", "Join the Rowbird waitlist · Season ticket sharing app", "Tell us your team and how many people share your season tickets. We're letting groups in a few at a time."),
   loader: ({ context }) => context.queryClient.ensureQueryData(teamsQuery),
   component: Waitlist,
@@ -23,6 +28,7 @@ export const Route = createFileRoute("/waitlist")({
 });
 
 function Waitlist() {
+  const { source } = Route.useSearch();
   const { data: teams } = useSuspenseQuery(teamsQuery);
   const join = useServerFn(joinWaitlist);
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", team_id: "", group_size: "4", custom_team: "", custom_league: "" });
@@ -42,6 +48,7 @@ function Waitlist() {
       custom_team: other ? form.custom_team : null,
       custom_league: other ? form.custom_league : null,
       group_size: Number(form.group_size),
+      ...(source ? { source } : {}),
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Check the form"); return; }
     mut.mutate(parsed.data);

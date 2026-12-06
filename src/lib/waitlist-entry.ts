@@ -17,6 +17,7 @@ export const waitlistEntrySchema = z
     custom_team: z.string().trim().max(60).nullish(),
     custom_league: z.string().trim().max(24).nullish(),
     group_size: z.number().int().min(1, "Group size should be between 1 and 50").max(50, "Group size should be between 1 and 50"),
+    source: z.string().trim().regex(/^guide:[a-z0-9-]+$/).max(100).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.team_id) return;

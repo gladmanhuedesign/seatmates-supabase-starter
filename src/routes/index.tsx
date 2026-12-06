@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StadiumHeroBg } from "@/components/stadium-hero-bg";
 import { DeviceDuo } from "@/components/app-screens";
 import ogPreview from "@/assets/og-preview.mp4.asset.json";
+import { guides } from "@/content/guides";
 
 const ogVideoUrl = `https://rowbird.app${ogPreview.url}`;
 
@@ -123,6 +124,23 @@ function Landing() {
             <li key={x} className="rounded-lg border bg-card px-4 py-3 text-sm">{x}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-16">
+        <div className="border-t pt-10">
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">From the Rowbird guidebook</p>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-3xl font-extrabold">Guides for organizers</h2>
+            <Link to="/guides" className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">View all guides <ArrowRight className="size-4" /></Link>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {guides.map((guide) => (
+              <Link key={guide.slug} to="/guides/$slug" params={{ slug: guide.slug }} className="rounded-xl border bg-card p-4 text-sm font-semibold leading-6 transition-colors hover:border-primary/50">
+                {guide.h1}
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
 
       <CtaBand />

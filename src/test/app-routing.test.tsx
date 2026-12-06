@@ -33,6 +33,12 @@ describe("App routing", () => {
     ]);
   });
 
+  it("registers the public guide index and guide detail pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/guides").at(-1)?.routeId).toBe("/guides");
+    expect(router.matchRoutes("/guides/how-to-run-a-season-ticket-draft").at(-1)?.routeId).toBe("/guides_/$slug");
+  });
+
   it("registers group chat and trade pages", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const groupId = "1f61bfb1-4bd1-498d-8b27-6fd126150caf";

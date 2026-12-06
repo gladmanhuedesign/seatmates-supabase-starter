@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -30,6 +31,7 @@ import { Route as AuthenticatedStartRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
 import { Route as AuthenticatedTradesRouteImport } from './routes/_authenticated/trades'
 import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
+import { Route as GuidesSlugRouteImport } from './routes/guides_.$slug'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin_.emails'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
@@ -80,6 +82,11 @@ const FaqRoute = FaqRouteImport.update({
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesRoute = GuidesRouteImport.update({
+  id: '/guides',
+  path: '/guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
@@ -161,6 +168,11 @@ const AuthenticatedTradesRoute = AuthenticatedTradesRouteImport.update({
 const ClaimTokenRoute = ClaimTokenRouteImport.update({
   id: '/claim/$token',
   path: '/claim/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesSlugRoute = GuidesSlugRouteImport.update({
+  id: '/guides_/$slug',
+  path: '/guides/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
@@ -325,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -341,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/tickets': typeof AuthenticatedTicketsRoute
   '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -374,6 +388,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -390,6 +405,7 @@ export interface FileRoutesByTo {
   '/tickets': typeof AuthenticatedTicketsRoute
   '/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
+  '/guides/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -425,6 +441,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -441,6 +458,7 @@ export interface FileRoutesById {
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
   '/_authenticated/trades': typeof AuthenticatedTradesRoute
   '/claim/$token': typeof ClaimTokenRoute
+  '/guides_/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/admin_/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
@@ -476,6 +494,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/faq'
     | '/features'
+    | '/guides'
     | '/how-it-works'
     | '/privacy'
     | '/sitemap.xml'
@@ -492,6 +511,7 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/trades'
     | '/claim/$token'
+    | '/guides/$slug'
     | '/join/$code'
     | '/admin/emails'
     | '/g/$groupId'
@@ -525,6 +545,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/faq'
     | '/features'
+    | '/guides'
     | '/how-it-works'
     | '/privacy'
     | '/sitemap.xml'
@@ -541,6 +562,7 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/trades'
     | '/claim/$token'
+    | '/guides/$slug'
     | '/join/$code'
     | '/admin/emails'
     | '/g/$groupId'
@@ -575,6 +597,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/faq'
     | '/features'
+    | '/guides'
     | '/how-it-works'
     | '/privacy'
     | '/sitemap.xml'
@@ -591,6 +614,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tickets'
     | '/_authenticated/trades'
     | '/claim/$token'
+    | '/guides_/$slug'
     | '/join/$code'
     | '/_authenticated/admin_/emails'
     | '/_authenticated/g/$groupId'
@@ -626,12 +650,14 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   FaqRoute: typeof FaqRoute
   FeaturesRoute: typeof FeaturesRoute
+  GuidesRoute: typeof GuidesRoute
   HowItWorksRoute: typeof HowItWorksRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   WaitlistRoute: typeof WaitlistRoute
   ClaimTokenRoute: typeof ClaimTokenRoute
+  GuidesSlugRoute: typeof GuidesSlugRoute
   JoinCodeRoute: typeof JoinCodeRoute
   ApiPublicSmsHookRoute: typeof ApiPublicSmsHookRoute
   ApiPublicStadiumFileRoute: typeof ApiPublicStadiumFileRoute
@@ -675,6 +701,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides': {
+      id: '/guides'
+      path: '/guides'
+      fullPath: '/guides'
+      preLoaderRoute: typeof GuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-it-works': {
@@ -787,6 +820,13 @@ declare module '@tanstack/react-router' {
       path: '/claim/$token'
       fullPath: '/claim/$token'
       preLoaderRoute: typeof ClaimTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides_/$slug': {
+      id: '/guides_/$slug'
+      path: '/guides/$slug'
+      fullPath: '/guides/$slug'
+      preLoaderRoute: typeof GuidesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$code': {
@@ -1059,12 +1099,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   FaqRoute: FaqRoute,
   FeaturesRoute: FeaturesRoute,
+  GuidesRoute: GuidesRoute,
   HowItWorksRoute: HowItWorksRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   WaitlistRoute: WaitlistRoute,
   ClaimTokenRoute: ClaimTokenRoute,
+  GuidesSlugRoute: GuidesSlugRoute,
   JoinCodeRoute: JoinCodeRoute,
   ApiPublicSmsHookRoute: ApiPublicSmsHookRoute,
   ApiPublicStadiumFileRoute: ApiPublicStadiumFileRoute,

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Guides and template requests
+- [x] Five supplied guides copied unchanged; public index/detail routes, rendered-note stripping, FAQs, cross-links and Rowbird waitlist cards
+- [x] Template spreadsheet download, optional Google Sheets config, branded email and preview
+- [x] Private template-request storage with daily per-email limit, bot honeypot, Admin list/CSV and guide-source waitlist attribution
+- [ ] Verify SSR content/metadata, sitemap, downloads and public form end to end; clean up the test request afterward
+- [ ] Signed-in Admin request-list and email-preview walkthrough — requires an external Supabase test session
+
 ## Admin user emulation
 - [x] Platform-admin user picker, effective-identity reads, persistent banner and one-click exit
 - [x] Verify authorization and read-only boundaries (269 regression tests passed); desktop/phone banner and exit checked

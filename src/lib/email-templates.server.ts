@@ -257,6 +257,20 @@ export function waitlistApprovedEmail(a: { firstName?: string | null; signupPath
   return { subject: "You're in. Your Rowbird spot is ready.", preheader: "Finish signing up to start your group.", headline: "You're in. Your Rowbird spot is ready.", paragraphs: [`Hi ${a.firstName || "there"}, you're off the waitlist. This link is just for you and finishes setting up your account.`], button: { label: "Finish signing up", path: a.signupPath } };
 }
 
+// ---------- Guides ----------
+
+export function guideTemplateEmail(a: { sheetUrl?: string | null; downloadPath: string }): EmailBody {
+  return {
+    subject: "Your season-ticket draft template",
+    preheader: "Your free season-ticket draft spreadsheet is ready.",
+    headline: "Your draft template is ready",
+    paragraphs: ["Make a copy for your group, add your members and schedule, and you'll be ready for draft night. The Excel download is always available too."],
+    button: a.sheetUrl ? { label: "Make a copy in Google Sheets", path: a.sheetUrl } : null,
+    secondary: { label: "Or download it for Excel", path: a.downloadPath },
+    smallPrint: ["You requested this template from Rowbird's free season-ticket draft guide."],
+  };
+}
+
 // ---------- Fallback ----------
 
 export function genericEmail(a: { title: string; body?: string | null; link?: string | null }): EmailBody {

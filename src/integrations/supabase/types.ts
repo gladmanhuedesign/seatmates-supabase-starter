@@ -785,6 +785,34 @@ export type Database = {
           },
         ]
       }
+      guide_template_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          source: string
+          team: string | null
+          wants_updates: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          source?: string
+          team?: string | null
+          wants_updates?: boolean
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          source?: string
+          team?: string | null
+          wants_updates?: boolean
+        }
+        Relationships: []
+      }
       handoffs: {
         Row: {
           accepted_at: string | null
@@ -1932,6 +1960,7 @@ export type Database = {
           group_size: number
           id: string
           last_name: string
+          source: string | null
           status: string
           team_id: string | null
           updated_at: string
@@ -1948,6 +1977,7 @@ export type Database = {
           group_size: number
           id?: string
           last_name: string
+          source?: string | null
           status?: string
           team_id?: string | null
           updated_at?: string
@@ -1963,6 +1993,7 @@ export type Database = {
           group_size?: number
           id?: string
           last_name?: string
+          source?: string | null
           status?: string
           team_id?: string | null
           updated_at?: string
@@ -2011,6 +2042,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      request_guide_template: {
+        Args: {
+          p_email: string
+          p_source: string
+          p_team: string
+          p_wants_updates: boolean
+        }
+        Returns: string
       }
       resize_group: {
         Args: { p_group_id: string; p_people: number; p_rebalance: boolean }
