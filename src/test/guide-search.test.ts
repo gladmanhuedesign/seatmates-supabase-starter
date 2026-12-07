@@ -22,6 +22,8 @@ faq:
 **Plan** the cost. [check later]
 [screen:NEW:ledger|mobile|Ledger]
 [template-form]
+[agreement-template]
+[calculator]
 ## Run it with Rowbird
 Use the app.
 `;
@@ -38,7 +40,7 @@ describe("guide search content", () => {
   });
   it("plain text excludes editorial, screenshot and form directives", () => {
     const text = guidePlainText(parseGuide(source));
-    expect(text).not.toMatch(/\[check|\[screen:|\[template-form\]/);
+    expect(text).not.toMatch(/\[check|\[screen:|\[template-form\]|\[agreement-template\]|\[calculator\]/);
     expect(text).toContain("Plan the cost.");
   });
   it("uses stable heading anchors", () => {

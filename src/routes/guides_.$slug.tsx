@@ -8,7 +8,8 @@ import { GUIDE_AUTHOR, guideHeadings, getGuide, guideContent, guideUpdatedLabel,
 
 function guideHead(guide: Guide) {
   const path = `/guides/${guide.slug}`;
-  const image = `${SITE_URL}/og/guides/${guide.slug}.png`;
+  const newGuide = ["how-to-split-red-wings-season-tickets", "season-ticket-sharing-agreement", "are-season-tickets-worth-it", "how-to-split-playoff-tickets"].includes(guide.slug);
+  const image = newGuide ? firstGuideScreenshot(guide.body) ?? `${SITE_URL}/og/rowbird-og.png` : `${SITE_URL}/og/guides/${guide.slug}.png`;
   const head = marketingHead(path, guide.title, guide.description);
   head.meta = head.meta.map((tag) => {
     if ("property" in tag && tag.property === "og:type") return { ...tag, content: "article" };

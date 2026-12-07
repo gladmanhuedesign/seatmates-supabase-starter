@@ -2,6 +2,8 @@ import preferences from "@/assets/screens/mobile-preferences.webp.asset.json";
 import desktopDraft from "@/assets/screens/desktop-live-draft.webp.asset.json";
 import mobileDraft from "@/assets/screens/mobile-live-draft.webp.asset.json";
 import calendar from "@/assets/screens/mobile-games-calendar.webp.asset.json";
+import groupHome from "@/assets/screens/mobile-group-home-v2.jpg.asset.json";
+import gameSheet from "@/assets/screens/mobile-game-sheet.jpg.asset.json";
 export type GuideScreen = { image: string | null; width: number; height: number };
 /** Set each requested image path when it arrives; null renders nothing. */
 export const GUIDE_SCREENS: Record<string, GuideScreen> = {
@@ -9,6 +11,8 @@ export const GUIDE_SCREENS: Record<string, GuideScreen> = {
   "desktop-live-draft": { image: desktopDraft.url, width: 1367, height: 834 },
   "mobile-live-draft": { image: mobileDraft.url, width: 402, height: 874 },
   "mobile-games-calendar": { image: calendar.url, width: 402, height: 874 },
+  "mobile-group-home-v2": { image: groupHome.url, width: 402, height: 874 },
+  "game-sheet": { image: gameSheet.url, width: 402, height: 874 },
   "NEW:draft-setup": { image: null, width: 402, height: 874 },
   "NEW:season-costs": { image: null, width: 1440, height: 900 },
   "NEW:ledger": { image: null, width: 402, height: 874 },

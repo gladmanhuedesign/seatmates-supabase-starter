@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Rowbird architecture rules
+- Guide calculator math is pure in `season-ticket-calculator.ts`; UI state stays local and agreement text comes from the supplied document. Why: testable costs and no collection of visitor inputs.
 - Admin emulation keeps the real bearer session and validates its platform role on every call; verified admins act fully as the target (real changes allowed, server-logged) except account deletion and browser-session uploads. Identity changes reload to discard caches; private realtime stays on polling. Why: user chose full interactive testing as other members.
 - Standalone pages use non-nested route names (e.g. groups_.new). Why: directory pages do not render child outlets.
 - Home group tiles reuse the stadium-photo query/cache and keep Commons attribution outside the group link. Why: reuse venue photos without nested links.

@@ -3,6 +3,10 @@ import costsGuide from "./fair-way-to-split-season-ticket-costs.md?raw";
 import templateGuide from "./free-season-ticket-draft-template.md?raw";
 import tigersGuide from "./how-to-split-tigers-season-tickets.md?raw";
 import unusedTicketsGuide from "./what-to-do-with-season-tickets-you-cant-use.md?raw";
+import redWingsGuide from "./how-to-split-red-wings-season-tickets.md?raw";
+import agreementGuide from "./season-ticket-sharing-agreement.md?raw";
+import calculatorGuide from "./are-season-tickets-worth-it.md?raw";
+import playoffsGuide from "./how-to-split-playoff-tickets.md?raw";
 
 /** Paste the Google Sheets "make a copy" URL here when it is ready. */
 export const GUIDE_TEMPLATE_SHEET_URL = "";
@@ -81,6 +85,10 @@ export const guides: Guide[] = [
   parseGuide(templateGuide),
   parseGuide(tigersGuide),
   parseGuide(unusedTicketsGuide),
+  parseGuide(redWingsGuide),
+  parseGuide(agreementGuide),
+  parseGuide(calculatorGuide),
+  parseGuide(playoffsGuide),
 ];
 
 export function getGuide(slug: string): Guide | undefined {
@@ -101,10 +109,13 @@ const TOPIC_LINKS: Record<string, { phrase: string; slug: string }[]> = {
   "fair-way-to-split-season-ticket-costs": [
     { phrase: "in the draft", slug: "how-to-run-a-season-ticket-draft" },
     { phrase: "Games passed to friends", slug: "what-to-do-with-season-tickets-you-cant-use" },
+    { phrase: "write it down", slug: "season-ticket-sharing-agreement" },
+    { phrase: "the season-ticket price", slug: "are-season-tickets-worth-it" },
   ],
   "free-season-ticket-draft-template": [
     { phrase: "snake order", slug: "how-to-run-a-season-ticket-draft" },
     { phrase: "each person's share", slug: "fair-way-to-split-season-ticket-costs" },
+    { phrase: "package total", slug: "are-season-tickets-worth-it" },
   ],
   "how-to-split-tigers-season-tickets": [
     { phrase: "run a snake draft", slug: "how-to-run-a-season-ticket-draft" },
@@ -114,6 +125,22 @@ const TOPIC_LINKS: Record<string, { phrase: string; slug: string }[]> = {
   "what-to-do-with-season-tickets-you-cant-use": [
     { phrase: "If you share your tickets", slug: "how-to-run-a-season-ticket-draft" },
     { phrase: "face value", slug: "fair-way-to-split-season-ticket-costs" },
+  ],
+  "how-to-split-red-wings-season-tickets": [
+    { phrase: "hold a playoff draft", slug: "how-to-split-playoff-tickets" },
+    { phrase: "one-page agreement", slug: "season-ticket-sharing-agreement" },
+    { phrase: "split it by shares", slug: "fair-way-to-split-season-ticket-costs" },
+  ],
+  "season-ticket-sharing-agreement": [
+    { phrase: "each person's share", slug: "fair-way-to-split-season-ticket-costs" },
+    { phrase: "snake draft", slug: "how-to-run-a-season-ticket-draft" },
+    { phrase: "Playoff tickets", slug: "how-to-split-playoff-tickets" },
+  ],
+  "are-season-tickets-worth-it": [
+    { phrase: "split the package", slug: "fair-way-to-split-season-ticket-costs" },
+  ],
+  "how-to-split-playoff-tickets": [
+    { phrase: "regular-season draft", slug: "how-to-run-a-season-ticket-draft" },
   ],
 };
 
@@ -170,6 +197,7 @@ export function guidePlainText(guide: Guide): string {
   const body = stripCheckMarkers(guide.body)
     .replace(/\[screen:[^\]]+\]/g, "")
     .replace(/\[template-form\]/g, "")
+    .replace(/\[(?:agreement-template|calculator)\]/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

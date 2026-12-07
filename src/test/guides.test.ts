@@ -6,13 +6,17 @@ import { waitlistEntrySchema } from "@/lib/waitlist-entry";
 const waitlistBase = { first_name: "Dan", last_name: "Corcoran", email: "dan@example.com", group_size: 4, custom_team: "Detroit Tigers", custom_league: "MLB" };
 
 describe("guide content", () => {
-  it("loads exactly the five supplied guides", () => {
+  it("loads the five original and four new supplied guides", () => {
     expect(guides.map((guide) => guide.slug)).toEqual([
       "how-to-run-a-season-ticket-draft",
       "fair-way-to-split-season-ticket-costs",
       "free-season-ticket-draft-template",
       "how-to-split-tigers-season-tickets",
       "what-to-do-with-season-tickets-you-cant-use",
+      "how-to-split-red-wings-season-tickets",
+      "season-ticket-sharing-agreement",
+      "are-season-tickets-worth-it",
+      "how-to-split-playoff-tickets",
     ]);
   });
 

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Four additional public guides
+- [x] Register the four unchanged guides, existing screenshots, cross-links and search listings
+- [x] Agreement Word/PDF downloads and plain-text clipboard card, without email
+- [x] Client-only cost calculator with example values, validation and 30 unit tests
+- [x] Public SSR, metadata/schema, screenshots, downloads, clipboard, calculator, mobile fit and all 350 tests verified
+
 ## Guides author and Tigers demo follow-up
 - [x] Supplied author photo/bio and exact shorter descriptions
 - [x] Demo privacy, delivery/SQL notification suppression, Admin label and populated 81-game Tigers group
