@@ -315,6 +315,11 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     const offerId = conversation.offer_id ?? handoff?.offer_id ?? null;
     const offer = offerId ? offerById.get(offerId) : undefined;
     const opponent = (offer?.team_games as unknown as { opponent_name: string } | null)?.opponent_name;
+    const avatarUserId = kind === "direct" && handoff
+      ? handoff.buyer_id === userId ? handoff.seller_id : handoff.buyer_id
+      : kind === "direct" || kind === "custom"
+        ? participants.find((id) => id !== userId) ?? null
+        : null;
 
     let title = group.name;
     let subtitle = "Group chat";
@@ -357,6 +362,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
       title,
       subtitle,
       logo: group.logo,
+      avatar: avatarUserId ? names.get(avatarUserId)?.avatar ?? null : null,
       offerId,
       participantIds: participants,
       lastMessage: latest?.body ?? null,

@@ -35,6 +35,8 @@ export type ChatInboxItem = {
   title: string;
   subtitle: string;
   logo: string | null;
+  /** The other person's photo for private chats, or the first other participant in a custom chat. */
+  avatar: string | null;
   offerId: string | null;
   /** People in a private or custom chat; empty for group and offer chats. */
   participantIds: string[];

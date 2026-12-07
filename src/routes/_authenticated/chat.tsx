@@ -6,6 +6,8 @@ import { ArrowLeft, Check, ChevronRight, MessagesSquare, Plus } from "lucide-rea
 import { toast } from "sonner";
 import { AppShell, Card, Empty } from "@/components/app-shell";
 import { ChatPanel } from "@/components/chat-panel";
+import { MemberAvatar } from "@/components/member-avatar";
+import { TeamBadge } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +30,7 @@ import type { ChatInboxItem } from "@/lib/chat-types";
 import { errMsg } from "@/lib/format";
 import { chatInboxQuery, chatMembersQuery, chatThreadQuery, groupsQuery } from "@/lib/queries";
 import { useCurrentGroup } from "@/lib/current-group";
+import type { TeamColors } from "@/lib/team-colors";
 
 type Search = { conversation?: string; group?: string };
 
@@ -76,12 +79,16 @@ function ChatInboxPage() {
   const create = useServerFn(startChat);
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
+  const activeConversation = search.conversation
+    ? allConversations.find((conversation) => conversation.conversationId === search.conversation)
+    : undefined;
 
   if (search.conversation) {
     return (
       <ConversationPage
         conversationId={search.conversation}
-        item={allConversations.find((c) => c.conversationId === search.conversation)}
+        item={activeConversation}
+        group={groups.find((group) => group.id === activeConversation?.groupId)}
       />
     );
   }
@@ -128,13 +135,10 @@ function ChatInboxPage() {
               resetScroll={false}
             >
               <Card className="flex items-center gap-3 p-3">
-                {conversation.logo ? (
-                  <img src={conversation.logo} alt="" className="size-11 shrink-0 object-contain" />
-                ) : (
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-                    <MessagesSquare className="size-5" />
-                  </div>
-                )}
+                <ConversationAvatar
+                  conversation={conversation}
+                  group={groups.find((group) => group.id === conversation.groupId)}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 truncate font-semibold">{conversation.title}</p>
@@ -236,7 +240,15 @@ function ChatInboxPage() {
   );
 }
 
-function ConversationPage({ conversationId, item }: { conversationId: string; item: ChatInboxItem | undefined }) {
+function ConversationPage({
+  conversationId,
+  item,
+  group,
+}: {
+  conversationId: string;
+  item: ChatInboxItem | undefined;
+  group: GroupIdentity | undefined;
+}) {
   const { data: thread } = useSuspenseQuery(chatThreadQuery(conversationId));
   const offerId = item?.offerId ?? thread.offerId;
   return (
@@ -246,7 +258,7 @@ function ConversationPage({ conversationId, item }: { conversationId: string; it
       groupId={thread.groupId}
       queryKey={["chat-thread", conversationId]}
       title={item?.title ?? thread.otherName ?? "Conversation"}
-      {...(item ? { subtitle: item.subtitle } : {})}
+      {...(item ? { subtitle: item.subtitle, identity: <ConversationAvatar conversation={item} group={group} size={38} /> } : {})}
       back={
         <Button asChild size="icon" variant="ghost" className="shrink-0">
           <Link to="/chat" aria-label="Back to chats" title="Back to chats">
@@ -260,6 +272,43 @@ function ConversationPage({ conversationId, item }: { conversationId: string; it
         </Button>
       ) : undefined}
     />
+  );
+}
+
+type GroupIdentity = { leagueId: number | null; colors: TeamColors | null };
+
+function ConversationAvatar({
+  conversation,
+  group,
+  size = 44,
+}: {
+  conversation: ChatInboxItem;
+  group: GroupIdentity | undefined;
+  size?: number;
+}) {
+  if (conversation.kind === "direct" || conversation.kind === "custom") {
+    const badgeSize = Math.round(size * 0.36);
+    return (
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <MemberAvatar name={conversation.title} avatar={conversation.avatar} size={size} />
+        {group?.colors && (
+          <span className="absolute -bottom-0.5 -right-0.5 grid place-items-center rounded-full bg-card p-0.5 ring-2 ring-background">
+            <TeamBadge leagueId={group.leagueId} colors={group.colors} size={badgeSize} />
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return group?.colors ? (
+    <TeamBadge leagueId={group.leagueId} colors={group.colors} size={size} className="shrink-0" />
+  ) : (
+    <div
+      className="flex shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground"
+      style={{ width: size, height: size }}
+    >
+      <MessagesSquare className="size-5" />
+    </div>
   );
 }
 

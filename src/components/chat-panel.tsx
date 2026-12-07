@@ -60,6 +60,7 @@ export function ChatPanel({
   back,
   action,
   subtitle,
+  identity,
 }: {
   thread: ChatThreadView;
   groupId: string;
@@ -69,6 +70,7 @@ export function ChatPanel({
   back?: ReactNode;
   action?: ReactNode;
   subtitle?: string;
+  identity?: ReactNode;
 }) {
   const qc = useQueryClient();
   const send = useServerFn(sendChatMessage);
@@ -187,6 +189,7 @@ export function ChatPanel({
     <Container className={fullScreen ? "fixed inset-0 z-30 flex h-dvh min-h-0 flex-col overflow-hidden bg-background" : "overflow-hidden"}>
       <div className="flex shrink-0 items-center gap-2 border-b bg-background px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6">
         {back}
+        {identity}
         <div className="min-w-0 flex-1">
           {fullScreen ? <h1 className="truncate font-display text-lg font-bold">{title}</h1> : <h2 className="truncate font-display text-lg font-bold">{title}</h2>}
           {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
