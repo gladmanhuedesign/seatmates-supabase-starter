@@ -5,6 +5,11 @@ description: A practical guide to sharing Detroit Tigers season tickets with fri
 h1: How to split Tigers season tickets with friends
 summary: With 81 home games, Tigers season tickets are almost always shared. Here's how Detroit groups split the season fairly, from draft night in the spring to the last homestand in September.
 updated: 2026-12-06
+answer: To split Tigers season tickets with friends, agree on shares, sort the 81 home games into tiers such as summer weekends and April weeknights, and run a snake draft in February or March, before Opening Day. Split the full cost by shares, set payment deadlines ahead of the team's, and agree how you'll handle rainouts, unused games and playoff tickets.
+takeaways:
+  - Draft before Opening Day, in February or March.
+  - Tier the schedule so the summer weekends are spread around.
+  - Agree on rainout, unused-game and playoff rules up front.
 faq:
   - q: How many home games do the Tigers play?
     a: 81 regular-season home games at Comerica Park, from Opening Day in late March or early April through late September.
@@ -40,11 +45,15 @@ Once the schedule is out, sort the home games into tiers:
 
 A **tiered snake draft**, where the Premium games are drafted first, stops anyone from loading up on summer weekends.
 
+[screen:NEW:tigers-calendar|mobile|A Tigers season on one calendar, with every member's games in their own color.]
+
 ## Step 3: Draft before Opening Day
 
 Pick a night in February or March, draw the order, and run a snake draft. With 81 games, set a short pick clock and let people pre-rank their games, or the draft can run long.
 
-Tip: draft one or two **rainout and makeup rules** too. When a game is postponed, does the ticket follow the makeup date, or go back to the group?
+Tip: agree on **rainout and makeup rules** too. When a game is postponed, does the ticket follow the makeup date, or go back to the group?
+
+[screen:NEW:tigers-draft|desktop|Draft night for a Tigers group, with the pick clock and the next picks.]
 
 ## Step 4: Split the cost
 
@@ -57,6 +66,8 @@ Over a long season, everyone ends up with games they can't use. Agree on the ord
 1. Offer it to the group first, as a swap or at cost.
 2. Then to friends and family.
 3. Only then think about anything else.
+
+[screen:NEW:tigers-group-home|mobile|The group home: upcoming games and anything waiting on you.]
 
 ## Step 6: Talk about the postseason
 

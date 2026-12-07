@@ -5,6 +5,11 @@ description: How to divide the cost of shared season tickets fairly, including s
 h1: A fair way to split season-ticket costs
 summary: Money is where shared season tickets usually go wrong. Here are the common ways to split the bill, when each one works, and how to stop chasing people for payment.
 updated: 2026-12-06
+answer: The simplest fair way to split season-ticket costs is by shares: add up the full package cost, including fees and parking, and divide it by the number of shares, giving each person draft picks in the same proportion. If some games are worth much more than others, price each game instead and charge people for the games they draft.
+takeaways:
+  - Include fees, parking and deposits in the total you split.
+  - Split by shares. Price individual games only if the group can't agree on premium games.
+  - Keep one shared ledger of who has paid, and check it monthly.
 faq:
   - q: What's the simplest fair way to split season tickets?
     a: Split the total cost by shares. If four people split the package equally, each pays a quarter and gets a quarter of the games through a draft.
@@ -44,6 +49,8 @@ Some people want more games than others. Give each person a number of shares, an
 - If the package is 4 shares and one person takes 2, they pay half and get half the picks.
 - **Works when** one or two people want to go a lot more often.
 
+[screen:NEW:season-costs|desktop|Enter the season cost once. Each person's share is worked out from their shares.]
+
 ## Option 3: Price each game
 
 Give each game a price based on how good it is, then let people pay for the games they draft.
@@ -51,6 +58,14 @@ Give each game a price based on how good it is, then let people pay for the game
 - Weekend games, rivals and opening day cost more. Weeknight games cost less.
 - The prices should add up to the total cost of the package.
 - **Works when** the group can't agree whether premium games should "count" more. It's the fairest method, but it takes the most setup.
+
+## Which method should your group use?
+
+| Method | Best for | Setup effort |
+| --- | --- | --- |
+| Equal shares | Groups who all want about the same number of games | Low |
+| Shares by number of games | One or two people who want to go much more often | Low |
+| Price each game | Groups that can't agree whether premium games should count more | High |
 
 ## Things to decide up front
 
@@ -78,6 +93,11 @@ Most money fights aren't about the method. They're about not knowing who has pai
 
 Check it once a month, not just at the end of the season.
 
+[screen:NEW:ledger|mobile|The group ledger: who owes whom, and what's been paid.]
+
 ## Track it in Rowbird
 
 Rowbird is a free app for groups that share season tickets. It keeps a running ledger of who owes whom, records trades with cash, and opens Venmo or Cash App with the amount already filled in. Nobody has to chase anyone.
+
+[screen:NEW:pay-handoff|mobile|Paying a share opens Venmo or Cash App with the amount filled in.]
+

@@ -16,6 +16,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -92,6 +93,11 @@ const GuidesRoute = GuidesRouteImport.update({
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
+  id: '/llms-full.txt',
+  path: '/llms-full.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -339,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/features': typeof FeaturesRoute
   '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/features': typeof FeaturesRoute
   '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/features': typeof FeaturesRoute
   '/guides': typeof GuidesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
@@ -496,6 +505,7 @@ export interface FileRouteTypes {
     | '/features'
     | '/guides'
     | '/how-it-works'
+    | '/llms-full.txt'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -547,6 +557,7 @@ export interface FileRouteTypes {
     | '/features'
     | '/guides'
     | '/how-it-works'
+    | '/llms-full.txt'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -599,6 +610,7 @@ export interface FileRouteTypes {
     | '/features'
     | '/guides'
     | '/how-it-works'
+    | '/llms-full.txt'
     | '/privacy'
     | '/sitemap.xml'
     | '/terms'
@@ -652,6 +664,7 @@ export interface RootRouteChildren {
   FeaturesRoute: typeof FeaturesRoute
   GuidesRoute: typeof GuidesRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
@@ -715,6 +728,13 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-full.txt': {
+      id: '/llms-full.txt'
+      path: '/llms-full.txt'
+      fullPath: '/llms-full.txt'
+      preLoaderRoute: typeof LlmsFullDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1101,6 +1121,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeaturesRoute: FeaturesRoute,
   GuidesRoute: GuidesRoute,
   HowItWorksRoute: HowItWorksRoute,
+  LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,

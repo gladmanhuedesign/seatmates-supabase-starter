@@ -5,6 +5,11 @@ description: Can't make a game? Here are your options for season tickets you can
 h1: What to do with tickets you can't use
 summary: Every season-ticket holder ends up with games they can't make. Here's how to find those seats a home quickly, in the right order, without wasting them or getting burned.
 updated: 2026-12-06
+answer: If you can't use a season ticket, offer it to your group first as a swap or at cost, then to friends and family at face value or less, and only then check your team's own options. Start early, list the exact seats and price, get paid before you transfer the tickets, and avoid selling to strangers on social media.
+takeaways:
+  - Swap within your group first, then offer it to the group.
+  - Friends next, at face value or less, and get paid before you transfer.
+  - Check two weeks ahead so seats don't go to waste.
 faq:
   - q: What should I do first when I can't make a game?
     a: Tell your group as early as you can. A swap for another game is often the best deal, and the earlier you ask, the more options everyone has.
@@ -22,6 +27,8 @@ The good news is that you have options. The trick is to try them in the right or
 
 ## Option 1: Swap it within your group
 
+[screen:NEW:offer-or-trade|mobile|One button, three choices: someone can have it, open to trades, or swap for a specific game.]
+
 If you share your tickets, start here. Someone in your group may hold a game you'd rather have.
 
 - **Swap for a specific game** you want.
@@ -34,6 +41,8 @@ Swapping keeps the game in the group and gets you a game you'll actually use.
 
 If nobody wants to swap, offer the game to the group outright: free, or for your cost. Group members get first dibs because they share the package with you.
 
+[screen:NEW:trade-proposal|mobile|Proposing a swap, with your matching games listed first.]
+
 ## Option 3: Pass it to friends and family
 
 Next, offer it to people you know. Coworkers, neighbors, family, the friend who always says "let me know if you ever have extras."
@@ -41,6 +50,8 @@ Next, offer it to people you know. Coworkers, neighbors, family, the friend who 
 - **Say exactly what you're offering:** the game, date, section, row and seats, plus parking if it's included.
 - **Set the price up front:** face value, less, or free.
 - **Agree on how they'll pay** before you send anything.
+
+[screen:NEW:claim-page|mobile|What a friend sees: the game, the exact seats, your price and your note. No account needed.]
 
 ## Option 4: Check what your team offers
 

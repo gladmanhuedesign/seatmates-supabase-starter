@@ -5,6 +5,11 @@ description: A step-by-step guide to running a season-ticket draft with friends 
 h1: How to run a season-ticket draft
 summary: The fairest way to split a shared season is a draft. Here's how to set one up, run it in an evening, and keep everyone happy until the last game.
 updated: 2026-12-06
+answer: To run a season-ticket draft, agree on everyone's shares first, list every home game with its date and opponent, draw a draft order, and pick games in a snake order that reverses each round. Give people with bigger shares more picks, set a short pick clock, record every pick where the whole group can see it, and agree on swap rules before the season starts.
+takeaways:
+  - Settle shares and money before draft night.
+  - Use a snake draft, tiered if some games are clearly better than others.
+  - Write down swap, can't-go and payment rules before the first game.
 faq:
   - q: What's the fairest draft format for season tickets?
     a: For most groups, a snake draft. The order reverses every round, so the person who picks first in round one picks last in round two. It evens out the advantage of an early pick.
@@ -21,6 +26,8 @@ Every group that shares season tickets has to answer the same question each year
 This guide covers how to set one up, how to run it, and how to avoid the arguments that usually follow.
 
 ## 1. Agree on the shares before anything else
+
+[screen:NEW:draft-setup|mobile|Set each person's shares once. Bigger shares get more picks automatically.]
 
 A draft is only fair if everyone agrees how many picks they get. Settle this first:
 
@@ -55,7 +62,11 @@ If you're not sure, use a snake draft with tiers.
 
 Draw names, roll dice, or rotate the order from last season so the person who picked last now picks first. Whatever you choose, do it in front of the group, in the group chat or on a call, so nobody questions it later.
 
+[screen:mobile-preferences|mobile|Before the draft, members mark the games they really want and the ones they can't make.]
+
 ## 5. Run the draft
+
+[screen:desktop-live-draft|desktop|A live snake draft: everyone sees the order, the clock and every pick.]
 
 - **Pick a time** when everyone can be there, live or online.
 - **Set a pick clock.** Two minutes is plenty. If someone runs out of time, skip them and let them pick at the end of the round.
@@ -70,6 +81,8 @@ Most arguments happen later in the season, not on draft night. Agree now on:
 - **Can't go:** if someone can't use a game, does the group get first dibs before friends do?
 - **Selling:** is passing a game on at face value OK? Most groups say yes to friends at cost and no to resale for profit. Check your team's rules too.
 - **Payment deadlines:** when do people pay their share of the season cost?
+
+[screen:mobile-live-draft|mobile|The draft on a phone, with the pick clock and the next picks.]
 
 ## Common mistakes
 

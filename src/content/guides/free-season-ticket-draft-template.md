@@ -5,6 +5,11 @@ description: A free Google Sheets template for splitting season tickets with fri
 h1: Free season-ticket draft template
 summary: Everything a group needs to split a season in one spreadsheet: members and shares, the schedule, the snake draft order, every pick, and a cost tracker. Free to copy.
 updated: 2026-12-06
+answer: This free Google Sheets template splits a shared season in one file. List the members and their shares, paste in the home schedule and enter the draft order. It builds a snake draft, shows who has each game, and works out what each person owes. Make a copy in Google Sheets or download it for Excel, no sign-up needed.
+takeaways:
+  - Free to copy or download, no sign-up needed.
+  - Handles unequal shares and snake draft order automatically.
+  - Tracks payments as well as picks.
 faq:
   - q: Is the template really free?
     a: Yes. Make a copy in your own Google account and change anything you like. Enter your email and we'll send you the link so you have it for next season too.
@@ -21,6 +26,8 @@ Most groups start with a spreadsheet. This one is built to do the job properly, 
 [template-form]
 
 ## What's in the template
+
+[screen:NEW:template-sheet|desktop|The Picks tab builds the snake order and marks each drafted game on the schedule.]
 
 **How to use.** A one-page guide to setting up your season.
 
@@ -55,3 +62,6 @@ A spreadsheet works for draft night. The trouble starts later in the season:
 ## Or skip the spreadsheet
 
 Rowbird is a free app built for exactly this. It loads your team's schedule, runs a live draft on everyone's phone, and keeps the picks, trades, offers and ledger in one place all season.
+
+[screen:mobile-games-calendar|mobile|In Rowbird, everyone's games show on one shared calendar.]
+

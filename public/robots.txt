@@ -13,6 +13,14 @@ Disallow: /auth
 Disallow: /join/
 Disallow: /claim/
 Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
 
 User-agent: Bingbot
 Allow: /
@@ -29,12 +37,62 @@ Disallow: /auth
 Disallow: /join/
 Disallow: /claim/
 Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
 
 User-agent: Twitterbot
 Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
 
 User-agent: facebookexternalhit
 Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
 
 User-agent: *
 Allow: /
@@ -51,5 +109,277 @@ Disallow: /auth
 Disallow: /join/
 Disallow: /claim/
 Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: GPTBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: Claude-User
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
+
+User-agent: CCBot
+Allow: /
+Disallow: /home
+Disallow: /g/
+Disallow: /groups
+Disallow: /profile
+Disallow: /tickets
+Disallow: /notifications
+Disallow: /chat
+Disallow: /offer/
+Disallow: /admin
+Disallow: /auth
+Disallow: /join/
+Disallow: /claim/
+Disallow: /api/
+Disallow: /settings
+Disallow: /payment-handles
+Disallow: /help
+Disallow: /inbox
+Disallow: /trades
+Disallow: /games
+Disallow: /start
+
 
 Sitemap: https://rowbird.app/sitemap.xml

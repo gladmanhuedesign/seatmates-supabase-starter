@@ -1,10 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import { MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
-import { GuideTemplateRequest } from "@/components/guide-template-request";
-import { getGuide, guideContent, guideUpdatedLabel, guides, stripCheckMarkers, type Guide } from "@/content/guides";
+import { GuideContents, GuideMarkdown } from "@/components/guide-markdown";
+import { firstGuideScreenshot } from "@/content/guides/screens";
+import { GUIDE_AUTHOR, guideHeadings, getGuide, guideContent, guideUpdatedLabel, guides, stripCheckMarkers, type Guide } from "@/content/guides";
 
 function guideHead(guide: Guide) {
   const path = `/guides/${guide.slug}`;
@@ -23,13 +23,22 @@ function guideHead(guide: Guide) {
   );
   head.scripts.push(
     { type: "application/ld+json", children: JSON.stringify({
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Guides", item: `${SITE_URL}/guides` },
+        { "@type": "ListItem", position: 3, name: guide.h1, item: `${SITE_URL}${path}` },
+      ],
+    }) },
+    { type: "application/ld+json", children: JSON.stringify({
       "@context": "https://schema.org",
       "@type": "Article",
       headline: guide.h1,
       description: guide.description,
       dateModified: guide.updated,
       mainEntityOfPage: `${SITE_URL}${path}`,
-      image,
+      image: firstGuideScreenshot(guide.body) ?? image,
+      author: { "@type": "Person", name: GUIDE_AUTHOR.name, jobTitle: "Founder, Rowbird" },
       publisher: { "@type": "Organization", name: "Rowbird", logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/rowbird-512.png` } },
     }) },
     { type: "application/ld+json", children: JSON.stringify({
@@ -62,34 +71,41 @@ export const Route = createFileRoute("/guides_/$slug")({
 
 function GuidePage() {
   const { slug } = Route.useLoaderData();
-  const guide = getGuide(slug)!;
+  const guide = getGuide(slug);
+  if (!guide) throw notFound();
   const content = guideContent(guide);
-  const templateParts = guide.slug === "free-season-ticket-draft-template" ? content.main.split("[template-form]") : null;
+  const headings = guideHeadings(guide);
   const otherGuides = guides.filter((item) => item.slug !== guide.slug);
 
   return (
     <MarketingShell>
       <div className="mx-auto max-w-[720px] px-5 py-12 md:py-16">
-        <Link to="/guides" className="text-sm font-semibold text-primary hover:underline">← All guides</Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link to="/guides" className="font-semibold text-primary hover:underline">Guides</Link><span aria-hidden="true">›</span><span aria-current="page">{guide.h1}</span></nav>
         <header className="mt-8 border-b pb-8">
           <h1 className="font-display text-4xl font-extrabold leading-tight md:text-5xl">{guide.h1}</h1>
-          <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary">{guideUpdatedLabel(guide.updated)}</p>
+          <div className="mt-5 flex items-center gap-3">
+            {GUIDE_AUTHOR.photo ? <img src={GUIDE_AUTHOR.photo} alt={GUIDE_AUTHOR.name} width={40} height={40} className="size-10 rounded-full object-cover" /> : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-sm font-semibold text-primary">DC</span>}
+            <div><p className="text-sm text-muted-foreground">By {GUIDE_AUTHOR.name} · {guideUpdatedLabel(guide.updated)}</p>{GUIDE_AUTHOR.bio !== "[bio]" && <p className="mt-1 text-sm text-muted-foreground">{GUIDE_AUTHOR.bio}</p>}</div>
+          </div>
+          <section aria-labelledby="quick-answer" className="mt-6 border-l-2 border-primary/50 bg-primary/5 px-5 py-4">
+            <h2 id="quick-answer" className="font-mono text-xs font-bold uppercase tracking-wider text-primary">Quick answer</h2>
+            <p className="mt-2 leading-7">{guide.answer}</p>
+          </section>
+          <section aria-labelledby="key-takeaways" className="mt-6">
+            <h2 id="key-takeaways" className="font-semibold">Key takeaways</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">{guide.takeaways.map((item) => <li key={item} className="leading-7">{item}</li>)}</ul>
+          </section>
           <p className="mt-5 text-lg leading-8 text-muted-foreground">{guide.summary}</p>
         </header>
 
+        <GuideContents headings={headings} />
         <article className="legal-document guide-document mt-8">
-          {templateParts ? (
-            <>
-              <ReactMarkdown>{templateParts[0] ?? ""}</ReactMarkdown>
-              <GuideTemplateRequest />
-              <ReactMarkdown>{templateParts.slice(1).join("[template-form]")}</ReactMarkdown>
-            </>
-          ) : <ReactMarkdown>{content.main}</ReactMarkdown>}
+          <GuideMarkdown>{content.main}</GuideMarkdown>
 
           <section className="mt-12 rounded-2xl border border-primary/40 bg-primary/10 p-6 sm:p-8">
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Run it with Rowbird</p>
-            <h2 className="mt-3 font-display text-3xl font-extrabold">{content.pitchHeading}</h2>
-            <ReactMarkdown>{content.pitchBody}</ReactMarkdown>
+            <h2 id={headings.at(-1)?.id} className="mt-3 font-display text-3xl font-extrabold">{content.pitchHeading}</h2>
+            <GuideMarkdown>{content.pitchBody}</GuideMarkdown>
             <Button asChild size="lg" className="mt-2 h-12 px-6">
               <Link to="/waitlist" search={{ source: `guide:${guide.slug}` }}>Join the waitlist <ArrowRight /></Link>
             </Button>

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Guides screenshot and search pass
+- [x] Updated copy byte-identical, quick answers/takeaways, four WebP screenshots, author and contents; 11 requested screenshot slots await uploads
+- [x] Article/FAQ/breadcrumbs and homepage Organization/WebSite, crawler exclusions, llms.txt and markdown-derived llms-full.txt
+- [ ] Private notification-free Corktown Nine demo — not created; season cost awaiting user before seeding and implementing demo-only privacy/delivery safeguards
+- [x] Desktop/mobile SSR, screenshots, table scrolling, responsive contents, schema, sitemap dates and exact source verified; 304 tests passed; four descriptions over 160 left unchanged
+
 ## Guides and template requests
 - [x] Five supplied guides copied unchanged; public index/detail routes, rendered-note stripping, FAQs, cross-links and Rowbird waitlist cards
 - [x] Template spreadsheet download, optional Google Sheets config, branded email and preview

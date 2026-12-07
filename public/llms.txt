@@ -1,0 +1,24 @@
+# Rowbird
+
+> Rowbird helps friends and family share MLB, NBA and NHL season tickets, split costs, draft games, arrange offers and trades, and track payments outside the app.
+
+Rowbird is a web app with waitlist access. These public guides help organizers plan a shared season.
+
+## Guides
+
+- [Guides for sharing season tickets](/guides): All five organizer guides.
+- [How to run a season-ticket draft](/guides/how-to-run-a-season-ticket-draft): The fairest way to split a shared season is a draft. Here's how to set one up, run it in an evening, and keep everyone happy until the last game.
+- [A fair way to split season-ticket costs](/guides/fair-way-to-split-season-ticket-costs): Money is where shared season tickets usually go wrong. Here are the common ways to split the bill, when each one works, and how to stop chasing people for payment.
+- [Free season-ticket draft template](/guides/free-season-ticket-draft-template): Everything a group needs to split a season in one spreadsheet: members and shares, the schedule, the snake draft order, every pick, and a cost tracker. Free to copy.
+- [How to split Tigers season tickets with friends](/guides/how-to-split-tigers-season-tickets): With 81 home games, Tigers season tickets are almost always shared. Here's how Detroit groups split the season fairly, from draft night in the spring to the last homestand in September.
+- [What to do with tickets you can't use](/guides/what-to-do-with-season-tickets-you-cant-use): Every season-ticket holder ends up with games they can't make. Here's how to find those seats a home quickly, in the right order, without wasting them or getting burned.
+
+## Pages
+
+- [FAQ](/faq): Common questions about Rowbird and season-ticket sharing.
+- [Privacy policy](/privacy): How Rowbird handles personal information.
+- [Terms](/terms): Terms for using Rowbird.
+
+## Optional
+
+- [Full guide text](/llms-full.txt): All five guides, generated from their source markdown.

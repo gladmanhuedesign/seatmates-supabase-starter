@@ -23,6 +23,13 @@ export const Route = createFileRoute("/")({
           name: "Rowbird",
           url: SITE_URL,
           logo: `${SITE_URL}/icons/rowbird-512.png`,
+          email: "privacy@rowbird.app",
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Rowbird",
+          url: SITE_URL,
         },
         {
           "@context": "https://schema.org",

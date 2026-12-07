@@ -17,6 +17,8 @@ export type Guide = {
   h1: string;
   summary: string;
   updated: string;
+  answer: string;
+  takeaways: string[];
   faq: GuideFaq[];
   body: string;
 };
@@ -28,12 +30,19 @@ export function parseGuide(markdown: string): Guide {
   const fields = new Map<string, string>();
   const faq: GuideFaq[] = [];
   let currentFaq: Partial<GuideFaq> | null = null;
+  const takeaways: string[] = [];
+  let section = "";
   for (const line of match[1].split("\n")) {
     const scalar = line.match(/^([a-z0-9_]+):\s*(.*)$/);
     if (scalar?.[1] && scalar[2] !== undefined) {
       fields.set(scalar[1], scalar[2]);
       currentFaq = null;
+      section = scalar[1];
       continue;
+    }
+    if (section === "takeaways") {
+      const item = line.match(/^\s+- (.*)$/);
+      if (item?.[1]) takeaways.push(item[1]);
     }
     const question = line.match(/^\s+- q:\s*(.*)$/);
     if (question?.[1] !== undefined) {
@@ -47,13 +56,20 @@ export function parseGuide(markdown: string): Guide {
   const required = ["slug", "title", "description", "h1", "summary", "updated"] as const;
   for (const key of required) if (!fields.get(key)) throw new Error(`Guide ${key} is missing`);
   if (faq.some((item) => !item.q || !item.a)) throw new Error("Guide FAQ is incomplete");
+  const field = (key: string) => {
+    const value = fields.get(key);
+    if (!value) throw new Error(`Guide ${key} is missing`);
+    return value;
+  };
   return {
-    slug: fields.get("slug")!,
-    title: fields.get("title")!,
-    description: fields.get("description")!,
-    h1: fields.get("h1")!,
-    summary: fields.get("summary")!,
-    updated: fields.get("updated")!,
+    slug: field("slug"),
+    title: field("title"),
+    description: field("description"),
+    h1: field("h1"),
+    summary: field("summary"),
+    updated: field("updated"),
+    answer: field("answer"),
+    takeaways,
     faq,
     body: markdown.slice(match[0].length),
   };
@@ -130,4 +146,33 @@ export function guideContent(guide: Guide) {
 export function guideUpdatedLabel(updated: string): string {
   const date = new Date(`${updated}T12:00:00Z`);
   return `Updated ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date)}`;
+}
+
+/** Central author details; a placeholder bio is never rendered. */
+export const GUIDE_AUTHOR: { name: string; bio: string; photo: string | null } = {
+  name: "Dan Corcoran", bio: "[bio]", photo: null,
+};
+
+export function guideHeadingId(heading: string): string {
+  return heading.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-");
+}
+
+export function guideHeadings(guide: Guide) {
+  return [...stripCheckMarkers(guide.body).matchAll(/^## (.+)$/gm)].map((match) => {
+    const text = match[1] ?? "";
+    return { text, id: guideHeadingId(text) };
+  });
+}
+
+export function guidePlainText(guide: Guide): string {
+  const body = stripCheckMarkers(guide.body)
+    .replace(/\[screen:[^\]]+\]/g, "")
+    .replace(/\[template-form\]/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^\|?\s*:?-{3,}.*$/gm, "")
+    .replace(/\n{3,}/g, "\n\n").trim();
+  return `${guide.h1}\nhttps://rowbird.app/guides/${guide.slug}\nBy ${GUIDE_AUTHOR.name} · ${guideUpdatedLabel(guide.updated)}\n\nQuick answer\n${guide.answer}\n\nKey takeaways\n${guide.takeaways.map((text) => `- ${text}`).join("\n")}\n\n${guide.summary}\n\n${body}\n\nFrequently asked questions\n${guide.faq.map((item) => `${stripCheckMarkers(item.q)}\n${stripCheckMarkers(item.a)}`).join("\n\n")}`;
 }
