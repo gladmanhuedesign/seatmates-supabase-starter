@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { isDemoGroup } from "./demo.server";
 import { notify } from "./notifications.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { seatLine } from "./seat-line";
@@ -9,6 +10,7 @@ async function inviteByToken(token: string) {
     .select("id, offer_id, viewed_at, claimed_at, passed_at, circle_contacts(first_name, last_name, email, phone), offers(id, group_id, holder_id, status, seats, price_cents, note, team_games(starts_at, opponent_name, teams(name)))")
     .eq("token", token)
     .maybeSingle();
+  if (data?.offers && await isDemoGroup(data.offers.group_id)) return null;
   return data;
 }
 

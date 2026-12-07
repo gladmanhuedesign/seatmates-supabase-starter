@@ -1,6 +1,11 @@
+import { isDemoGroup } from "./demo.server";
 // Sends text messages through Telnyx. Returns false (and logs) instead of throwing,
 // so a texting problem never blocks the app's own flow.
-export async function sendText(to: string, text: string): Promise<boolean> {
+export async function sendText(to: string, text: string, groupId?: string): Promise<boolean> {
+  if (groupId) {
+    try { if (await isDemoGroup(groupId)) return false; }
+    catch (error) { console.error("[sms] delivery settings unavailable", error); return false; }
+  }
   const key = process.env["TELNYX_API_KEY"];
   const from = process.env["TELNYX_FROM_NUMBER"];
   if (!key || !from) {

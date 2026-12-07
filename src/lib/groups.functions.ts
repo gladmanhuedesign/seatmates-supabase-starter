@@ -477,6 +477,7 @@ export const previewInvite = createServerFn({ method: "POST" })
       .from("groups")
       .select("name, season, member_code, friend_code, teams(name)")
       .or(`member_code.eq.${data.code},friend_code.eq.${data.code}`)
+      .eq("is_demo", false)
       .maybeSingle();
     if (!g) return null;
     return { name: g.name, season: g.season, team: (g.teams as unknown as { name: string } | null)?.name ?? null, asFriend: g.friend_code === data.code };
@@ -490,6 +491,7 @@ export const joinGroup = createServerFn({ method: "POST" })
       .from("groups")
       .select("id, member_code, friend_code, equal_rebalance, cost_cents, split_people_count")
       .or(`member_code.eq.${data.code},friend_code.eq.${data.code}`)
+      .eq("is_demo", false)
       .maybeSingle();
     if (!g) throw new Error("This invite link isn't valid anymore");
     const role: Role = g.member_code === data.code ? "member" : "friend";
@@ -616,8 +618,8 @@ export const getGroup = createServerFn({ method: "POST" })
         draftStartError: group.draft_start_error,
         team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; pill_border_color: string | null; pill_background_color: string | null; pill_text_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
         view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
-        memberCode: isAdmin ? group.member_code : null,
-        friendCode: isMember ? group.friend_code : null,
+        memberCode: isAdmin && !group.is_demo ? group.member_code : null,
+        friendCode: isMember && !group.is_demo ? group.friend_code : null,
       },
       pkg: pkg ? { section: pkg.section, row: pkg.row_label, seats: pkg.seats, extras: pkg.extras } : { section: "", row: "", seats: [] as string[], extras: "" },
       members: isMember ? memberList : memberList.filter((m) => m.userId === context.userId),

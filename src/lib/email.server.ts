@@ -1,3 +1,4 @@
+import { isDemoGroup } from "./demo.server";
 import { EmailAPIError, sendLovableEmail } from "@lovable.dev/email-js";
 
 // App emails go through Lovable's built-in email sending on the connected
@@ -8,7 +9,7 @@ const SENDER_DOMAIN = "updates.rowbird.app";
 const FROM = { name: "Rowbird", address: "notifications@rowbird.app" };
 const REPLY_TO = "privacy@rowbird.app";
 
-export type OutgoingEmail = { to: string; subject: string; html: string; text: string; label?: string; idempotencyKey?: string };
+export type OutgoingEmail = { to: string; subject: string; html: string; text: string; label?: string; idempotencyKey?: string; groupId?: string | null | undefined };
 
 export async function sendEmail(email: OutgoingEmail): Promise<boolean> {
   const apiKey = process.env["LOVABLE_API_KEY"];
@@ -17,6 +18,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<boolean> {
     return false;
   }
   try {
+    if (email.groupId && await isDemoGroup(email.groupId)) return false;
     await sendLovableEmail(
       {
         to: email.to,

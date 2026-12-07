@@ -18,6 +18,7 @@ import {
 } from "./rules";
 import { signedAvatarUrls } from "./avatar.server";
 import { sendText } from "./sms.server";
+import { canAccessDemoGroup, isDemoGroup } from "./demo.server";
 import { postSystemMessage } from "./chat-writer.server";
 import { notify } from "./notifications.server";
 import { sendEmail } from "./email.server";
@@ -27,8 +28,14 @@ export type Role = "owner" | "admin" | "member" | "friend";
 export const MEMBER_ROLES: Role[] = ["owner", "admin", "member"];
 
 export async function getRoles(groupId: string, userId: string): Promise<Role[]> {
-  const { data } = await db.from("group_roles").select("role").eq("group_id", groupId).eq("user_id", userId);
-  return (data ?? []).map((r) => r.role as Role);
+  const [allowed, { data }] = await Promise.all([
+    canAccessDemoGroup(groupId, userId),
+    db.from("group_roles").select("role").eq("group_id", groupId).eq("user_id", userId),
+  ]);
+  if (!allowed) return [];
+  const roles = (data ?? []).map((r) => r.role as Role);
+  if (!roles.length && await isDemoGroup(groupId)) return ["admin"];
+  return roles;
 }
 
 /** Throws unless the user belongs to the group, and, when roles are given, holds one of them. */
@@ -118,7 +125,7 @@ async function textOfferTier(offerId: string, userIds: string[], origin: string 
   await Promise.all(
     userIds.map(async (id) => {
       const phone = await phoneOf(id);
-      if (phone) await sendText(phone, text);
+      if (phone) await sendText(phone, text, offer.group_id);
     }),
   );
 }
@@ -145,6 +152,8 @@ function newClaimToken() {
  */
 export async function inviteOfferContacts(offerId: string, contactIds: string[], origin: string | null): Promise<number> {
   if (contactIds.length === 0) return 0;
+  const { data: deliveryOffer } = await db.from("offers").select("group_id").eq("id", offerId).maybeSingle();
+  if (!deliveryOffer || await isDemoGroup(deliveryOffer.group_id)) return 0;
   const { data: already } = await db.from("offer_contact_invites").select("contact_id").eq("offer_id", offerId);
   const seen = new Set((already ?? []).map((r) => r.contact_id));
   const fresh = [...new Set(contactIds)].filter((id) => !seen.has(id));
@@ -170,8 +179,8 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
         if (!c) return;
         const link = `${origin}/claim/${row.token}`;
         const via: string[] = [];
-        if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`))) via.push("text");
-        if (c.email && info && (await sendEmail({ to: c.email, label: "offer-contact", ...renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin }) }))) via.push("email");
+        if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`, deliveryOffer.group_id))) via.push("text");
+        if (c.email && info && (await sendEmail({ to: c.email, groupId: deliveryOffer.group_id, label: "offer-contact", ...renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin }) }))) via.push("email");
         if (via.length) await db.from("offer_contact_invites").update({ sent_via: via }).eq("token", row.token);
       }),
     );
@@ -449,7 +458,7 @@ export async function canSeeOffer(offerId: string, userId: string) {
     .select("group_id, holder_id, current_tier, offer_tiers(idx, user_ids, opened_at)")
     .eq("id", offerId)
     .single();
-  if (!o) return { visible: false as const };
+  if (!o || !await canAccessDemoGroup(o.group_id, userId)) return { visible: false as const };
   const roles = await getRoles(o.group_id, userId);
   const isManager = roles.includes("owner") || roles.includes("admin");
   const reached = (o.offer_tiers as { idx: number; user_ids: string[]; opened_at: string | null }[]).some(
@@ -527,7 +536,7 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
       const msg = o.price_cents > 0
         ? `Rowbird: you got the game vs ${game?.opponent_name ?? ""}! Pay within ${paymentWindowHours(game ? hoursUntil(game.starts_at) : 99, group?.payment_hours ?? 4)}h: ${origin}/offer/${offerId}`
         : `Rowbird: you got the game vs ${game?.opponent_name ?? ""}! Tickets are on the way: ${origin}/offer/${offerId}`;
-      await sendText(phone, msg);
+      await sendText(phone, msg, o.group_id);
     }
   }
   return handoff.id;

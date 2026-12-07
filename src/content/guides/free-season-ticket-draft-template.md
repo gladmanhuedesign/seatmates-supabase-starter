@@ -1,7 +1,7 @@
 ---
 slug: free-season-ticket-draft-template
 title: Free Season-Ticket Draft Template (Google Sheets)
-description: A free Google Sheets template for splitting season tickets with friends. It covers members and shares, the schedule, snake draft order, picks, and who owes what.
+description: A free Google Sheets template for splitting season tickets with friends: members and shares, the schedule, snake draft order, picks and who owes what.
 h1: Free season-ticket draft template
 summary: Everything a group needs to split a season in one spreadsheet: members and shares, the schedule, the snake draft order, every pick, and a cost tracker. Free to copy.
 updated: 2026-12-06

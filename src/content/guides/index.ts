@@ -150,7 +150,9 @@ export function guideUpdatedLabel(updated: string): string {
 
 /** Central author details; a placeholder bio is never rendered. */
 export const GUIDE_AUTHOR: { name: string; bio: string; photo: string | null } = {
-  name: "Dan Corcoran", bio: "[bio]", photo: null,
+  name: "Dan Corcoran",
+  bio: "Founder of Rowbird. Has shared Red Wings season tickets with family and friends since 2016–17, the last season at Joe Louis Arena, and on into Little Caesars Arena.",
+  photo: "/guides/authors/dan-corcoran.jpg",
 };
 
 export function guideHeadingId(heading: string): string {

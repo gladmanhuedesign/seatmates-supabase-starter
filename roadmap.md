@@ -1,10 +1,16 @@
 # Roadmap
 
+## Guides author and Tigers demo follow-up
+- [x] Supplied author photo/bio and exact shorter descriptions
+- [x] Demo privacy, delivery/SQL notification suppression, Admin label and populated 81-game Tigers group
+- [x] Desktop/mobile author/SEO verified; exact shares and seeded states read back, database suppression/guard checks passed; all 320 tests passed
+- [ ] Signed-in Corktown Nine and Admin Demo groups walkthrough — external Supabase cannot mint a test session
+
 ## Guides screenshot and search pass
-- [x] Updated copy byte-identical, quick answers/takeaways, four WebP screenshots, author and contents; 11 requested screenshot slots await uploads
+- [x] Supplied copy preserved except approved description changes, quick answers/takeaways, four WebP screenshots, author and contents; 11 requested screenshot slots await uploads
 - [x] Article/FAQ/breadcrumbs and homepage Organization/WebSite, crawler exclusions, llms.txt and markdown-derived llms-full.txt
-- [ ] Private notification-free Corktown Nine demo — not created; season cost awaiting user before seeding and implementing demo-only privacy/delivery safeguards
-- [x] Desktop/mobile SSR, screenshots, table scrolling, responsive contents, schema, sitemap dates and exact source verified; 304 tests passed; four descriptions over 160 left unchanged
+- [x] Private notification-free Corktown Nine demo — $8,400 cost, six $1,400 shares, 81 drafted home games, one offer/post/swap and sample ledger/chat
+- [x] Desktop/mobile SSR, screenshots, table scrolling, responsive contents, schema, sitemap dates and exact source verified; 320 tests passed; all descriptions now within 160 characters
 
 ## Guides and template requests
 - [x] Five supplied guides copied unchanged; public index/detail routes, rendered-note stripping, FAQs, cross-links and Rowbird waitlist cards

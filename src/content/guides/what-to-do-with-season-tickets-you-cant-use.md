@@ -1,7 +1,7 @@
 ---
 slug: what-to-do-with-season-tickets-you-cant-use
 title: What to Do With Season Tickets You Can't Use
-description: Can't make a game? Here are your options for season tickets you can't use, from swapping within your group to passing them to friends, and how to avoid wasted seats.
+description: Can't make a game? Your options for season tickets you can't use, from swapping within your group to passing them to friends, without wasting seats.
 h1: What to do with tickets you can't use
 summary: Every season-ticket holder ends up with games they can't make. Here's how to find those seats a home quickly, in the right order, without wasting them or getting burned.
 updated: 2026-12-06

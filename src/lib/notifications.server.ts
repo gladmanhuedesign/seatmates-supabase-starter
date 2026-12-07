@@ -1,4 +1,5 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
+import { notificationRecipients } from "./demo.server";
 import { emailAllowedForKind } from "./rules";
 import { sendEmail } from "./email.server";
 import { genericEmail, groupReason, renderEmail, type EmailBody } from "./email-templates.server";
@@ -13,7 +14,9 @@ export async function notify(
   userIds: string[],
   n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null; email?: EmailBody | undefined },
 ) {
-  const ids = [...new Set(userIds.filter(Boolean))];
+  let ids = [...new Set(userIds.filter(Boolean))];
+  try { ids = await notificationRecipients(ids, n.groupId); }
+  catch (error) { console.error("[notify] delivery settings unavailable", error); return; }
   if (!ids.length) return;
   try {
     await db.from("notifications").insert(
@@ -37,7 +40,7 @@ export async function notify(
         const { data } = await db.auth.admin.getUserById(id);
         const to = data.user?.email;
         if (!to) return;
-        await sendEmail({ to, ...email });
+        await sendEmail({ to, groupId: n.groupId, ...email });
       } catch (e) {
         console.error("[notify] email failed", e);
       }

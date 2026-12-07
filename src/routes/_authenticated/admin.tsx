@@ -9,6 +9,7 @@ import { amSiteAdmin, listWaitlist, setWaitlistStatus } from "@/lib/waitlist.fun
 import { AdminTeams } from "@/components/admin-teams";
 import { adminTeamColorsQuery } from "@/lib/team-color-admin-query";
 import { EmulationPicker } from "@/components/emulation-controls";
+import { AdminDemoGroups } from "@/components/admin-demo-groups";
 import { AdminGuideRequests } from "@/components/admin-guide-requests";
 
 const adminQuery = queryOptions({ queryKey: ["site-admin"], queryFn: () => amSiteAdmin() });
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminPage() {
   const { data: me } = useSuspenseQuery(adminQuery);
-  const [section, setSection] = useState<"waitlist" | "teams" | "requests" | "emulation">("waitlist");
+  const [section, setSection] = useState<"waitlist" | "teams" | "requests" | "emulation" | "demos">("waitlist");
   if (!me.admin) {
     return <AppShell title="Admin"><p className="text-muted-foreground">This area is only for Rowbird admins. <Link to="/home" className="text-primary underline">Go home</Link></p></AppShell>;
   }
@@ -51,9 +52,10 @@ function AdminPage() {
       <Button role="tab" aria-selected={section === "waitlist"} variant={section === "waitlist" ? "default" : "ghost"} onClick={() => setSection("waitlist")}>Waitlist</Button>
       <Button role="tab" aria-selected={section === "teams"} variant={section === "teams" ? "default" : "ghost"} onClick={() => setSection("teams")}>Teams</Button>
       <Button role="tab" aria-selected={section === "requests"} variant={section === "requests" ? "default" : "ghost"} onClick={() => setSection("requests")}>Template requests</Button>
+      <Button role="tab" aria-selected={section === "demos"} variant={section === "demos" ? "default" : "ghost"} onClick={() => setSection("demos")}>Demo groups</Button>
       <Button role="tab" aria-selected={section === "emulation"} variant={section === "emulation" ? "default" : "ghost"} onClick={() => setSection("emulation")}>Emulate user</Button>
     </div>
-    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "teams" ? <AdminTeams /> : section === "requests" ? <AdminGuideRequests /> : <EmulationPicker />}</div>
+    <div role="tabpanel">{section === "waitlist" ? <Waitlist /> : section === "teams" ? <AdminTeams /> : section === "requests" ? <AdminGuideRequests /> : section === "demos" ? <AdminDemoGroups /> : <EmulationPicker />}</div>
   </AppShell>;
 }
 

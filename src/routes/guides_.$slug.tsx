@@ -38,7 +38,7 @@ function guideHead(guide: Guide) {
       dateModified: guide.updated,
       mainEntityOfPage: `${SITE_URL}${path}`,
       image: firstGuideScreenshot(guide.body) ?? image,
-      author: { "@type": "Person", name: GUIDE_AUTHOR.name, jobTitle: "Founder, Rowbird" },
+      author: { "@type": "Person", name: GUIDE_AUTHOR.name, jobTitle: "Founder, Rowbird", ...(GUIDE_AUTHOR.photo ? { image: new URL(GUIDE_AUTHOR.photo, SITE_URL).href } : {}) },
       publisher: { "@type": "Organization", name: "Rowbird", logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/rowbird-512.png` } },
     }) },
     { type: "application/ld+json", children: JSON.stringify({

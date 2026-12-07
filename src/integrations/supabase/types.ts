@@ -366,6 +366,43 @@ export type Database = {
           },
         ]
       }
+      demo_users: {
+        Row: {
+          created_at: string
+          group_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_users_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_users_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drafts: {
         Row: {
           created_at: string
@@ -710,6 +747,7 @@ export type Database = {
           equal_rebalance: boolean
           friend_code: string
           id: string
+          is_demo: boolean
           member_code: string
           name: string
           payment_hours: number
@@ -736,6 +774,7 @@ export type Database = {
           equal_rebalance?: boolean
           friend_code: string
           id?: string
+          is_demo?: boolean
           member_code: string
           name: string
           payment_hours?: number
@@ -761,6 +800,7 @@ export type Database = {
           equal_rebalance?: boolean
           friend_code?: string
           id?: string
+          is_demo?: boolean
           member_code?: string
           name?: string
           payment_hours?: number
@@ -2027,6 +2067,10 @@ export type Database = {
       confirm_trade: {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
+      }
+      demo_member_allowed: {
+        Args: { p_group: string; p_user: string }
+        Returns: boolean
       }
       draft_manual_pick: {
         Args: { p_draft: string; p_game: string; p_idx: number }

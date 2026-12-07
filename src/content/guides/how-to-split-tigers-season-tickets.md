@@ -1,7 +1,7 @@
 ---
 slug: how-to-split-tigers-season-tickets
 title: How to Split Detroit Tigers Season Tickets With Friends
-description: A practical guide to sharing Detroit Tigers season tickets with friends or family, including how to split 81 home games, run a draft, share costs and handle games you can't use.
+description: How to share Detroit Tigers season tickets with friends or family: split 81 home games, run a draft, share the cost and handle games you can't use.
 h1: How to split Tigers season tickets with friends
 summary: With 81 home games, Tigers season tickets are almost always shared. Here's how Detroit groups split the season fairly, from draft night in the spring to the last homestand in September.
 updated: 2026-12-06

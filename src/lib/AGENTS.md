@@ -8,3 +8,5 @@
 - Notifications: write through `notify()` in `src/lib/notifications.server.ts` (in-app row + email copy via `email.server.ts`, never throws); table is server-only. Why: one place for every event, and failures never block the action.
 - Draft clocks: SQL `tick_draft_clocks` (cron 15s, 2s grace); manual picks via locked `draft_manual_pick`. Why: runs unattended; manual beats auto.
 - Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
+
+- Demo groups use `groups.is_demo` and server-only `demo_users`: owner/admin-only reads, bearer-verified fictional-member emulation, no public invites, guarded delivery plus notification-insert suppression. Fictional Auth accounts are permanently banned and contactless. Why: screenshot fixtures must never contact people or leak through links.

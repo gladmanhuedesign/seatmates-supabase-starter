@@ -1,7 +1,7 @@
 ---
 slug: how-to-run-a-season-ticket-draft
 title: How to Run a Season-Ticket Draft (Fair, Fast and Fight-Free)
-description: A step-by-step guide to running a season-ticket draft with friends or family, including draft order, snake drafts, tiers, trades and the mistakes that cause arguments.
+description: How to run a season-ticket draft with friends or family: shares, draft order, snake drafts, tiers, trades and the mistakes that start arguments.
 h1: How to run a season-ticket draft
 summary: The fairest way to split a shared season is a draft. Here's how to set one up, run it in an evening, and keep everyone happy until the last game.
 updated: 2026-12-06
