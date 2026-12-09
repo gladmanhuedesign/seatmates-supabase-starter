@@ -6,6 +6,17 @@ export const BUSINESS_FEATURES = [
   { title: 'Requests and approvals', text: 'Employees request games in the app. A manager or admin approves in a tap, and everyone can see who has which game.', label: 'Less back and forth', rows: ['Employee request', 'Manager approval', 'Clear game ownership'] },
   { title: 'Usage and ROI reports', text: 'See seats used and wasted by team or department, and export a report for finance.', label: 'Know what got used', rows: ['Seats used', 'Seats left empty', 'Export for finance'] },
 ];
+export const BUSINESS_EARLY_ACCESS = {
+  eyebrow: 'Early access',
+  heading: "We're still building. Help shape what comes next.",
+  body: "Rowbird for Business is in early access. The core of the app is live today, and we're adding company features with a small group of design partners. Join now and you'll get a direct line to the founder, a real say in what we build next, and a locked founding-customer price.",
+  cards: [
+    { title: 'Tell us how you give out seats', text: "A 20-minute call about your seats, your people and what's painful today." },
+    { title: 'Try features first', text: 'Get new features like approvals, client holds and the usage report before anyone else.' },
+    { title: "Vote on what's next", text: "Your feedback decides what we build and in what order." },
+  ],
+  roadmap: ['Approvals', 'Auto-release', 'Client holds', 'Game-day check-in', 'Usage report', 'Fair Play rules'],
+};
 export const BUSINESS_FAQ = [
   { question: 'What is Rowbird for Business?', answer: "A version of Rowbird for companies that buy season tickets for employees and clients. It's in early access now; join the waitlist to be one of the first companies to use it." },
   { question: 'How do companies usually give out season tickets?', answer: "Most use a first-come email, a rotation, or one person deciding. Those work until the same people keep getting the best games. A lottery or draft with limits per person feels fairer and takes less of anyone's time." },
