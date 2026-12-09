@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 const LINKS = [
   { to: "/features", label: "Features" },
   { to: "/faq", label: "FAQ" },
+  { to: "/business", label: "For business" },
 ] as const;
 
 export function MarketingShell({ children }: { children: ReactNode }) {
@@ -40,6 +41,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             <Link to="/features" className="hover:text-foreground">Features</Link>
             <Link to="/faq" className="hover:text-foreground">FAQ</Link>
             <Link to="/guides" className="hover:text-foreground">Guides</Link>
+            <Link to="/business" className="hover:text-foreground">For business</Link>
             <Link to="/waitlist" className="hover:text-foreground">Waitlist</Link>
             <Link to="/auth" className="hover:text-foreground">Sign in</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>

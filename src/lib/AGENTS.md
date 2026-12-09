@@ -10,3 +10,5 @@
 - Scheduled drafts use one minute-level SQL job plus read-time reconciliation; prerequisites are checked before atomic startup. Why: starts without a browser visit.
 
 - Demo groups use `groups.is_demo` and server-only `demo_users`: owner/admin-only reads, bearer-verified fictional-member emulation, no public invites, guarded delivery plus notification-insert suppression. Fictional Auth accounts are permanently banned and contactless. Why: screenshot fixtures must never contact people or leak through links.
+
+- Business leads use a shared Zod schema and admin-authorized server reads; business waitlist emails send only on exact published hosts and never affect saved submissions. Why: private leads, truthful early access and silent previews.

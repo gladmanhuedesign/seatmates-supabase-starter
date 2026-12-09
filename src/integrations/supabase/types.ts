@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_leads: {
+        Row: {
+          audience: string
+          company: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string
+          people_count: string
+          role: string
+          teams_seats: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          company: string
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          notes?: string
+          people_count: string
+          role?: string
+          teams_seats: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: string
+          company?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          people_count?: string
+          role?: string
+          teams_seats?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           body: string

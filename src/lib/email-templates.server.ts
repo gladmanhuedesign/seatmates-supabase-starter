@@ -276,3 +276,11 @@ export function guideTemplateEmail(a: { sheetUrl?: string | null; downloadPath: 
 export function genericEmail(a: { title: string; body?: string | null; link?: string | null }): EmailBody {
   return { subject: a.title, preheader: a.body || a.title, headline: a.title, paragraphs: a.body ? [a.body] : [], button: { label: "Open Rowbird", path: a.link || "/home" } };
 }
+
+// Business waitlist confirmations contain no promotional content.
+export function businessConfirmationEmail(name: string): EmailBody {
+  return { subject: "You're on the Rowbird for Business waitlist", preheader: 'Thanks for your early-access request.', headline: 'Thanks for joining the business waitlist.', paragraphs: [`Hi ${name},`, "We've received your request. We'll be in touch about early access as we open Rowbird for Business."] };
+}
+export function businessLeadOwnerEmail(lead: { name: string; email: string; company: string; role: string; teams_seats: string; people_count: string; audience: string; notes: string }): EmailBody {
+  return { subject: 'New Rowbird for Business lead', preheader: 'A company joined the business waitlist.', headline: 'A new business early-access request', details: [['Name', lead.name], ['Work email', lead.email], ['Company', lead.company], ['Role', lead.role || 'Not specified'], ['Teams and seats', lead.teams_seats], ['People', lead.people_count], ['Audience', lead.audience]], paragraphs: lead.notes ? [lead.notes] : [], button: { label: 'Review business leads', path: '/admin' } };
+}

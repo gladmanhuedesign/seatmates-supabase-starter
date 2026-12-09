@@ -20,10 +20,12 @@ Rowbird is a web app with waitlist access. These public guides help organizers p
 
 ## Pages
 
+- [Rowbird for Business](/business): Early-access waitlist for company season tickets. Employee giveaways, client entertainment, requests/approvals and usage/ROI reports are planned, not built. Today Rowbird provides shared-ticket calendars, live drafts, offers and trades for groups.
+
 - [FAQ](/faq): Common questions about Rowbird and season-ticket sharing.
 - [Privacy policy](/privacy): How Rowbird handles personal information.
 - [Terms](/terms): Terms for using Rowbird.
 
 ## Optional
 
-- [Full guide text](/llms-full.txt): All nine guides, generated from their source markdown.
+- [Full guide text](/llms-full.txt): All nine guides, generated from their source markdown, and an honest business early-access overview.

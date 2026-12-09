@@ -1,0 +1,10 @@
+CREATE TABLE public.business_leads (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 100), email text NOT NULL CHECK (length(email) <= 200 AND email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'), company text NOT NULL CHECK (length(trim(company)) BETWEEN 1 AND 150), role text NOT NULL DEFAULT '' CHECK (length(role)<=100), teams_seats text NOT NULL CHECK (length(trim(teams_seats)) BETWEEN 1 AND 1000), people_count text NOT NULL CHECK (people_count IN ('1–25','26–100','101–500','500+')), audience text NOT NULL CHECK (audience IN ('Employees','Clients','Both')), notes text NOT NULL DEFAULT '' CHECK (length(notes)<=2000), created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT INSERT ON public.business_leads TO anon, authenticated;
+GRANT SELECT ON public.business_leads TO authenticated;
+GRANT ALL ON public.business_leads TO service_role;
+ALTER TABLE public.business_leads ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Anyone can submit a business lead" ON public.business_leads FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Only platform admins can read business leads" ON public.business_leads FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
+CREATE INDEX business_leads_created_at_idx ON public.business_leads (created_at DESC);
+CREATE FUNCTION public.business_leads_updated_at() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN NEW.updated_at=now(); RETURN NEW; END; $$;
+CREATE TRIGGER business_leads_updated_at BEFORE UPDATE ON public.business_leads FOR EACH ROW EXECUTE FUNCTION public.business_leads_updated_at();

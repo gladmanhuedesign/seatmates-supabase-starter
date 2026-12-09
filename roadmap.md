@@ -128,3 +128,10 @@
 - [x] Admin Commons image search with credited previews, exterior/interior selection and confirmation; 56 photo tests pass; signed-in Admin verification still unavailable
 - [x] Sport-default interiors (basketball/hockey/baseball) with no visible credit; nine CDN size variants; interior-only Admin removal and monthly suggestions preserve defaults; 66 tests pass; desktop/mobile asset delivery verified
 - [ ] Signed-in interior Remove and game-panel read-back — user-managed Supabase cannot mint a test session
+
+## Rowbird for Business
+- [x] Public early-access page, existing-product screenshots, FAQ, SEO and AI listings
+- [x] Private business leads, validated form, published-only confirmation and Admin CSV
+- [x] Desktop/phone and real preview submission checked; test lead removed; validation/insert tests pass
+- [ ] Signed-in Admin walkthrough and real email delivery — external Supabase test session unavailable; preview intentionally sends nothing
+- [ ] Server-enforced submission limit — needs approval for a custom workaround; browser cooldown included

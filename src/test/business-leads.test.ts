@@ -1,0 +1,30 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { businessLeadSchema, businessLeadsCsv } from '@/lib/business-leads';
+const mocks = vi.hoisted(() => ({ insert: vi.fn(), single: vi.fn(), send: vi.fn(), host: 'localhost', role: vi.fn(), reads: vi.fn() }));
+vi.mock('@tanstack/react-start', () => ({ createServerFn: () => { const chain = { inputValidator: () => chain, middleware: () => chain, handler: (fn: unknown) => fn }; return chain; } }));
+vi.mock('@tanstack/react-start/server', () => ({ getRequest: () => ({ url: `https://${mocks.host}/business` }) }));
+vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
+vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from: () => ({ insert: (lead: unknown) => { mocks.insert(lead); return { select: () => ({ single: mocks.single }) }; } }) } }));
+vi.mock('@/lib/email.server', () => ({ sendEmail: mocks.send }));
+import { submitBusinessLead, listBusinessLeads } from '@/lib/business.functions';
+const input = { name: 'Alex Smith', email: 'alex@example.com', company: 'Example Co', role: 'HR', teams_seats: '4 seats for baseball', people_count: '26–100' as const, audience: 'Both' as const, notes: '', website: '' };
+const handler = submitBusinessLead as unknown as (args: { data: typeof input }) => Promise<{ saved: boolean }>;
+describe('business lead validation', () => {
+  it('normalizes names and emails', () => expect(businessLeadSchema.parse({ ...input, name: ' Alex ', email: ' ALEX@EXAMPLE.COM ' })).toMatchObject({ name: 'Alex', email: 'alex@example.com' }));
+  it.each(['name','company','teams_seats','email'])('rejects an empty required %s', field => expect(businessLeadSchema.safeParse({ ...input, [field]: ' ' }).success).toBe(false));
+  it('rejects invalid email', () => expect(businessLeadSchema.safeParse({ ...input, email: 'alex' }).success).toBe(false));
+  it.each(['people_count','audience'])('rejects invalid %s', field => expect(businessLeadSchema.safeParse({ ...input, [field]: 'unknown' }).success).toBe(false));
+  it('allows optional fields to be omitted', () => expect(businessLeadSchema.parse({ ...input, role: undefined, notes: undefined, website: undefined })).toMatchObject({ role: '', notes: '', website: '' }));
+  it.each([['name',101],['company',151],['role',101],['teams_seats',1001],['notes',2001]])('limits %s length', (field,length) => expect(businessLeadSchema.safeParse({ ...input, [field]: 'a'.repeat(Number(length)) }).success).toBe(false));
+  it('escapes CSV and protects spreadsheet formula cells', () => { const csv = businessLeadsCsv([{ ...input, company: '=CMD("x")', id: 'id', created_at: 'now' }]); expect(csv).toContain('"\'=CMD(""x"")"'); });
+});
+describe('business submission rules', () => {
+  beforeEach(() => { vi.clearAllMocks(); mocks.host = 'localhost'; mocks.single.mockResolvedValue({ data: { id: 'lead-123' }, error: null }); mocks.send.mockResolvedValue(true); });
+  it('stores a lead without the honeypot', async () => { await expect(handler({ data: input })).resolves.toEqual({ saved: true }); expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ company: 'Example Co' })); expect(mocks.insert.mock.calls[0]?.[0]).not.toHaveProperty('website'); expect(mocks.send).not.toHaveBeenCalled(); });
+  it('ignores bots without storage or delivery', async () => { await handler({ data: { ...input, website: 'bot' } }); expect(mocks.insert).not.toHaveBeenCalled(); expect(mocks.send).not.toHaveBeenCalled(); });
+  it.each(['localhost','id-preview--project.lovable.app','id-preview-6--project.lovable.app','preview--rowbird.lovable.app','evil.example'])('never sends on %s', async host => { mocks.host = host; await handler({ data: input }); expect(mocks.send).not.toHaveBeenCalled(); });
+  it('sends confirmation and owner notice on published site only', async () => { mocks.host = 'rowbird.app'; await handler({ data: input }); expect(mocks.send).toHaveBeenCalledTimes(2); expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: input.email, idempotencyKey: 'business-confirmation-lead-123', text: expect.stringContaining('early access') })); expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'dan.j.corcoran@gmail.com', idempotencyKey: 'business-lead-lead-123' })); });
+  it('does not fail a saved lead when email fails', async () => { mocks.host = 'rowbird.app'; mocks.send.mockRejectedValue(new Error('unavailable')); await expect(handler({ data: input })).resolves.toEqual({ saved: true }); });
+  it('reports failed inserts without sending', async () => { mocks.host = 'rowbird.app'; mocks.single.mockResolvedValue({ data: null, error: {} }); await expect(handler({ data: input })).rejects.toThrow('Couldn’t save'); expect(mocks.send).not.toHaveBeenCalled(); });
+  it('denies non-admin reads before accessing leads', async () => { const list = listBusinessLeads as unknown as (args: { context: { supabase: { rpc: typeof mocks.role }; userId: string } }) => Promise<unknown>; mocks.role.mockResolvedValue({ data: false, error: null }); await expect(list({ context: { supabase: { rpc: mocks.role }, userId: 'person' } })).rejects.toThrow('only for Rowbird admins'); });
+});
