@@ -7,6 +7,8 @@ import redWingsGuide from "./how-to-split-red-wings-season-tickets.md?raw";
 import agreementGuide from "./season-ticket-sharing-agreement.md?raw";
 import calculatorGuide from "./are-season-tickets-worth-it.md?raw";
 import playoffsGuide from "./how-to-split-playoff-tickets.md?raw";
+import companyGuide from "./how-to-manage-company-season-tickets.md?raw";
+import policyGuide from "./company-season-ticket-policy-template.md?raw";
 
 /** Paste the Google Sheets "make a copy" URL here when it is ready. */
 export const GUIDE_TEMPLATE_SHEET_URL = "";
@@ -24,6 +26,7 @@ export type Guide = {
   answer: string;
   takeaways: string[];
   faq: GuideFaq[];
+  audience?: "business";
   body: string;
 };
 
@@ -75,6 +78,7 @@ export function parseGuide(markdown: string): Guide {
     answer: field("answer"),
     takeaways,
     faq,
+    ...(fields.get("audience") === "business" ? { audience: "business" as const } : {}),
     body: markdown.slice(match[0].length),
   };
 }
@@ -89,6 +93,8 @@ export const guides: Guide[] = [
   parseGuide(agreementGuide),
   parseGuide(calculatorGuide),
   parseGuide(playoffsGuide),
+  parseGuide(companyGuide),
+  parseGuide(policyGuide),
 ];
 
 export function getGuide(slug: string): Guide | undefined {
@@ -197,7 +203,7 @@ export function guidePlainText(guide: Guide): string {
   const body = stripCheckMarkers(guide.body)
     .replace(/\[screen:[^\]]+\]/g, "")
     .replace(/\[template-form\]/g, "")
-    .replace(/\[(?:agreement-template|calculator)\]/g, "")
+    .replace(/\[(?:agreement-template|policy-template|calculator)\]/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

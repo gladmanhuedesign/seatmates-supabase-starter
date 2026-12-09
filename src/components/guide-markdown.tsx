@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { GuideTemplateRequest } from "@/components/guide-template-request";
 import { GuideAgreementTemplate } from "@/components/guide-agreement-template";
+import { GuidePolicyTemplate } from "@/components/guide-policy-template";
 import { GuideCalculator } from "@/components/guide-calculator";
 import { guideHeadingId } from "@/content/guides";
 import { GUIDE_SCREENS } from "@/content/guides/screens";
@@ -14,9 +15,10 @@ function textContent(children: ReactNode): string {
   }).join("");
 }
 export function GuideMarkdown({ children }: { children: string }) {
-  return children.split(/(\[screen:[^\]]+\]|\[template-form\]|\[agreement-template\]|\[calculator\])/g).map((part, index) => {
+  return children.split(/(\[screen:[^\]]+\]|\[template-form\]|\[agreement-template\]|\[policy-template\]|\[calculator\])/g).map((part, index) => {
     if (part === "[template-form]") return <GuideTemplateRequest key={index} />;
     if (part === "[agreement-template]") return <GuideAgreementTemplate key={index} />;
+    if (part === "[policy-template]") return <GuidePolicyTemplate key={index} />;
     if (part === "[calculator]") return <GuideCalculator key={index} />;
     const marker = part.match(/^\[screen:([^|]+)\|(mobile|desktop)\|([^\]]+)\]$/);
     if (marker) {

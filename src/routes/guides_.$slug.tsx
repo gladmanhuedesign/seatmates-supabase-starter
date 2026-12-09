@@ -9,7 +9,7 @@ import { GUIDE_AUTHOR, guideHeadings, getGuide, guideContent, guideUpdatedLabel,
 function guideHead(guide: Guide) {
   const path = `/guides/${guide.slug}`;
   const newGuide = ["how-to-split-red-wings-season-tickets", "season-ticket-sharing-agreement", "are-season-tickets-worth-it", "how-to-split-playoff-tickets"].includes(guide.slug);
-  const image = newGuide ? firstGuideScreenshot(guide.body) ?? `${SITE_URL}/og/rowbird-og.png` : `${SITE_URL}/og/guides/${guide.slug}.png`;
+  const image = guide.audience === "business" ? `${SITE_URL}/og/rowbird-business.png` : newGuide ? firstGuideScreenshot(guide.body) ?? `${SITE_URL}/og/rowbird-og.png` : `${SITE_URL}/og/guides/${guide.slug}.png`;
   const head = marketingHead(path, guide.title, guide.description);
   head.meta = head.meta.map((tag) => {
     if ("property" in tag && tag.property === "og:type") return { ...tag, content: "article" };
@@ -81,7 +81,7 @@ function GuidePage() {
   return (
     <MarketingShell>
       <div className="mx-auto max-w-[720px] px-5 py-12 md:py-16">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link to="/guides" className="font-semibold text-primary hover:underline">Guides</Link><span aria-hidden="true">›</span><span aria-current="page">{guide.h1}</span></nav>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link to="/guides" className="font-semibold text-primary hover:underline">Guides</Link><span aria-hidden="true">›</span><span aria-current="page">{guide.h1}</span>{guide.audience === "business" && <Link to="/business" className="ml-auto font-semibold text-primary hover:underline">For business</Link>}</nav>
         <header className="mt-8 border-b pb-8">
           <h1 className="font-display text-4xl font-extrabold leading-tight md:text-5xl">{guide.h1}</h1>
           <div className="mt-5 flex items-center gap-3">

@@ -6,7 +6,7 @@ Rowbird is a web app with waitlist access. These public guides help organizers p
 
 ## Guides
 
-- [Guides for sharing season tickets](/guides): All nine organizer guides.
+- [Guides for sharing season tickets](/guides): All organizer guides, including two for companies managing season tickets.
 - [How to run a season-ticket draft](/guides/how-to-run-a-season-ticket-draft): The fairest way to split a shared season is a draft. Here's how to set one up, run it in an evening, and keep everyone happy until the last game.
 - [A fair way to split season-ticket costs](/guides/fair-way-to-split-season-ticket-costs): Money is where shared season tickets usually go wrong. Here are the common ways to split the bill, when each one works, and how to stop chasing people for payment.
 - [Free season-ticket draft template](/guides/free-season-ticket-draft-template): Everything a group needs to split a season in one spreadsheet: members and shares, the schedule, the snake draft order, every pick, and a cost tracker. Free to copy.
@@ -17,6 +17,8 @@ Rowbird is a web app with waitlist access. These public guides help organizers p
 - [Season ticket sharing agreement](/guides/season-ticket-sharing-agreement): What to agree on before the season, with free Word, PDF and plain-text templates. No email required.
 - [Are season tickets worth it?](/guides/are-season-tickets-worth-it): A client-side cost-per-game calculator for comparing a shared package with single-game seats. Nothing is saved.
 - [How to split playoff tickets](/guides/how-to-split-playoff-tickets): Draft or rotate games, collect money round by round and handle unplayed-game refunds.
+- [How to manage company season tickets](/guides/how-to-manage-company-season-tickets): For companies: client holds, fair requests, releasing unused games and tracking usage.
+- [Company season ticket policy template](/guides/company-season-ticket-policy-template): A free one-page company ticket policy in Word, PDF and plain text. No email required.
 
 ## Pages
 
@@ -28,4 +30,4 @@ Rowbird is a web app with waitlist access. These public guides help organizers p
 
 ## Optional
 
-- [Full guide text](/llms-full.txt): All nine guides, generated from their source markdown, and an honest business early-access overview.
+- [Full guide text](/llms-full.txt): All guides, generated from their source markdown, and an honest business early-access overview.
