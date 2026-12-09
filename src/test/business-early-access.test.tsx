@@ -16,11 +16,10 @@ describe('Business early access section', () => {
     expect(BUSINESS_EARLY_ACCESS.cards).toHaveLength(3);
   });
 
-  it('lists the roadmap tags as a plain list of six items', () => {
+  it('names no roadmap features, only a general line', () => {
     render(<BusinessEarlyAccess />);
-    const tags = screen.getByRole('list', { name: 'On the roadmap' });
-    expect(screen.getAllByRole('listitem')).toHaveLength(6);
-    expect(tags.textContent).toBe('ApprovalsAuto-releaseClient holdsGame-day check-inUsage reportFair Play rules');
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByText('And much more to come.')).toBeInTheDocument();
   });
 
   it('offers a button that scrolls to the waitlist form', () => {

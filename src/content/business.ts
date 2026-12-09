@@ -15,7 +15,7 @@ export const BUSINESS_EARLY_ACCESS = {
     { title: 'Try features first', text: 'Get new features like approvals, client holds and the usage report before anyone else.' },
     { title: "Vote on what's next", text: "Your feedback decides what we build and in what order." },
   ],
-  roadmap: ['Approvals', 'Auto-release', 'Client holds', 'Game-day check-in', 'Usage report', 'Fair Play rules'],
+  more: 'And much more to come.',
 };
 export const BUSINESS_OG_IMAGE = 'https://rowbird.app/og/rowbird-business.png';
 export const BUSINESS_SHARE_META = [
@@ -35,5 +35,5 @@ export const BUSINESS_FAQ = [
   { question: "Who can see our company's games?", answer: 'Only the people you invite.' },
 ];
 export function businessPlainText() {
-  return `# Rowbird for Business\nhttps://rowbird.app/business\n\nCompany season tickets, used by the right people.\nEarly-access waitlist for companies managing season tickets for employees and clients. No pricing is available.\n\n## Coming to Rowbird for Business — not built yet\n${BUSINESS_FEATURES.map(f => `${f.title}: ${f.text}`).join('\n')}\n\n## Works today\nRowbird already runs shared season tickets for groups: a whole-season calendar, live draft, offers and trades, and a clear record of who has each game. These are existing group-product features, not company features.\n\n## ${BUSINESS_EARLY_ACCESS.eyebrow}: ${BUSINESS_EARLY_ACCESS.heading}\n${BUSINESS_EARLY_ACCESS.body}\nThese company features are in early access and not built yet.\n${BUSINESS_EARLY_ACCESS.cards.map(c => `- ${c.title}: ${c.text}`).join('\n')}\n\nOn the roadmap (not built yet):\n${BUSINESS_EARLY_ACCESS.roadmap.map(r => `- ${r}`).join('\n')}\n\n## Business waitlist\nJoin at https://rowbird.app/business#waitlist. Business enquiries are private to platform admins.\n\n## FAQ\n${BUSINESS_FAQ.map(f => `${f.question}\n${f.answer}`).join('\n\n')}`;
+  return `# Rowbird for Business\nhttps://rowbird.app/business\n\nCompany season tickets, used by the right people.\nEarly-access waitlist for companies managing season tickets for employees and clients. No pricing is available.\n\n## Coming to Rowbird for Business — not built yet\n${BUSINESS_FEATURES.map(f => `${f.title}: ${f.text}`).join('\n')}\n\n## Works today\nRowbird already runs shared season tickets for groups: a whole-season calendar, live draft, offers and trades, and a clear record of who has each game. These are existing group-product features, not company features.\n\n## ${BUSINESS_EARLY_ACCESS.eyebrow}: ${BUSINESS_EARLY_ACCESS.heading}\n${BUSINESS_EARLY_ACCESS.body}\nThese company features are in early access and not built yet.\n${BUSINESS_EARLY_ACCESS.cards.map(c => `- ${c.title}: ${c.text}`).join('\n')}\n${BUSINESS_EARLY_ACCESS.more}\n\n## Business waitlist\nJoin at https://rowbird.app/business#waitlist. Business enquiries are private to platform admins.\n\n## FAQ\n${BUSINESS_FAQ.map(f => `${f.question}\n${f.answer}`).join('\n\n')}`;
 }

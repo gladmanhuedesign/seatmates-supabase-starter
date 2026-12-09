@@ -21,7 +21,8 @@ describe("business SEO", () => {
     const text = businessPlainText();
     expect(text).toContain("We're still building. Help shape what comes next.");
     expect(text).toContain("Tell us how you give out seats");
-    expect(text).toContain("Fair Play rules");
+    expect(text).toContain("And much more to come.");
+    expect(text).not.toContain("Fair Play rules");
     expect(text).toContain("not built yet");
   });
   it("adds both business guides to the guide list, sitemap source and llms.txt", () => {
