@@ -7,8 +7,9 @@ BEGIN
  SELECT g.id, g.created_by INTO gid, owner FROM public.groups g WHERE NOT g.is_demo AND g.team_id IS NOT NULL LIMIT 1;
  SELECT t.id INTO gameid FROM public.team_games t WHERE t.starts_at>now()+interval '2 days' ORDER BY t.starts_at LIMIT 1;
  INSERT INTO auth.users(id,instance_id,aud,role,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at) VALUES
-  (f1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','f1-'||f1||'@example.test',now(),'{}',now(),now()),
-  (f2,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','f2-'||f2||'@example.test',now(),'{}',now(),now());
+  (f1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',NULL,now(),'{}',now(),now()),
+  (f2,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',NULL,now(),'{}',now(),now());
+ UPDATE auth.users SET email=CASE WHEN id=f1 THEN 'f1-'||f1 ELSE 'f2-'||f2 END||'@example.test' WHERE id IN (f1,f2);
  INSERT INTO public.circle_contacts(group_id,owner_user_id,first_name,last_name,email) VALUES(gid,owner,'Fay','One','f1-'||f1||'@example.test') RETURNING id INTO cid;
  IF (SELECT user_id FROM public.circle_contacts WHERE id=cid) IS DISTINCT FROM f1 THEN RAISE EXCEPTION 'contact not linked'; END IF;
  INSERT INTO public.offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,gameid,owner,ARRAY['Z1'],2500,'hi','first','open') RETURNING id INTO oid;
