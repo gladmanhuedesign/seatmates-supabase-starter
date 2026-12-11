@@ -135,3 +135,9 @@
 - [x] Desktop/phone and real preview submission checked; test lead removed; validation/insert tests pass
 - [ ] Signed-in Admin walkthrough and real email delivery — external Supabase test session unavailable; preview intentionally sends nothing
 - [ ] Server-enforced submission limit — needs approval for a custom workaround; browser cooldown included
+
+## Circle Friends Phase 3
+- [ ] Atomic friend awards/payment steps, private handoffs, and native RPC contract
+- [ ] Private friend threads, holder inbox, web payment/award controls and holder-only history
+- [ ] Event-driven email/text delivery and SQL expiration/reminder reconciliation
+- [ ] Regression/SQL tests, browser checks, build and commit
