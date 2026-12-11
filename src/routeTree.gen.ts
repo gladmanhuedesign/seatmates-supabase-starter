@@ -37,6 +37,8 @@ import { Route as ClaimTokenRouteImport } from './routes/claim.$token'
 import { Route as GuidesSlugRouteImport } from './routes/guides_.$slug'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin_.emails'
+import { Route as AuthenticatedFriendChatRouteImport } from './routes/_authenticated/friend_.chat'
+import { Route as AuthenticatedFriendNotificationsRouteImport } from './routes/_authenticated/friend_.notifications'
 import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticated/g.$groupId'
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups_.new'
 import { Route as AuthenticatedOfferOfferIdRouteImport } from './routes/_authenticated/offer.$offerId'
@@ -48,6 +50,7 @@ import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-ho
 import { Route as ApiPublicStadiumFileRouteImport } from './routes/api/public/stadium-file'
 import { Route as ApiPublicStadiumImageRouteImport } from './routes/api/public/stadium-image'
 import { Route as ApiPublicStadiumPhotoRefreshRouteImport } from './routes/api/public/stadium-photo-refresh'
+import { Route as AuthenticatedFriendOfferOfferIdRouteImport } from './routes/_authenticated/friend_.offer.$offerId'
 import { Route as AuthenticatedGGroupIdAssignRouteImport } from './routes/_authenticated/g.$groupId_.assign'
 import { Route as AuthenticatedGGroupIdChatRouteImport } from './routes/_authenticated/g.$groupId_.chat'
 import { Route as AuthenticatedGGroupIdCirclesRouteImport } from './routes/_authenticated/g.$groupId_.circles'
@@ -204,6 +207,17 @@ const AuthenticatedAdminEmailsRoute =
     path: '/admin/emails',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFriendChatRoute = AuthenticatedFriendChatRouteImport.update({
+  id: '/friend_/chat',
+  path: '/friend/chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFriendNotificationsRoute =
+  AuthenticatedFriendNotificationsRouteImport.update({
+    id: '/friend_/notifications',
+    path: '/friend/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGGroupIdRoute = AuthenticatedGGroupIdRouteImport.update({
   id: '/g/$groupId',
   path: '/g/$groupId',
@@ -264,6 +278,12 @@ const ApiPublicStadiumPhotoRefreshRoute =
     id: '/api/public/stadium-photo-refresh',
     path: '/api/public/stadium-photo-refresh',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedFriendOfferOfferIdRoute =
+  AuthenticatedFriendOfferOfferIdRouteImport.update({
+    id: '/friend_/offer/$offerId',
+    path: '/friend/offer/$offerId',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedGGroupIdAssignRoute =
   AuthenticatedGGroupIdAssignRouteImport.update({
@@ -378,6 +398,8 @@ export interface FileRoutesByFullPath {
   '/guides/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
+  '/friend/chat': typeof AuthenticatedFriendChatRoute
+  '/friend/notifications': typeof AuthenticatedFriendNotificationsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -389,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/api/public/stadium-photo-refresh': typeof ApiPublicStadiumPhotoRefreshRoute
+  '/friend/offer/$offerId': typeof AuthenticatedFriendOfferOfferIdRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -432,6 +455,8 @@ export interface FileRoutesByTo {
   '/guides/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
+  '/friend/chat': typeof AuthenticatedFriendChatRoute
+  '/friend/notifications': typeof AuthenticatedFriendNotificationsRoute
   '/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -443,6 +468,7 @@ export interface FileRoutesByTo {
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/api/public/stadium-photo-refresh': typeof ApiPublicStadiumPhotoRefreshRoute
+  '/friend/offer/$offerId': typeof AuthenticatedFriendOfferOfferIdRoute
   '/g/$groupId/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/g/$groupId/chat': typeof AuthenticatedGGroupIdChatRoute
   '/g/$groupId/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -488,6 +514,8 @@ export interface FileRoutesById {
   '/guides_/$slug': typeof GuidesSlugRoute
   '/join/$code': typeof JoinCodeRoute
   '/_authenticated/admin_/emails': typeof AuthenticatedAdminEmailsRoute
+  '/_authenticated/friend_/chat': typeof AuthenticatedFriendChatRoute
+  '/_authenticated/friend_/notifications': typeof AuthenticatedFriendNotificationsRoute
   '/_authenticated/g/$groupId': typeof AuthenticatedGGroupIdRoute
   '/_authenticated/groups_/new': typeof AuthenticatedGroupsNewRoute
   '/_authenticated/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
@@ -499,6 +527,7 @@ export interface FileRoutesById {
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
   '/api/public/stadium-photo-refresh': typeof ApiPublicStadiumPhotoRefreshRoute
+  '/_authenticated/friend_/offer/$offerId': typeof AuthenticatedFriendOfferOfferIdRoute
   '/_authenticated/g/$groupId_/assign': typeof AuthenticatedGGroupIdAssignRoute
   '/_authenticated/g/$groupId_/chat': typeof AuthenticatedGGroupIdChatRoute
   '/_authenticated/g/$groupId_/circles': typeof AuthenticatedGGroupIdCirclesRoute
@@ -544,6 +573,8 @@ export interface FileRouteTypes {
     | '/guides/$slug'
     | '/join/$code'
     | '/admin/emails'
+    | '/friend/chat'
+    | '/friend/notifications'
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
@@ -555,6 +586,7 @@ export interface FileRouteTypes {
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
     | '/api/public/stadium-photo-refresh'
+    | '/friend/offer/$offerId'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
@@ -598,6 +630,8 @@ export interface FileRouteTypes {
     | '/guides/$slug'
     | '/join/$code'
     | '/admin/emails'
+    | '/friend/chat'
+    | '/friend/notifications'
     | '/g/$groupId'
     | '/groups/new'
     | '/offer/$offerId'
@@ -609,6 +643,7 @@ export interface FileRouteTypes {
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
     | '/api/public/stadium-photo-refresh'
+    | '/friend/offer/$offerId'
     | '/g/$groupId/assign'
     | '/g/$groupId/chat'
     | '/g/$groupId/circles'
@@ -653,6 +688,8 @@ export interface FileRouteTypes {
     | '/guides_/$slug'
     | '/join/$code'
     | '/_authenticated/admin_/emails'
+    | '/_authenticated/friend_/chat'
+    | '/_authenticated/friend_/notifications'
     | '/_authenticated/g/$groupId'
     | '/_authenticated/groups_/new'
     | '/_authenticated/offer/$offerId'
@@ -664,6 +701,7 @@ export interface FileRouteTypes {
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
     | '/api/public/stadium-photo-refresh'
+    | '/_authenticated/friend_/offer/$offerId'
     | '/_authenticated/g/$groupId_/assign'
     | '/_authenticated/g/$groupId_/chat'
     | '/_authenticated/g/$groupId_/circles'
@@ -902,6 +940,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEmailsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/friend_/chat': {
+      id: '/_authenticated/friend_/chat'
+      path: '/friend/chat'
+      fullPath: '/friend/chat'
+      preLoaderRoute: typeof AuthenticatedFriendChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/friend_/notifications': {
+      id: '/_authenticated/friend_/notifications'
+      path: '/friend/notifications'
+      fullPath: '/friend/notifications'
+      preLoaderRoute: typeof AuthenticatedFriendNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/g/$groupId': {
       id: '/_authenticated/g/$groupId'
       path: '/g/$groupId'
@@ -978,6 +1030,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/stadium-photo-refresh'
       preLoaderRoute: typeof ApiPublicStadiumPhotoRefreshRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/friend_/offer/$offerId': {
+      id: '/_authenticated/friend_/offer/$offerId'
+      path: '/friend/offer/$offerId'
+      fullPath: '/friend/offer/$offerId'
+      preLoaderRoute: typeof AuthenticatedFriendOfferOfferIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/g/$groupId_/assign': {
       id: '/_authenticated/g/$groupId_/assign'
@@ -1093,6 +1152,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTicketsRoute: typeof AuthenticatedTicketsRoute
   AuthenticatedTradesRoute: typeof AuthenticatedTradesRoute
   AuthenticatedAdminEmailsRoute: typeof AuthenticatedAdminEmailsRoute
+  AuthenticatedFriendChatRoute: typeof AuthenticatedFriendChatRoute
+  AuthenticatedFriendNotificationsRoute: typeof AuthenticatedFriendNotificationsRoute
   AuthenticatedGGroupIdRoute: typeof AuthenticatedGGroupIdRoute
   AuthenticatedGroupsNewRoute: typeof AuthenticatedGroupsNewRoute
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
@@ -1100,6 +1161,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileHandlesRoute: typeof AuthenticatedProfileHandlesRoute
   AuthenticatedProfileHelpRoute: typeof AuthenticatedProfileHelpRoute
   AuthenticatedProfileSettingsRoute: typeof AuthenticatedProfileSettingsRoute
+  AuthenticatedFriendOfferOfferIdRoute: typeof AuthenticatedFriendOfferOfferIdRoute
   AuthenticatedGGroupIdAssignRoute: typeof AuthenticatedGGroupIdAssignRoute
   AuthenticatedGGroupIdChatRoute: typeof AuthenticatedGGroupIdChatRoute
   AuthenticatedGGroupIdCirclesRoute: typeof AuthenticatedGGroupIdCirclesRoute
@@ -1128,6 +1190,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTicketsRoute: AuthenticatedTicketsRoute,
   AuthenticatedTradesRoute: AuthenticatedTradesRoute,
   AuthenticatedAdminEmailsRoute: AuthenticatedAdminEmailsRoute,
+  AuthenticatedFriendChatRoute: AuthenticatedFriendChatRoute,
+  AuthenticatedFriendNotificationsRoute: AuthenticatedFriendNotificationsRoute,
   AuthenticatedGGroupIdRoute: AuthenticatedGGroupIdRoute,
   AuthenticatedGroupsNewRoute: AuthenticatedGroupsNewRoute,
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,
@@ -1135,6 +1199,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileHandlesRoute: AuthenticatedProfileHandlesRoute,
   AuthenticatedProfileHelpRoute: AuthenticatedProfileHelpRoute,
   AuthenticatedProfileSettingsRoute: AuthenticatedProfileSettingsRoute,
+  AuthenticatedFriendOfferOfferIdRoute: AuthenticatedFriendOfferOfferIdRoute,
   AuthenticatedGGroupIdAssignRoute: AuthenticatedGGroupIdAssignRoute,
   AuthenticatedGGroupIdChatRoute: AuthenticatedGGroupIdChatRoute,
   AuthenticatedGGroupIdCirclesRoute: AuthenticatedGGroupIdCirclesRoute,

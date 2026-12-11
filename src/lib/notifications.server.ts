@@ -12,7 +12,7 @@ export type NotificationKind = "offer" | "handoff" | "trade" | "group";
  */
 export async function notify(
   userIds: string[],
-  n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null; email?: EmailBody | undefined },
+  n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null; email?: EmailBody | undefined; inAppOnly?: boolean },
 ) {
   let ids = [...new Set(userIds.filter(Boolean))];
   try { ids = await notificationRecipients(ids, n.groupId); }
@@ -25,6 +25,26 @@ export async function notify(
   } catch (e) {
     console.error("[notify] insert failed", e);
   }
+  if (n.inAppOnly) return;
+  await emailCopies(ids, n);
+}
+
+/** Emails a copy of an already-stored notification (e.g. one written by a database routine). Never throws. */
+export async function emailNotificationCopy(notificationId: string | null | undefined, origin?: string | null) {
+  if (!notificationId) return;
+  try {
+    const { data } = await db.from("notifications").select("user_id, group_id, kind, title, body, link").eq("id", notificationId).maybeSingle();
+    if (!data) return;
+    await emailCopies([data.user_id], { groupId: data.group_id, kind: data.kind as NotificationKind, title: data.title, body: data.body, link: data.link, origin: origin ?? null });
+  } catch (e) {
+    console.error("[notify] stored copy failed", e);
+  }
+}
+
+async function emailCopies(
+  ids: string[],
+  n: { groupId?: string | null; kind: NotificationKind; title: string; body?: string; link?: string | null; origin?: string | null; email?: EmailBody | undefined },
+) {
   const { data: prefRows } = await db
     .from("profiles")
     .select("id, notify_offers, notify_trades, notify_group")

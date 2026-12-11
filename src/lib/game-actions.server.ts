@@ -62,6 +62,8 @@ export async function clearGameState(groupId: string, holderId: string, gameId: 
   if (keep !== "offer" && state.offerId) {
     const { data: done } = await db.from("offers").update({ status: "withdrawn", tier_deadline: null }).eq("id", state.offerId).eq("status", "open").select("id");
     if (!done?.length) throw new Error("That offer was just awarded, so it can't be pulled back");
+    const { notifyFriendsOfferClosed } = await import("./friend-notices.server");
+    await notifyFriendsOfferClosed(state.offerId, "withdrawn");
   }
   if (keep !== "post" && state.post) {
     await db.from("trade_posts").update({ status: "closed" }).eq("id", state.post.id).eq("status", "open");

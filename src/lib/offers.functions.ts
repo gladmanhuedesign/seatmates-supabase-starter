@@ -113,7 +113,7 @@ export const getOfferAudience = createServerFn({ method: "POST" })
       const tiers = offer.offer_tiers as { user_ids: string[]; opened_at: string | null }[];
       for (const id of tiers.filter((t) => t.opened_at !== null).flatMap((t) => t.user_ids)) excluded.add(id);
       const { data: sent } = await db.from("offer_contact_invites").select("contact_id").eq("offer_id", data.offerId);
-      for (const row of sent ?? []) invited.add(row.contact_id);
+      for (const row of sent ?? []) if (row.contact_id) invited.add(row.contact_id);
     }
     const sources = await tierSources(data.groupId, context.userId);
     const clean = (ids: string[]) => [...new Set(ids)].filter((id) => !excluded.has(id));
@@ -181,7 +181,7 @@ export const getOffer = createServerFn({ method: "POST" })
           .from("offer_contact_invites")
           .select("contact_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name, owner_user_id)")
           .eq("offer_id", data.offerId)
-          .order("created_at")).data ?? []).map((r) => {
+          .order("created_at")).data ?? []).filter((r) => r.contact_id).map((r) => {
           const c = r.circle_contacts as unknown as { first_name: string; last_name: string; owner_user_id: string } | null;
           return {
             contactId: r.contact_id,
@@ -310,6 +310,8 @@ export const withdrawOffer = createServerFn({ method: "POST" })
     const access = await requireOfferManager(data.offerId, context.userId);
     const { data: done } = await db.from("offers").update({ status: data.reason, tier_deadline: null }).eq("id", data.offerId).eq("status", "open").select("id");
     if (!done?.length) throw new Error("It can only be pulled back before it's awarded");
+    const { notifyFriendsOfferClosed } = await import("./friend-notices.server");
+    await notifyFriendsOfferClosed(data.offerId, "withdrawn");
     if (access.groupId) {
       try { await postSystemMessage({ groupId: access.groupId, kind: "offer", offerId: data.offerId, body: data.reason === "selling" ? "The holder marked this game as selling elsewhere." : data.reason === "kept" ? "The holder decided to keep this game." : "The holder pulled this offer back." }); } catch { /* Chat never blocks the offer. */ }
     }

@@ -1,3 +1,4 @@
+import { friendOfferPath, notifyFriendsOfferClosed, notifyFriendsOfferSent } from "./friend-notices.server";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { seatLine } from "./seat-line";
 import {
@@ -164,7 +165,7 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
   try {
     const [{ data: offer }, { data: contacts }] = await Promise.all([
       db.from("offers").select("holder_id, price_cents, seats, team_games(starts_at, opponent_name)").eq("id", offerId).single(),
-      db.from("circle_contacts").select("id, first_name, email, phone").in("id", fresh),
+      db.from("circle_contacts").select("id, first_name, email, phone, user_id").in("id", fresh),
     ]);
     if (!offer || !origin) return fresh.length;
     const holder = (await profileNames([offer.holder_id])).get(offer.holder_id)?.name ?? "A friend";
@@ -173,14 +174,18 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
     const price = offer.price_cents > 0 ? `$${(offer.price_cents / 100).toFixed(0)}` : "free";
     const info = await offerEmailInfo(offerId);
     const summary = `${offer.seats.length} seat${offer.seats.length === 1 ? "" : "s"} vs ${game?.opponent_name ?? "a home game"} on ${when} (${price})`;
+    const friendIds = [...new Set((contacts ?? []).map((c) => c.user_id).filter((id): id is string => !!id))];
+    await notifyFriendsOfferSent(offerId, deliveryOffer.group_id, friendIds, holder, summary);
     await Promise.all(
       rows.map(async (row) => {
         const c = (contacts ?? []).find((x) => x.id === row.contact_id);
         if (!c) return;
-        const link = `${origin}/claim/${row.token}`;
+        // Linked Friends sign in to answer; everyone else keeps the account-free claim link.
+        const path = c.user_id ? friendOfferPath(offerId) : `/claim/${row.token}`;
+        const link = `${origin}${path}`;
         const via: string[] = [];
         if (c.phone && (await sendText(c.phone, `Rowbird: ${holder} offered you ${summary}. Claim or pass: ${link} Reply STOP to opt out.`, deliveryOffer.group_id))) via.push("text");
-        if (c.email && info && (await sendEmail({ to: c.email, groupId: deliveryOffer.group_id, label: "offer-contact", ...renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: `/claim/${row.token}` }), { origin }) }))) via.push("email");
+        if (c.email && info && (await sendEmail({ to: c.email, groupId: deliveryOffer.group_id, label: "offer-contact", ...renderEmail(offerToContactEmail({ ...info, firstName: c.first_name, claimPath: path }), { origin }) }))) via.push("email");
         if (via.length) await db.from("offer_contact_invites").update({ sent_via: via }).eq("token", row.token);
       }),
     );
@@ -491,6 +496,7 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
     : null;
   const { data: claimed } = await db.from("offers").update({ status: "awarded", tier_deadline: null }).eq("id", offerId).eq("status", "open").select("id");
   if (!claimed?.length) throw new Error("This offer was just awarded to someone else");
+  await notifyFriendsOfferClosed(offerId, "taken", [buyerId]);
   const { data: handoff, error } = await db
     .from("handoffs")
     .insert({

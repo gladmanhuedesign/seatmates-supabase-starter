@@ -1179,8 +1179,9 @@ export type Database = {
       offer_contact_invites: {
         Row: {
           claimed_at: string | null
-          contact_id: string
+          contact_id: string | null
           created_at: string
+          friend_user_id: string | null
           id: string
           offer_id: string
           passed_at: string | null
@@ -1191,8 +1192,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           claimed_at?: string | null
-          contact_id: string
+          contact_id?: string | null
           created_at?: string
+          friend_user_id?: string | null
           id?: string
           offer_id: string
           passed_at?: string | null
@@ -1202,8 +1204,9 @@ export type Database = {
         }
         Update: {
           claimed_at?: string | null
-          contact_id?: string
+          contact_id?: string | null
           created_at?: string
+          friend_user_id?: string | null
           id?: string
           offer_id?: string
           passed_at?: string | null
@@ -1217,6 +1220,13 @@ export type Database = {
             columns: ["contact_id"]
             isOneToOne: false
             referencedRelation: "circle_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_contact_invites_friend_user_id_fkey"
+            columns: ["friend_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2111,6 +2121,10 @@ export type Database = {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
       }
+      contact_invite_respond: {
+        Args: { p_answer: string; p_invite_id: string }
+        Returns: Json
+      }
       demo_member_allowed: {
         Args: { p_group: string; p_user: string }
         Returns: boolean
@@ -2123,12 +2137,31 @@ export type Database = {
         Args: { p_now: string; p_start: string }
         Returns: string
       }
+      friend_claim: { Args: { p_offer_id: string }; Returns: Json }
+      friend_home: { Args: Record<PropertyKey, never>; Returns: Json }
       friend_is_linked: { Args: Record<PropertyKey, never>; Returns: boolean }
       friend_link_contacts: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
       friend_link_contacts_for: { Args: { p_user: string }; Returns: number }
+      friend_mark_read: { Args: { p_ids: string[] }; Returns: number }
+      friend_notifications: { Args: { p_before?: string }; Returns: Json }
+      friend_offer: { Args: { p_offer_id: string }; Returns: Json }
+      friend_offer_items: {
+        Args: { p_user: string }
+        Returns: {
+          item: Json
+          list: string
+          offer_id: string
+          starts_at: string
+        }[]
+      }
+      friend_pass: { Args: { p_offer_id: string }; Returns: Json }
+      friend_respond: {
+        Args: { p_answer: string; p_offer_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

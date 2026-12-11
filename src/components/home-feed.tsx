@@ -1,3 +1,4 @@
+import { FriendOffersLink } from "@/components/friend-offers-link";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -65,6 +66,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       )}
     >
       <HomeDrafts drafts={data.drafts} />
+      <FriendOffersLink />
 
       {all.groups.filter((g) => inScope(g.id) && g.roles.some((r) => r !== "friend")).map((g) => (
         <HomePreferences key={g.id} groupId={g.id} showGroupName={!groupId} />

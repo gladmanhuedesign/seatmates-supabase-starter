@@ -1,7 +1,8 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeftRight, Bell, CalendarDays, Home, MessagesSquare, Tag, UsersRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { chatInboxQuery, notificationsQuery } from "@/lib/queries";
+import { chatInboxQuery, friendHomeQuery, groupsQuery, notificationsQuery } from "@/lib/queries";
+import { friendNavItems, navMode } from "@/lib/friend-nav";
 import { ProfileMenu } from "@/components/profile-menu";
 import { GroupSwitcher } from "@/components/group-switcher";
 import { useAllGroupsView, useCurrentGroup } from "@/lib/current-group";
@@ -43,6 +44,17 @@ function useNavItems(current: ReturnType<typeof useCurrentGroup>, allView: boole
   ];
 }
 
+const FRIEND_ICONS = { home: Home, chat: MessagesSquare, notifications: Bell } as const;
+
+/** Friend-only users (linked contacts with no group): Home · Chat · Notifications. Null for everyone else. */
+function useFriendNav(): NavItem[] | null {
+  const { data: groups } = useQuery(groupsQuery());
+  const noGroups = groups !== undefined && groups.length === 0;
+  const { data: home } = useQuery({ ...friendHomeQuery(), enabled: noGroups });
+  if (navMode({ hasGroups: !noGroups, isFriend: !!home?.isFriend }) !== "friend") return null;
+  return friendNavItems(home?.unread_notifications ?? 0).map((i) => ({ ...i, icon: FRIEND_ICONS[i.key], exact: i.key === "home" }));
+}
+
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
@@ -66,7 +78,18 @@ const iconBtn = (onHero: boolean) =>
   `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
 
 /** Chat, bell and the avatar menu: global across groups, set apart from the group nav. */
-function HeaderIcons({ onHero = false }: { onHero?: boolean }) {
+function HeaderIcons({ onHero = false, friend = false }: { onHero?: boolean; friend?: boolean }) {
+  if (friend) {
+    return (
+      <div className={`flex items-center gap-1.5 min-[700px]:ml-1 min-[700px]:border-l min-[700px]:pl-3 ${onHero ? "border-white/25" : "border-border"}`}>
+        <ProfileMenu onHero={onHero} />
+      </div>
+    );
+  }
+  return <MemberHeaderIcons onHero={onHero} />;
+}
+
+function MemberHeaderIcons({ onHero }: { onHero: boolean }) {
   const notes = useUnreadNotifications();
   const chats = useUnreadChats();
   return (
@@ -170,7 +193,9 @@ export function AppShell({
   const backgroundClass = pathname === "/groups" ? "app-background-home" : "";
   const current = useCurrentGroup(groupId);
   const allView = useAllGroupsView(pathname, current.groups.length, !!groupId);
-  const items = useNavItems(current, allView);
+  const memberItems = useNavItems(current, allView);
+  const friendItems = useFriendNav();
+  const items = friendItems ?? memberItems;
   const left = (onHero: boolean) => (
     <div className="flex min-w-0 items-center gap-2">
       <LogoLink groupId={current.groupId} onHero={onHero} />
@@ -188,7 +213,7 @@ export function AppShell({
               {left(true)}
               <div className="flex shrink-0 items-center gap-2">
                 <TopNav items={items} onHero />
-                <HeaderIcons onHero />
+                <HeaderIcons onHero friend={!!friendItems} />
               </div>
             </div>
           </div>
@@ -199,7 +224,7 @@ export function AppShell({
           {left(false)}
           <div className="flex shrink-0 items-center gap-2">
             <TopNav items={items} />
-            <HeaderIcons />
+            <HeaderIcons friend={!!friendItems} />
           </div>
         </div>
       </header>

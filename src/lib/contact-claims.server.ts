@@ -1,7 +1,6 @@
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { isDemoGroup } from "./demo.server";
-import { notify } from "./notifications.server";
-import { postSystemMessage } from "./chat-writer.server";
+import { emailNotificationCopy } from "./notifications.server";
 import { seatLine } from "./seat-line";
 
 async function inviteByToken(token: string) {
@@ -49,34 +48,21 @@ export async function loadContactClaim(token: string) {
   };
 }
 
+export type InviteResponse = { answer: "claimed" | "passed"; newly: boolean; notification_id?: string | null };
+
+/** The one claim/pass writer (SQL `contact_invite_respond`), shared by the link and signed-in Friends. */
+export async function respondToInvite(inviteId: string, answer: "claim" | "pass", origin?: string | null) {
+  const { data, error } = await db.rpc("contact_invite_respond", { p_invite_id: inviteId, p_answer: answer });
+  if (error) throw new Error(error.message || "Couldn't save your answer");
+  const result = data as unknown as InviteResponse;
+  if (result.newly && result.notification_id) await emailNotificationCopy(result.notification_id, origin);
+  return result;
+}
+
 export async function respondToContactClaim(token: string, answer: "claim" | "pass") {
   const invite = await inviteByToken(token);
-  const offer = invite?.offers as unknown as OfferRow | null;
-  const contact = invite?.circle_contacts as unknown as ContactRow | null;
-  if (!invite || !offer || !contact) throw new Error("This link isn't valid anymore");
-  if (offer.status !== "open") throw new Error("Sorry, this game isn't available anymore");
-  if (invite.claimed_at || invite.passed_at) return { ok: true };
-  const now = new Date().toISOString();
-  await db
-    .from("offer_contact_invites")
-    .update(answer === "claim" ? { claimed_at: now } : { passed_at: now })
-    .eq("id", invite.id);
-  if (answer === "claim") {
-    const name = `${contact.first_name} ${contact.last_name}`;
-    const reach = [contact.phone, contact.email].filter(Boolean).join(" · ");
-    await notify([offer.holder_id], {
-      groupId: offer.group_id,
-      kind: "offer",
-      title: `${name} wants your game`,
-      body: `${name} claimed seat${offer.seats.length === 1 ? "" : "s"} ${offer.seats.join(", ")} vs ${offer.team_games?.opponent_name ?? "your game"}. Reach them at ${reach}.`,
-      link: `/offer/${offer.id}`,
-    });
-    try {
-      await postSystemMessage({ groupId: offer.group_id, kind: "offer", offerId: offer.id, body: `${name} (no Rowbird account) claimed this game through a link.` });
-    } catch {
-      // Chat must never block the claim.
-    }
-  }
+  if (!invite || !invite.offers || !invite.circle_contacts) throw new Error("This link isn't valid anymore");
+  await respondToInvite(invite.id, answer);
   return { ok: true };
 }
 
