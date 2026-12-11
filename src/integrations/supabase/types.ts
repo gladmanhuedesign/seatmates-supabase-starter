@@ -2139,15 +2139,29 @@ export type Database = {
       }
       friend_claim: { Args: { p_offer_id: string }; Returns: Json }
       friend_home: { Args: Record<PropertyKey, never>; Returns: Json }
+      friend_home_for: { Args: { p_user: string }; Returns: Json }
       friend_is_linked: { Args: Record<PropertyKey, never>; Returns: boolean }
+      friend_is_linked_for: { Args: { p_user: string }; Returns: boolean }
       friend_link_contacts: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
       friend_link_contacts_for: { Args: { p_user: string }; Returns: number }
       friend_mark_read: { Args: { p_ids: string[] }; Returns: number }
+      friend_mark_read_for: {
+        Args: { p_ids: string[]; p_user: string }
+        Returns: number
+      }
       friend_notifications: { Args: { p_before?: string }; Returns: Json }
+      friend_notifications_for: {
+        Args: { p_before?: string; p_user: string }
+        Returns: Json
+      }
       friend_offer: { Args: { p_offer_id: string }; Returns: Json }
+      friend_offer_for: {
+        Args: { p_offer_id: string; p_user: string }
+        Returns: Json
+      }
       friend_offer_items: {
         Args: { p_user: string }
         Returns: {
@@ -2160,6 +2174,10 @@ export type Database = {
       friend_pass: { Args: { p_offer_id: string }; Returns: Json }
       friend_respond: {
         Args: { p_answer: string; p_offer_id: string }
+        Returns: Json
+      }
+      friend_respond_for: {
+        Args: { p_answer: string; p_offer_id: string; p_user: string }
         Returns: Json
       }
       has_role: {

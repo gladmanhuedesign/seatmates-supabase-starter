@@ -1,18 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth as requireEmulationAuth } from "./emulation-auth";
 
 // Circle Friends call SECURITY DEFINER RPCs with the user's own session (shared with the native app);
 // see AGENTS.md for why this differs from the admin-client pattern.
 
 /** Links circle contacts to the signed-in user by verified email/phone. Never throws. */
 export const linkMyContacts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .handler(async ({ context }) => {
     try {
+      if (context.emulating) {
+        const { data } = await friendRpc(context, "friend_is_linked", {});
+        return { linked: 0, isFriend: !!data };
+      }
       const { data: linked, error } = await context.supabase.rpc("friend_link_contacts");
       if (error) throw error;
-      const { data: isFriend } = await context.supabase.rpc("friend_is_linked");
+      const { data: isFriend } = await friendRpc(context, "friend_is_linked", {});
       return { linked: linked ?? 0, isFriend: !!isFriend };
     } catch (e) {
       console.error("friend_link_contacts failed", e);
@@ -65,36 +70,53 @@ async function withAvatars(items: FriendOfferItem[]) {
   return items.map((i) => ({ ...i, offered_by: { ...i.offered_by, avatar_url: i.offered_by.avatar_url ?? (i.offered_by.avatar_path ? signed.get(i.offered_by.avatar_path) ?? null : null) } }));
 }
 
+type FriendCtx = { userId: string; emulating: boolean; supabase?: unknown };
+
+/**
+ * Calls a friend RPC as the signed-in user, or — when a verified admin is emulating — the server-only
+ * `*_for` twin with the emulated user's id (the middleware has already checked the admin's own role).
+ */
+async function friendRpc(context: FriendCtx, name: string, args: Record<string, unknown>) {
+  if (context.emulating) {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    return (db.rpc as unknown as (n: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>)(`${name}_for`, { p_user: context.userId, ...args });
+  }
+  const client = context.supabase as { rpc: (n: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }> };
+  return client.rpc(name, args);
+}
+
 function rpcError(error: { message?: string } | null) {
   return new Error(error?.message || "Something went wrong");
 }
 
 export const getFriendHome = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.rpc("friend_home");
+    const { data, error } = await friendRpc(context, "friend_home", {});
     if (error) throw rpcError(error);
     const home = data as unknown as FriendHome;
-    const { data: isFriend } = await context.supabase.rpc("friend_is_linked");
+    const { data: isFriend } = await friendRpc(context, "friend_is_linked", {});
     return { ...home, isFriend: !!isFriend, offers_for_you: await withAvatars(home.offers_for_you), your_games: await withAvatars(home.your_games), past: await withAvatars(home.past) };
   });
 
 const offerInput = z.object({ offerId: z.string().uuid() });
 
 export const getFriendOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .inputValidator((d) => offerInput.parse(d))
   .handler(async ({ data, context }) => {
-    const { data: row, error } = await context.supabase.rpc("friend_offer", { p_offer_id: data.offerId });
+    const { data: row, error } = await friendRpc(context, "friend_offer", { p_offer_id: data.offerId });
     if (error) return null;
     return (await withAvatars([row as unknown as FriendOfferItem]))[0] ?? null;
   });
 
 export const respondFriendOffer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .inputValidator((d) => offerInput.extend({ answer: z.enum(["claim", "pass"]) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: res, error } = await context.supabase.rpc(data.answer === "claim" ? "friend_claim" : "friend_pass", { p_offer_id: data.offerId });
+    const { data: res, error } = context.emulating
+      ? await friendRpc(context, "friend_respond", { p_offer_id: data.offerId, p_answer: data.answer })
+      : await friendRpc(context, data.answer === "claim" ? "friend_claim" : "friend_pass", { p_offer_id: data.offerId });
     if (error) throw rpcError(error);
     const result = res as unknown as { answer: "claimed" | "passed"; newly: boolean; notification_id?: string | null };
     if (result.newly && result.notification_id) {
@@ -105,19 +127,19 @@ export const respondFriendOffer = createServerFn({ method: "POST" })
   });
 
 export const getFriendNotifications = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .inputValidator((d) => z.object({ before: z.string().datetime({ offset: true }).optional() }).parse(d ?? {}))
   .handler(async ({ data, context }) => {
-    const { data: rows, error } = await context.supabase.rpc("friend_notifications", data.before ? { p_before: data.before } : {});
+    const { data: rows, error } = await friendRpc(context, "friend_notifications", data.before ? { p_before: data.before } : {});
     if (error) throw rpcError(error);
     return rows as unknown as FriendNotification[];
   });
 
 export const markFriendNotificationsRead = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireEmulationAuth])
   .inputValidator((d) => z.object({ ids: z.array(z.string().uuid()).max(100) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: n, error } = await context.supabase.rpc("friend_mark_read", { p_ids: data.ids });
+    const { data: n, error } = await friendRpc(context, "friend_mark_read", { p_ids: data.ids });
     if (error) throw rpcError(error);
     return { marked: n ?? 0 };
   });
