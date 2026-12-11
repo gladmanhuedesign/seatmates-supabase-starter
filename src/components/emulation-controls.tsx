@@ -17,7 +17,7 @@ export function EmulationPicker() {
   function start(user: EmulatedUser) {
     setEmulatedUser(user);
     // A full navigation discards route/query caches and pending requests from the previous identity.
-    window.location.assign("/groups");
+    window.location.assign("/home");
   }
   return <section className="pt-6">
     <h2 className="font-display text-2xl font-bold">Emulate a user</h2>

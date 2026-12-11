@@ -1,6 +1,9 @@
-import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
+import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
+import { useState } from "react";
+import { KeyRound, Plus } from "lucide-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { AppShell, Empty, Section } from "@/components/app-shell";
+import { AppShell, Card, Empty, Section } from "@/components/app-shell";
+import { JoinCodeDialog } from "@/components/group-switcher";
 import { FriendOfferCard } from "@/components/friend-offer-card";
 import { friendHomeQuery } from "@/lib/queries";
 
@@ -27,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/friend")({
 function FriendPage() {
   const { data } = useSuspenseQuery(friendHomeQuery());
   return (
-    <AppShell title="Your offers">
+    <AppShell title="Your offers" aside={<StartGroupCard />}>
       <Section title="Offers for you">
         {data.offers_for_you.length ? (
           <div className="grid gap-3 sm:grid-cols-2">{data.offers_for_you.map((o) => <FriendOfferCard key={o.offer_id} item={o} />)}</div>
@@ -48,5 +51,20 @@ function FriendPage() {
         </Section>
       )}
     </AppShell>
+  );
+}
+
+function StartGroupCard() {
+  const [joinOpen, setJoinOpen] = useState(false);
+  return (
+    <Card className="p-5">
+      <h2 className="font-display text-lg font-extrabold">Have season tickets too?</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Start a group to split your own seats, or join one you were invited to.</p>
+      <div className="mt-4 grid gap-2">
+        <Link to="/groups/new" className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"><Plus className="size-4" aria-hidden />Start a group</Link>
+        <button type="button" onClick={() => setJoinOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:border-primary"><KeyRound className="size-4" aria-hidden />Join a group</button>
+      </div>
+      <JoinCodeDialog open={joinOpen} onOpenChange={setJoinOpen} />
+    </Card>
   );
 }
