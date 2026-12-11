@@ -360,6 +360,7 @@ export type Database = {
         Row: {
           created_at: string
           direct_key: string | null
+          friend_user_id: string | null
           group_id: string
           handoff_id: string | null
           id: string
@@ -370,6 +371,7 @@ export type Database = {
         Insert: {
           created_at?: string
           direct_key?: string | null
+          friend_user_id?: string | null
           group_id: string
           handoff_id?: string | null
           id?: string
@@ -379,6 +381,7 @@ export type Database = {
         Update: {
           created_at?: string
           direct_key?: string | null
+          friend_user_id?: string | null
           group_id?: string
           handoff_id?: string | null
           id?: string
@@ -386,6 +389,13 @@ export type Database = {
           offer_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_friend_user_id_fkey"
+            columns: ["friend_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversations_group_id_fkey"
             columns: ["group_id"]
@@ -901,15 +911,20 @@ export type Database = {
           accepted_at: string | null
           amount_cents: number
           app_used: string | null
-          buyer_id: string
+          buyer_id: string | null
           confirmed_at: string | null
           created_at: string
+          friend_contact_id: string | null
+          friend_name: string | null
+          friend_user_id: string | null
+          given_to_friend: boolean
           group_id: string
           id: string
           offer_id: string
           paid_marked_at: string | null
           pay_deadline: string | null
           payment_disputed: boolean
+          payment_reminded_at: string | null
           seller_id: string
           sender_id: string
           status: string
@@ -921,15 +936,20 @@ export type Database = {
           accepted_at?: string | null
           amount_cents?: number
           app_used?: string | null
-          buyer_id: string
+          buyer_id?: string | null
           confirmed_at?: string | null
           created_at?: string
+          friend_contact_id?: string | null
+          friend_name?: string | null
+          friend_user_id?: string | null
+          given_to_friend?: boolean
           group_id: string
           id?: string
           offer_id: string
           paid_marked_at?: string | null
           pay_deadline?: string | null
           payment_disputed?: boolean
+          payment_reminded_at?: string | null
           seller_id: string
           sender_id: string
           status: string
@@ -940,15 +960,20 @@ export type Database = {
           accepted_at?: string | null
           amount_cents?: number
           app_used?: string | null
-          buyer_id?: string
+          buyer_id?: string | null
           confirmed_at?: string | null
           created_at?: string
+          friend_contact_id?: string | null
+          friend_name?: string | null
+          friend_user_id?: string | null
+          given_to_friend?: boolean
           group_id?: string
           id?: string
           offer_id?: string
           paid_marked_at?: string | null
           pay_deadline?: string | null
           payment_disputed?: boolean
+          payment_reminded_at?: string | null
           seller_id?: string
           sender_id?: string
           status?: string
@@ -959,6 +984,20 @@ export type Database = {
           {
             foreignKeyName: "handoffs_buyer_id_fkey"
             columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handoffs_friend_contact_id_fkey"
+            columns: ["friend_contact_id"]
+            isOneToOne: false
+            referencedRelation: "circle_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handoffs_friend_user_id_fkey"
+            columns: ["friend_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2117,6 +2156,36 @@ export type Database = {
         Args: { p_trade_id: string; p_user_id: string }
         Returns: undefined
       }
+      circle_event: {
+        Args: {
+          p_body: string
+          p_group: string
+          p_key: string
+          p_kind: string
+          p_link: string
+          p_title: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      circle_handoff_step_for: {
+        Args: {
+          p_action: string
+          p_app?: string
+          p_handoff_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      circle_send_message_for: {
+        Args: {
+          p_body: string
+          p_friend: string
+          p_offer_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
       confirm_trade: {
         Args: { p_action: string; p_trade_id: string; p_user_id: string }
         Returns: string
@@ -2137,7 +2206,16 @@ export type Database = {
         Args: { p_now: string; p_start: string }
         Returns: string
       }
+      ensure_friend_conversation: {
+        Args: { p_friend: string; p_offer: string }
+        Returns: string
+      }
       friend_claim: { Args: { p_offer_id: string }; Returns: Json }
+      friend_confirm_received: { Args: { p_handoff_id: string }; Returns: Json }
+      friend_confirm_received_for: {
+        Args: { p_handoff_id: string; p_user: string }
+        Returns: Json
+      }
       friend_home: { Args: Record<PropertyKey, never>; Returns: Json }
       friend_home_for: { Args: { p_user: string }; Returns: Json }
       friend_is_linked: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2147,6 +2225,14 @@ export type Database = {
         Returns: number
       }
       friend_link_contacts_for: { Args: { p_user: string }; Returns: number }
+      friend_mark_paid: {
+        Args: { p_app: string; p_handoff_id: string }
+        Returns: Json
+      }
+      friend_mark_paid_for: {
+        Args: { p_app: string; p_handoff_id: string; p_user: string }
+        Returns: Json
+      }
       friend_mark_read: { Args: { p_ids: string[] }; Returns: number }
       friend_mark_read_for: {
         Args: { p_ids: string[]; p_user: string }
@@ -2180,12 +2266,83 @@ export type Database = {
         Args: { p_answer: string; p_offer_id: string; p_user: string }
         Returns: Json
       }
+      friend_send_message: {
+        Args: { p_body: string; p_offer_id: string }
+        Returns: Json
+      }
+      friend_send_message_for: {
+        Args: { p_body: string; p_offer_id: string; p_user: string }
+        Returns: Json
+      }
+      friend_thread: {
+        Args: { p_before?: string; p_offer_id: string }
+        Returns: Json
+      }
+      friend_thread_for: {
+        Args: { p_before?: string; p_offer_id: string; p_user: string }
+        Returns: Json
+      }
+      friend_threads: { Args: Record<PropertyKey, never>; Returns: Json }
+      friend_threads_for: { Args: { p_user: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      holder_award_friend: {
+        Args: { p_contact_id: string; p_offer_id: string }
+        Returns: Json
+      }
+      holder_award_friend_for: {
+        Args: { p_contact_id: string; p_offer_id: string; p_user: string }
+        Returns: Json
+      }
+      holder_friend_history: { Args: Record<PropertyKey, never>; Returns: Json }
+      holder_friend_history_for: { Args: { p_user: string }; Returns: Json }
+      holder_friend_step: {
+        Args: { p_action: string; p_app?: string; p_handoff_id: string }
+        Returns: Json
+      }
+      holder_friend_step_for: {
+        Args: {
+          p_action: string
+          p_app?: string
+          p_handoff_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      holder_friend_thread: {
+        Args: {
+          p_before?: string
+          p_friend_user_id: string
+          p_offer_id: string
+        }
+        Returns: Json
+      }
+      holder_friend_thread_for: {
+        Args: {
+          p_before?: string
+          p_friend_user_id: string
+          p_offer_id: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      holder_send_friend_message: {
+        Args: { p_body: string; p_friend_user_id: string; p_offer_id: string }
+        Returns: Json
+      }
+      holder_send_friend_message_for: {
+        Args: {
+          p_body: string
+          p_friend_user_id: string
+          p_offer_id: string
+          p_user: string
+        }
+        Returns: Json
       }
       normalize_contact_phone: { Args: { p: string }; Returns: string }
       request_guide_template: {
@@ -2211,6 +2368,10 @@ export type Database = {
       signup_gate: {
         Args: { p_claim_token: string; p_email: string; p_phone: string }
         Returns: boolean
+      }
+      tick_circle_friend_events: {
+        Args: { p_now?: string }
+        Returns: undefined
       }
       tick_draft_clocks: {
         Args: Record<PropertyKey, never>
