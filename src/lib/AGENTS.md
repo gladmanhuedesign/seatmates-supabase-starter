@@ -12,3 +12,7 @@
 - Demo groups use `groups.is_demo` and server-only `demo_users`: owner/admin-only reads, bearer-verified fictional-member emulation, no public invites, guarded delivery plus notification-insert suppression. Fictional Auth accounts are permanently banned and contactless. Why: screenshot fixtures must never contact people or leak through links.
 
 - Business leads use a shared Zod schema and admin-authorized server reads; business waitlist emails send only on exact published hosts and never affect saved submissions. Why: private leads, truthful early access and silent previews.
+
+- Circle Friends: a Friend never gets `group_roles`, `seat_holdings` or `ledger_entries` rows; access comes only from `circle_contacts.user_id`. The `friend` group_role value stays unused. Why: any group_roles row passes `requireRole`.
+- Friend data is served by SECURITY DEFINER RPCs (`friend_*`) using `auth.uid()`, own access checks, allowed fields only, EXECUTE to authenticated only; web server functions call them with the user's session (exception to the admin-client rule). Why: the native app shares the Supabase project and can't read locked group tables.
+- Sign-up gate lives in SQL `signup_gate` (waitlist, invites, claim token in user metadata, circle-contact match); linking uses verified addresses only (`friend_link_contacts`, plus a contact insert/edit trigger). Why: UI checks are bypassable.

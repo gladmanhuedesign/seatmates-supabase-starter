@@ -7,6 +7,8 @@ import { MarketingShell } from "@/components/marketing-shell";
 import { LegalLinks } from "@/components/legal-links";
 import { Button } from "@/components/ui/button";
 import { answerContactClaim, getContactClaim } from "@/lib/contact-claims.functions";
+import { getClaimViewer } from "@/lib/friends.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { errMsg, formatMoneySafe, gameDate, gameTime } from "@/lib/format";
 
 export const Route = createFileRoute("/claim/$token")({
@@ -36,6 +38,9 @@ function ClaimPage() {
     retry: false,
   });
   const [busy, setBusy] = useState(false);
+  const loadViewer = useServerFn(getClaimViewer);
+  const session = useQuery({ queryKey: ["claim-session"], queryFn: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null });
+  const viewer = useQuery({ queryKey: ["claim-viewer", token, session.data], enabled: !!session.data, queryFn: () => loadViewer({ data: { token } }), retry: false });
 
   async function respond(a: "claim" | "pass") {
     setBusy(true);
@@ -91,9 +96,15 @@ function ClaimPage() {
             )}
 
             <div className="mt-10 rounded-xl border border-dashed p-5">
-              <p className="font-semibold">Get first dibs next time</p>
-              <p className="mt-1 text-sm text-muted-foreground">With a Rowbird account you can see offers, pay and get tickets in one place. You don't need one to claim this game.</p>
-              <Button asChild variant="secondary" className="mt-3"><Link to="/waitlist">Join Rowbird</Link></Button>
+              {viewer.data ? (
+                <p className="font-semibold">You're signed in as {viewer.data.name}.</p>
+              ) : (
+                <>
+                  <p className="font-semibold">Keep track of your games. Sign in with a one-time code.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">You don't need an account to claim this game.</p>
+                  <Button asChild variant="secondary" className="mt-3"><Link to="/auth" search={{ claim: token }}>Sign in with a code</Link></Button>
+                </>
+              )}
             </div>
           </>
         )}

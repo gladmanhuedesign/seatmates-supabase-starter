@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { linkMyContacts } from "@/lib/friends.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { ChatRealtime } from "@/components/chat-realtime";
@@ -144,6 +145,8 @@ function RootComponent() {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT" || event === "SIGNED_IN") setEmulatedUser(null);
+      // Circle Friends: link saved contacts to this verified account; never blocks sign-in.
+      if (event === "SIGNED_IN") linkMyContacts().catch(() => {});
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

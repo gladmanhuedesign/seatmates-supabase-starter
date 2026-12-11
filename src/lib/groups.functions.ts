@@ -1,3 +1,4 @@
+import { contactForViewer } from "./circle-view";
 import { gameActionState, parseLookingFor, visibleBoardPosts } from "./game-status";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -1055,25 +1056,14 @@ export const getCircles = createServerFn({ method: "POST" })
     const isAdmin = roles.includes("admin") || roles.includes("owner");
     const { data: rows, error } = await db
       .from("circle_contacts")
-      .select("id, owner_user_id, first_name, last_name, email, phone, created_at")
+      .select("id, owner_user_id, first_name, last_name, email, phone, user_id, created_at")
       .eq("group_id", data.groupId)
       .order("created_at");
     if (error) throw new Error("Couldn't load circles");
     const owners = [...new Set((rows ?? []).map((r) => r.owner_user_id))];
     const names = await profileNames(owners);
-    const contacts = (rows ?? []).map((r) => {
-      // Contact details are private to the circle's owner; others see names only.
-      const canSeeDetails = r.owner_user_id === context.userId;
-      return {
-        id: r.id,
-        ownerId: r.owner_user_id,
-        ownerName: names.get(r.owner_user_id)?.name ?? "",
-        firstName: r.first_name,
-        lastName: r.last_name,
-        email: canSeeDetails ? r.email : null,
-        phone: canSeeDetails ? r.phone : null,
-      };
-    });
+    // Contact details and the "Has Rowbird" flag are private to the circle's owner; others see names only.
+    const contacts = (rows ?? []).map((r) => contactForViewer(r, context.userId, names.get(r.owner_user_id)?.name ?? ""));
     return {
       me: context.userId,
       isAdmin,

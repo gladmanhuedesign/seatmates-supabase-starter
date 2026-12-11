@@ -9,6 +9,7 @@ export type CircleContact = {
   lastName: string;
   email: string | null;
   phone: string | null;
+  hasRowbird?: boolean;
 };
 
 export type CircleOwnerGroup = {
@@ -33,4 +34,15 @@ export function groupWideByOwner(contacts: CircleContact[], me: string): CircleO
     ownerName: list[0]?.ownerName || "Member",
     contacts: list,
   }));
+}
+
+type ContactRow = { id: string; owner_user_id: string; first_name: string; last_name: string; email: string | null; phone: string | null; user_id: string | null };
+
+/** What a viewer may see of one contact: details and the "Has Rowbird" flag are owner-only. */
+export function contactForViewer(r: ContactRow, viewerId: string, ownerName: string): CircleContact {
+  const owner = r.owner_user_id === viewerId;
+  return {
+    id: r.id, ownerId: r.owner_user_id, ownerName, firstName: r.first_name, lastName: r.last_name,
+    email: owner ? r.email : null, phone: owner ? r.phone : null, hasRowbird: owner && !!r.user_id,
+  };
 }

@@ -2123,6 +2123,12 @@ export type Database = {
         Args: { p_now: string; p_start: string }
         Returns: string
       }
+      friend_is_linked: { Args: Record<PropertyKey, never>; Returns: boolean }
+      friend_link_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      friend_link_contacts_for: { Args: { p_user: string }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2130,6 +2136,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      normalize_contact_phone: { Args: { p: string }; Returns: string }
       request_guide_template: {
         Args: {
           p_email: string
@@ -2149,6 +2156,10 @@ export type Database = {
         Returns: undefined
       }
       signup_allowed: { Args: { _email: string }; Returns: boolean }
+      signup_gate: {
+        Args: { p_claim_token: string; p_email: string; p_phone: string }
+        Returns: boolean
+      }
       tick_draft_clocks: {
         Args: Record<PropertyKey, never>
         Returns: undefined

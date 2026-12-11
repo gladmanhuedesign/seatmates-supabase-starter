@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { resolveSignupLink } from "@/lib/waitlist.functions";
+import { getClaimSignup, linkMyContacts } from "@/lib/friends.functions";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,10 +14,11 @@ import { LegalAgreement } from "@/components/legal-links";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
-  validateSearch: (s: Record<string, unknown>): { redirect?: string; invite?: string; approved?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; invite?: string; approved?: string; claim?: string } => ({
     ...(typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
     ...(typeof s["invite"] === "string" ? { invite: s["invite"] } : {}),
     ...(typeof s["approved"] === "string" ? { approved: s["approved"] } : {}),
+    ...(typeof s["claim"] === "string" && /^[a-f0-9]{48}$/.test(s["claim"]) ? { claim: s["claim"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -41,6 +43,87 @@ function toE164(raw: string) {
 }
 
 function AuthPage() {
+  const search = Route.useSearch();
+  if (search.claim) return <ClaimSignIn token={search.claim} redirectTo={search.redirect ?? `/claim/${search.claim}`} />;
+  return <StandardAuth />;
+}
+
+/**
+ * Circle contacts sign in with a one-time code to the exact email or phone the member saved
+ * (locked here; the database also checks the claim token and address on sign-up).
+ */
+function ClaimSignIn({ token, redirectTo }: { token: string; redirectTo: string }) {
+  const router = useRouter();
+  const [sentTo, setSentTo] = useState<{ kind: "email" | "phone"; value: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const contact = useQuery({ queryKey: ["claim-signup", token], queryFn: () => getClaimSignup({ data: { token } }), retry: false });
+  const c = contact.data;
+  const target = c ? (c.email ? { kind: "email" as const, value: c.email } : c.phone ? { kind: "phone" as const, value: toE164(c.phone) } : null) : null;
+
+  async function send() {
+    if (!target || !c) return;
+    setBusy(true);
+    const data = { claim_token: token, first_name: c.firstName, last_name: c.lastName };
+    const { error } = target.kind === "email"
+      ? await supabase.auth.signInWithOtp({ email: target.value, options: { shouldCreateUser: true, data, emailRedirectTo: window.location.origin + redirectTo } })
+      : await supabase.auth.signInWithOtp({ phone: target.value, options: { data } });
+    setBusy(false);
+    if (error) { toast.error(/waitlist|database error/i.test(error.message) ? "This link can't be used to sign in anymore." : error.message); return; }
+    setSentTo(target);
+  }
+
+  async function verify(t: string) {
+    if (!sentTo) return;
+    setBusy(true);
+    const { error } = sentTo.kind === "email"
+      ? await supabase.auth.verifyOtp({ email: sentTo.value, token: t, type: "email" })
+      : await supabase.auth.verifyOtp({ phone: sentTo.value, token: t, type: "sms" });
+    setBusy(false);
+    if (error) { setCode(""); toast.error("That code didn't work. Check it and try again."); return; }
+    await linkMyContacts().catch(() => null);
+    router.history.replace(redirectTo);
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5">
+      <div className="w-full max-w-sm space-y-4">
+        <Link to="/" aria-label="Rowbird home" className="mb-4 inline-block"><Logo /></Link>
+        {contact.isPending ? (
+          <p className="text-muted-foreground">Loading…</p>
+        ) : !target ? (
+          <>
+            <h1 className="font-display text-4xl font-extrabold leading-none">This link isn't valid</h1>
+            <p className="text-muted-foreground">Ask the friend who sent it for a new one.</p>
+          </>
+        ) : !sentTo ? (
+          <>
+            <h1 className="font-display text-4xl font-extrabold leading-none">Keep track of your games</h1>
+            <p className="text-muted-foreground">We'll send a one-time code to the {target.kind === "email" ? "email" : "number"} your friend saved. No password needed.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="claim-address">{target.kind === "email" ? "Email" : "Phone number"}</Label>
+              <Input id="claim-address" readOnly value={target.kind === "email" ? target.value : c?.phone ?? ""} className="h-12 text-lg opacity-70" />
+            </div>
+            <Button className="h-12 w-full text-base" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send me a code"}</Button>
+            <LegalAgreement />
+            {target.kind === "phone" && <p className="text-xs text-muted-foreground">By continuing you agree to get texts from Rowbird about sign-in and games offered to you. Reply STOP to opt out.</p>}
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-4xl font-extrabold leading-none">Enter your code</h1>
+            <p className="text-muted-foreground">Sent to {sentTo.kind === "email" ? sentTo.value : c?.phone}.{sentTo.kind === "email" ? " You can also tap the link in that email." : ""}</p>
+            <InputOTP maxLength={6} value={code} onChange={(v) => { setCode(v); if (v.length === 6) verify(v); }} aria-label="Verification code">
+              <InputOTPGroup>{[0, 1, 2, 3, 4, 5].map((i) => <InputOTPSlot key={i} index={i} className="h-12 w-12 text-lg" />)}</InputOTPGroup>
+            </InputOTP>
+            <Button variant="outline" disabled={busy} onClick={send}>Resend</Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StandardAuth() {
   const search = Route.useSearch();
   const router = useRouter();
   const [phone, setPhone] = useState("");

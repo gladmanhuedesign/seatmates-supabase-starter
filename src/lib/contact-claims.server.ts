@@ -79,3 +79,20 @@ export async function respondToContactClaim(token: string, answer: "claim" | "pa
   }
   return { ok: true };
 }
+
+/** The contact's own details for a claim link (the token is the credential), used to lock sign-in. */
+export async function loadClaimSignup(token: string) {
+  const invite = await inviteByToken(token);
+  const contact = invite?.circle_contacts as unknown as ContactRow | null;
+  if (!invite || !contact) return null;
+  return { firstName: contact.first_name, lastName: contact.last_name, email: contact.email, phone: contact.phone };
+}
+
+/** Signed-in viewer: their name when this link's contact is linked to them, else null. */
+export async function loadClaimViewer(token: string, userId: string) {
+  const { data } = await db.from("offer_contact_invites").select("circle_contacts(user_id)").eq("token", token).maybeSingle();
+  const linkedTo = (data?.circle_contacts as unknown as { user_id: string | null } | null)?.user_id;
+  if (!linkedTo || linkedTo !== userId) return null;
+  const { data: p } = await db.from("profiles").select("display_name, first_name").eq("id", userId).maybeSingle();
+  return { name: p?.display_name || p?.first_name || "you" };
+}

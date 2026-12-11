@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { groupsQuery, meQuery } from "@/lib/queries";
+import { linkMyContacts } from "@/lib/friends.functions";
 import { readStoredGroup } from "@/lib/current-group";
 
 /**
@@ -24,7 +25,11 @@ export const Route = createFileRoute("/_authenticated/home")({
       context.queryClient.ensureQueryData(groupsQuery()),
       context.queryClient.ensureQueryData(meQuery()),
     ]);
-    if (groups.length === 0) throw redirect({ to: "/start" });
+    if (groups.length === 0) {
+      // Circle Friends have no groups; link (idempotent, never throws) and send them to their page.
+      const friend = await linkMyContacts().catch(() => null);
+      throw redirect({ to: friend?.isFriend ? "/friend" : "/start" });
+    }
     const ids = new Set(groups.map((g) => g.id));
     const stored = typeof window === "undefined" ? null : readStoredGroup();
     const last = [stored, me.last_group_id].find((id): id is string => !!id && ids.has(id));

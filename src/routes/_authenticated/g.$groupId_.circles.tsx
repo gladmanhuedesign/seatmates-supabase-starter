@@ -154,7 +154,7 @@ function CirclesPage() {
                 ) : (
                   <Card key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{c.firstName} {c.lastName}</p>
+                      <p className="flex min-w-0 items-center gap-2"><span className="truncate font-semibold">{c.firstName} {c.lastName}</span>{c.hasRowbird && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">Has Rowbird</span>}</p>
                       <p className="truncate text-xs text-muted-foreground">{[c.email, c.phone ? formatPhone(c.phone) : null].filter(Boolean).join(" · ")}</p>
                     </div>
                     <div className="flex shrink-0 gap-1">

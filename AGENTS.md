@@ -68,3 +68,4 @@ use the editor.
 - Moving a held game: one "Offer or trade" sheet (offer / open to trades / swap). A game is in one state at a time; `src/lib/game-status.ts` defines it and `game-actions.server.ts` (`assertGameFree`, `clearGameState`) enforces it in createOffer, createTradePost and new proposals (counters exempt). Board posts are member-only (`visibleBoardPosts`); SQL `send_trade_post_nudges` (hourly) sends the one 4-day reminder. Why: the rule must hold on every path, not just in the sheet.
 
 - Demo groups use guarded access and delivery in `demo.server.ts` plus database triggers; see `src/lib/AGENTS.md`. Why: private screenshot fixtures must stay silent even when cron or emulation acts.
+- Circle Friends: see src/lib/AGENTS.md. Why: friend access must never create group membership.
