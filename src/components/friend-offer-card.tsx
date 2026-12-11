@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, DateStub } from "@/components/app-shell";
 import { respondFriendOffer, type FriendOfferItem } from "@/lib/friends.functions";
+import { friendStepText } from "./friend-payment-panel";
 import { seatLine } from "@/lib/seat-line";
 
 const STATUS_TEXT: Record<FriendOfferItem["status"], string> = {
@@ -14,6 +15,8 @@ const STATUS_TEXT: Record<FriendOfferItem["status"], string> = {
   expired: "Expired",
   withdrawn: "Withdrawn",
   closed: "No longer available",
+  awarded: "Your game",
+  completed: "Tickets received",
 };
 
 export function friendSeatLine(item: FriendOfferItem) {
@@ -78,6 +81,7 @@ export function FriendOfferCard({ item }: { item: FriendOfferItem }) {
           {item.note ? <p className="mt-1 text-sm italic text-muted-foreground">“{item.note}”</p> : null}
         </div>
       </div>
+      {item.handoff && <p className="mt-2 text-sm font-semibold text-primary">{friendStepText(item.handoff.status, item.offered_by.full_name)}</p>}
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <OfferedBy item={item} />
         <FriendAnswerButtons item={item} />

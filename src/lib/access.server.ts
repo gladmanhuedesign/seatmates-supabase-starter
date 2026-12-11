@@ -366,14 +366,15 @@ export async function expandOfferRecord(offerId: string, holderId: string, selec
 export async function tickOffers(offerIds: string[], origin: string | null) {
   if (!offerIds.length) return;
   const now = Date.now();
+  await db.rpc("tick_circle_friend_events");
 
   const { data: handoffs } = await db
     .from("handoffs")
-    .select("id, offer_id, buyer_id, status, pay_deadline")
+    .select("id, offer_id, buyer_id, status, pay_deadline, given_to_friend")
     .in("offer_id", offerIds)
     .eq("status", "awaiting_payment");
   for (const hnd of handoffs ?? []) {
-    if (!isPaymentLapsed(hnd.status as HandoffStatus, hnd.pay_deadline, now)) continue;
+    if (hnd.given_to_friend || !hnd.buyer_id || !isPaymentLapsed(hnd.status as HandoffStatus, hnd.pay_deadline, now)) continue;
     const { data: updated } = await db
       .from("handoffs")
       .update({ status: "lapsed" })
@@ -469,7 +470,7 @@ export async function canSeeOffer(offerId: string, userId: string) {
   const reached = (o.offer_tiers as { idx: number; user_ids: string[]; opened_at: string | null }[]).some(
     (t) => t.opened_at !== null && t.user_ids.includes(userId),
   );
-  const { data: hs } = await db.from("handoffs").select("id").eq("offer_id", offerId).eq("buyer_id", userId).limit(1);
+  const { data: hs } = await db.from("handoffs").select("id").eq("offer_id", offerId).eq("buyer_id", userId).eq("given_to_friend", false).limit(1);
   const visible = o.holder_id === userId || isManager || reached || (hs?.length ?? 0) > 0;
   return { visible, roles, isManager, reached, groupId: o.group_id, holderId: o.holder_id };
 }
@@ -552,6 +553,8 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
 export async function completeHandoff(handoffId: string) {
   const { data: h } = await db.from("handoffs").select("*, offers(team_game_id, seats)").eq("id", handoffId).single();
   if (!h) return;
+  if (h.given_to_friend) { await db.from("offers").update({ status: "completed" }).eq("id", h.offer_id); return; }
+  if (!h.buyer_id) throw new Error("Buyer not found");
   const offer = h.offers as unknown as { team_game_id: string; seats: string[] };
   const held = (await holdingsFor(h.group_id, offer.team_game_id)).filter((x) => x.holder_id === h.seller_id).map((x) => x.seat);
   const move = seatsToMove(offer.seats, held);

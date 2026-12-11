@@ -12,13 +12,13 @@ export async function groupActivity(groupId: string, me: string): Promise<Activi
   const [members, offers, handoffs, trades] = await Promise.all([
     db.from("group_members").select("user_id, created_at").eq("group_id", groupId).order("created_at", { ascending: false }).limit(10),
     db.from("offers").select("id, holder_id, created_at, team_games(opponent_name)").eq("group_id", groupId).order("created_at", { ascending: false }).limit(15),
-    db.from("handoffs").select("id, offer_id, buyer_id, seller_id, created_at, offers(team_games(opponent_name))").eq("group_id", groupId).order("created_at", { ascending: false }).limit(15),
+    db.from("handoffs").select("id, offer_id, buyer_id, seller_id, created_at, offers(team_games(opponent_name))").eq("group_id", groupId).eq("given_to_friend", false).order("created_at", { ascending: false }).limit(15),
     db.from("trades").select("id, proposer_id, recipient_id, status, created_at, completed_at").eq("group_id", groupId).order("created_at", { ascending: false }).limit(20),
   ]);
   const ids = [
     ...(members.data ?? []).map((m) => m.user_id),
     ...(offers.data ?? []).map((o) => o.holder_id),
-    ...(handoffs.data ?? []).flatMap((h) => [h.buyer_id, h.seller_id]),
+    ...(handoffs.data ?? []).flatMap((h) => [h.buyer_id, h.seller_id]).filter((id): id is string => !!id),
     ...(trades.data ?? []).flatMap((t) => [t.proposer_id, t.recipient_id]),
   ];
   const names = await profileNames(ids);

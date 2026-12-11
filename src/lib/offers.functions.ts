@@ -175,16 +175,18 @@ export const getOffer = createServerFn({ method: "POST" })
       opponentColorsQuery,
     ]);
     const isHolder = o.holder_id === me;
-    const canSeeContacts = isHolder || !!access.isManager;
+    const canSeeContacts = isHolder;
     const contactInvites = canSeeContacts
       ? ((await db
           .from("offer_contact_invites")
-          .select("contact_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name, owner_user_id)")
+          .select("contact_id, friend_user_id, viewed_at, claimed_at, passed_at, created_at, circle_contacts(first_name, last_name, owner_user_id)")
           .eq("offer_id", data.offerId)
           .order("created_at")).data ?? []).filter((r) => r.contact_id).map((r) => {
           const c = r.circle_contacts as unknown as { first_name: string; last_name: string; owner_user_id: string } | null;
           return {
             contactId: r.contact_id,
+            friendUserId: r.friend_user_id,
+            at: r.claimed_at,
             name: c ? `${c.first_name} ${c.last_name}` : "Contact",
             isInner: c?.owner_user_id === o.holder_id,
             status: r.claimed_at ? "claimed" : r.passed_at ? "passed" : r.viewed_at ? "viewed" : "sent",
@@ -192,23 +194,27 @@ export const getOffer = createServerFn({ method: "POST" })
         })
       : [];
     const canManage = isHolder || !!access.isManager;
-    const claims = o.claims as { user_id: string; created_at: string }[];
+    const friendClaimIds = new Set(((await db.from("offer_contact_invites").select("friend_user_id").eq("offer_id", o.id)).data ?? []).map((i) => i.friend_user_id));
+    const claims = (o.claims as { user_id: string; created_at: string }[]).filter((c) => isHolder || !friendClaimIds.has(c.user_id));
     const { data: handoffs } = await db.from("handoffs").select("*").eq("offer_id", o.id).order("created_at", { ascending: false });
     const active = (handoffs ?? []).find((h) => h.status !== "lapsed") ?? null;
     const tiers = (o.offer_tiers as { idx: number; label: string; user_ids: string[]; opened_at: string | null }[]).sort((a, b) => a.idx - b.idx);
     const ids = [o.holder_id, ...claims.map((c) => c.user_id), ...tiers.flatMap((t) => t.user_ids), ...(active ? [active.buyer_id, active.sender_id] : [])];
-    const names = await profileNames(ids);
+    const names = await profileNames(ids.filter((id): id is string => !!id));
     const isOwner = access.roles?.includes("owner") ?? false;
 
     let handoff = null;
-    if (active && (active.buyer_id === me || active.seller_id === me || active.sender_id === me || canManage || isOwner)) {
+    if (active?.given_to_friend && isHolder) {
+      const c = active.friend_contact_id ? (await db.from("circle_contacts").select("email, phone").eq("id", active.friend_contact_id).maybeSingle()).data : null;
+      handoff = { id: active.id, status: active.status as HandoffStatus, amountCents: active.amount_cents, payDeadline: active.pay_deadline, disputed: active.payment_disputed, appUsed: active.app_used, buyerName: active.friend_name ?? "Friend", senderName: names.get(active.sender_id)?.name ?? "You", iAm: { buyer: false, seller: true, sender: true, owner: false }, sellerHandles: null, buyerEmail: c?.email ?? null, givenToFriend: true, friendUserId: active.friend_user_id, paidAt: active.paid_marked_at, confirmedAt: active.confirmed_at };
+    } else if (active && !active.given_to_friend && (active.buyer_id === me || active.seller_id === me || active.sender_id === me || canManage || isOwner)) {
       const live = active.status !== "complete";
       // Payment handles only to the buyer, the transfer email only to the ticket sender, while the handoff is live.
       const seller = live && active.buyer_id === me
         ? (await db.from("profiles").select("venmo, cashapp, paypal, zelle").eq("id", active.seller_id).single()).data
         : null;
       const buyerEmail = live && active.sender_id === me
-        ? (await db.from("profiles").select("transfer_email").eq("id", active.buyer_id).single()).data?.transfer_email ?? null
+        ? (await db.from("profiles").select("transfer_email").eq("id", active.buyer_id ?? "").single()).data?.transfer_email ?? null
         : null;
       handoff = {
         id: active.id,
@@ -217,7 +223,11 @@ export const getOffer = createServerFn({ method: "POST" })
         payDeadline: active.pay_deadline,
         disputed: active.payment_disputed,
         appUsed: active.app_used,
-        buyerName: names.get(active.buyer_id)?.name ?? "",
+        buyerName: names.get(active.buyer_id ?? "")?.name ?? "",
+        givenToFriend: false,
+        friendUserId: null as string | null,
+        paidAt: active.paid_marked_at,
+        confirmedAt: active.confirmed_at,
         senderName: names.get(active.sender_id)?.name ?? "",
         iAm: {
           buyer: active.buyer_id === me,
@@ -250,8 +260,11 @@ export const getOffer = createServerFn({ method: "POST" })
       canManage,
       iClaimed: claims.some((c) => c.user_id === me),
       canClaim: !!access.reached && !isHolder && o.status === "open",
-      claimCount: claims.length,
-      claims: canManage ? claims.map((c) => ({ userId: c.user_id, name: names.get(c.user_id)?.name ?? "", at: c.created_at })) : [],
+      claimCount: claims.length + contactInvites.filter((c) => c.status === "claimed" && !claims.some((m) => m.user_id === c.friendUserId)).length,
+      claims: isHolder ? [
+        ...claims.filter((c) => !contactInvites.some((i) => i.friendUserId === c.user_id)).map((c) => ({ userId: c.user_id, contactId: null as string | null, friend: false, name: names.get(c.user_id)?.name ?? "", at: c.created_at })),
+        ...contactInvites.filter((c) => c.status === "claimed").map((c) => ({ userId: c.friendUserId ?? c.contactId!, contactId: c.contactId, friend: true, name: c.name, at: c.at ?? "" })),
+      ] : canManage ? claims.filter((c) => !contactInvites.some((i) => i.friendUserId === c.user_id)).map((c) => ({ userId: c.user_id, contactId: null as string | null, friend: false, name: names.get(c.user_id)?.name ?? "", at: c.created_at })) : [],
       tiers: canManage ? tiers.map((t) => ({
         idx: t.idx,
         label: t.label,
@@ -349,6 +362,8 @@ export const handoffStep = createServerFn({ method: "POST" })
     );
     const { data: h } = await db.from("handoffs").select("*").eq("id", data.handoffId).single();
     if (!h) throw new Error("Handoff not found");
+    if (h.given_to_friend) throw new Error("Use the private friend handoff controls");
+    if (!h.buyer_id) throw new Error("Buyer not found");
     const status = h.status as HandoffStatus;
     const wasOverride = data.action === "override";
     let action: HandoffAction | null;

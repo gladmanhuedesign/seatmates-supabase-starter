@@ -10,7 +10,7 @@ export type ChatMessageView = {
   tradeId: string | null;
 };
 
-export type ConversationKind = "group" | "offer" | "direct" | "custom";
+export type ConversationKind = "group" | "offer" | "direct" | "custom" | "friend";
 
 export type ChatThreadView = {
   conversationId: string;

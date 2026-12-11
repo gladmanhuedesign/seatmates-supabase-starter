@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { MessagesSquare } from "lucide-react";
+import { FriendChat } from "@/components/friend-chat";
+import { FriendPaymentPanel } from "@/components/friend-payment-panel";
 import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
 import { FriendAnswerButtons, OfferedBy, friendPrice, friendSeatLine, friendStatusText } from "@/components/friend-offer-card";
-import { friendOfferQuery } from "@/lib/queries";
+import { friendThreadQuery, friendOfferQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/friend_/offer/$offerId")({
   staticData: { sitemap: false },
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/friend_/offer/$offerId")({
   loader: async ({ context, params }) => {
     const offer = await context.queryClient.ensureQueryData(friendOfferQuery(params.offerId));
     if (!offer) throw notFound();
+    await context.queryClient.ensureQueryData(friendThreadQuery(params.offerId));
   },
   errorComponent: ({ error }: ErrorComponentProps) => <AppShell title="Offer"><Empty>{error instanceof Error ? error.message : "Something went wrong"}</Empty></AppShell>,
   notFoundComponent: () => (
@@ -59,11 +61,7 @@ function FriendOfferPage() {
             <FriendAnswerButtons item={item} />
           </div>
         </Card>
-        <Card className="flex flex-col items-center justify-center gap-2 p-6 text-center">
-          <MessagesSquare className="size-6 text-muted-foreground" aria-hidden />
-          <p className="font-semibold">Chat coming soon</p>
-          <p className="text-sm text-muted-foreground">You'll be able to message {item.offered_by.full_name} about this game here.</p>
-        </Card>
+        <div><FriendPaymentPanel item={item} /><FriendChat offerId={offerId} /></div>
       </div>
     </AppShell>
   );

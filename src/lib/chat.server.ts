@@ -21,6 +21,12 @@ type GroupRelation = {
 };
 
 export async function requireThreadAccess(conversation: ConversationRow, userId: string) {
+  if (conversation.kind === "friend") {
+    const { data: offer } = await db.from("offers").select("holder_id").eq("id", conversation.offer_id ?? "").maybeSingle();
+    if (!offer || !conversation.friend_user_id || (userId !== offer.holder_id && userId !== conversation.friend_user_id)) throw new Error("This private chat is only for the holder and friend");
+    if (userId === conversation.friend_user_id) { const { error } = await db.rpc("friend_offer_for", { p_user: userId, p_offer_id: conversation.offer_id! }); if (error) throw new Error("This thread is no longer available"); }
+    return { otherUserId: userId === offer.holder_id ? conversation.friend_user_id : offer.holder_id, offerId: conversation.offer_id };
+  }
   if (conversation.kind === "group") {
     await requireRole(conversation.group_id, userId, MEMBER_ROLES);
     return { otherUserId: null, offerId: null };
@@ -107,11 +113,12 @@ export async function readThread(
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .or(before ? `created_at.lt.${before.createdAt},and(created_at.eq.${before.createdAt},id.lt.${before.id})` : "id.not.is.null")
-      .limit(201),
+      .limit(conversation.kind === "friend" ? 31 : 201),
     directBlockState(userId, otherUserId),
   ]);
-  const hasOlder = (rows?.length ?? 0) > 200;
-  const messages = (rows ?? []).slice(0, 200).reverse();
+  const pageSize = conversation.kind === "friend" ? 30 : 200;
+  const hasOlder = (rows?.length ?? 0) > pageSize;
+  const messages = (rows ?? []).slice(0, pageSize).reverse();
   const names = await profileNames([
     ...messages.map((m) => m.sender_id).filter((x): x is string => !!x),
     ...(otherUserId ? [otherUserId] : []),
@@ -168,7 +175,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     db.from("offers").select("id, group_id").eq("holder_id", userId),
     db
       .from("handoffs")
-      .select("id, offer_id, group_id, buyer_id, seller_id")
+      .select("id, offer_id, group_id, buyer_id, seller_id, given_to_friend")
       .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`),
     db
       .from("conversation_participants")
@@ -198,12 +205,12 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
   const { data: adminOffers } = adminGroupIds.length
     ? await db.from("offers").select("id, group_id").in("group_id", adminGroupIds)
     : { data: [] as { id: string; group_id: string }[] };
-  const handoffs = handoffsResult.data ?? [];
+  const handoffs = (handoffsResult.data ?? []).filter((h): h is typeof h & { buyer_id: string } => !h.given_to_friend && !!h.buyer_id);
   const offerIds = new Set<string>([
     ...(tierResult.data ?? []).map((o) => o.offer_id),
     ...(ownOffersResult.data ?? []).map((o) => o.id),
     ...(adminOffers ?? []).map((o) => o.id),
-    ...handoffs.map((h) => h.offer_id),
+    ...handoffs.filter((h) => !h.given_to_friend).map((h) => h.offer_id),
   ]);
   const { data: candidateOffers } = offerIds.size
     ? await db.from("offers").select("id, group_id").in("id", [...offerIds])
@@ -232,8 +239,9 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     )),
   ]);
 
+  const { data: privateFriendConversations } = await db.from("conversations").select("*").eq("kind", "friend").in("offer_id", (ownOffersResult.data ?? []).map((o) => o.id));
   const conversations = [...new Map(
-    [...groupConversations, ...offerConversations, ...handoffConversations, ...participantConversations]
+    [...groupConversations, ...offerConversations, ...handoffConversations, ...participantConversations, ...(privateFriendConversations ?? [])]
       .map((c) => [c.id, c] as const),
   ).values()];
   if (!conversations.length) return [];
@@ -244,7 +252,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     .map((c) => c.id);
   const allOfferIds = [...new Set([
     ...conversations.map((c) => c.offer_id).filter((id): id is string => !!id),
-    ...handoffs.map((h) => h.offer_id),
+    ...handoffs.filter((h) => !h.given_to_friend).map((h) => h.offer_id),
   ])];
 
   const [messagesResult, settingsResult, participantsResult, offerDetailsResult] = await Promise.all([
@@ -304,6 +312,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
   const names = await profileNames([
     ...messages.map((m) => m.sender_id).filter((id): id is string => !!id),
     ...handoffs.flatMap((h) => [h.buyer_id, h.seller_id]),
+    ...conversations.map((c) => c.friend_user_id).filter((id): id is string => !!id),
     ...(participantsResult.data ?? []).map((p) => p.user_id),
   ]);
 
@@ -315,7 +324,7 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
     const offerId = conversation.offer_id ?? handoff?.offer_id ?? null;
     const offer = offerId ? offerById.get(offerId) : undefined;
     const opponent = (offer?.team_games as unknown as { opponent_name: string } | null)?.opponent_name;
-    const avatarUserId = kind === "direct" && handoff
+    const avatarUserId = kind === "friend" ? conversation.friend_user_id : kind === "direct" && handoff
       ? handoff.buyer_id === userId ? handoff.seller_id : handoff.buyer_id
       : kind === "direct" || kind === "custom"
         ? participants.find((id) => id !== userId) ?? null
@@ -323,7 +332,10 @@ export async function listChatInbox(userId: string): Promise<ChatInboxItem[]> {
 
     let title = group.name;
     let subtitle = "Group chat";
-    if (kind === "offer") {
+    if (kind === "friend") {
+      title = `${names.get(conversation.friend_user_id ?? "")?.name ?? "Friend"} (friend)`;
+      subtitle = `${group.name} · Private friend chat`;
+    } else if (kind === "offer") {
       title = opponent ? `vs ${opponent}` : "Game offer";
       subtitle = offer ? seatLine(pkgByGroup.get(offer.group_id), offer.seats) || `${group.name} · Offer chat` : `${group.name} · Offer chat`;
     } else if (kind === "direct" && handoff) {
@@ -386,7 +398,7 @@ export async function reportsForGroup(groupId: string): Promise<ChatReportView[]
   const { data: conversations } = await db
     .from("conversations")
     .select("id")
-    .eq("group_id", groupId);
+    .eq("group_id", groupId).neq("kind", "friend");
   const conversationIds = (conversations ?? []).map((c) => c.id);
   if (!conversationIds.length) return [];
   const { data: messages } = await db

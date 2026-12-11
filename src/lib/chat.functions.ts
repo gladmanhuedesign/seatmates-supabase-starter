@@ -166,7 +166,7 @@ export const getOfferChat = createServerFn({ method: "POST" })
     const { data: handoffs } = await db
       .from("handoffs")
       .select("id, buyer_id, seller_id")
-      .eq("offer_id", data.offerId)
+      .eq("offer_id", data.offerId).eq("given_to_friend", false)
       .order("created_at", { ascending: false })
       .limit(1);
     const handoff = handoffs?.[0];
@@ -195,6 +195,12 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       .single();
     if (!conversation) throw new Error("Conversation not found");
     const { otherUserId } = await requireThreadAccess(conversation, context.userId);
+    if (conversation.kind === "friend") {
+      const { data: offer } = await db.from("offers").select("holder_id").eq("id", conversation.offer_id!).single();
+      const { error } = await db.rpc("circle_send_message_for", { p_user: context.userId, p_offer_id: conversation.offer_id!, p_friend: conversation.friend_user_id!, p_body: data.body });
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    }
     if (conversation.kind === "direct") {
       const blocks = await directBlockState(context.userId, otherUserId);
       if (directMessageBlocked(blocks.blockedByMe, blocks.blockedByThem)) {
@@ -321,13 +327,15 @@ export const resolveMessageReport = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: report } = await db
       .from("message_reports")
-      .select("id, chat_messages(conversations(group_id))")
+      .select("id, chat_messages(conversations(group_id, kind))")
       .eq("id", data.reportId)
       .single();
     const groupId = (
-      report?.chat_messages as unknown as { conversations: { group_id: string } } | null
+      report?.chat_messages as unknown as { conversations: { group_id: string; kind: string } } | null
     )?.conversations.group_id;
     if (!report || !groupId) throw new Error("Report not found");
+    const kind = (report.chat_messages as unknown as { conversations: { kind: string } }).conversations.kind;
+    if (kind === "friend") throw new Error("Group admins cannot review private friend messages");
     await requireRole(groupId, context.userId, ["owner", "admin"]);
     await db
       .from("message_reports")

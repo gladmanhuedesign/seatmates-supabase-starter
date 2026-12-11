@@ -7,6 +7,8 @@ import { ArrowLeft, Check, Copy, ExternalLink, TriangleAlert, UserPlus } from "l
 import { toast } from "sonner";
 import { AppShell, Card, DateStub, Empty, Section } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
+import { HolderFriendPanel } from "@/components/friend-payment-panel";
+import { awardFriend } from "@/lib/friends.functions";
 import { ChatPanel } from "@/components/chat-panel";
 import { OfferRecipientPicker } from "@/components/offer-recipient-picker";
 import { MemberAvatar } from "@/components/member-avatar";
@@ -52,6 +54,7 @@ function OfferPage() {
   const { data: chat } = useSuspenseQuery(offerChatQuery(offerId));
   const claim = useServerFn(claimOffer);
   const award = useServerFn(awardOffer);
+  const giveFriend = useServerFn(awardFriend);
   const withdraw = useServerFn(withdrawOffer);
   const free = useServerFn(makeOfferFree);
   const widen = useServerFn(offerToNextGroup);
@@ -119,7 +122,7 @@ function OfferPage() {
         </Card>
       )}
 
-      {o.handoff && <div id="handoff"><HandoffPanel offerId={offerId} h={o.handoff} seatText={seatLine(o.pkg, o.seats)} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} /></div>}
+      {o.handoff?.givenToFriend ? <HolderFriendPanel h={o.handoff} /> : o.handoff && <div id="handoff"><HandoffPanel offerId={offerId} h={o.handoff} seatText={seatLine(o.pkg, o.seats)} gameLabel={`vs ${o.game.opponent_name} ${gameDate(o.game.starts_at)}`} /></div>}
 
       {chat && (
         <div className="mb-7 space-y-5">
@@ -161,10 +164,10 @@ function OfferPage() {
                 {o.claims.map((c) => (
                   <Card key={c.userId} className="flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{c.name || "Someone"}</p>
+                      <p className="truncate font-semibold">{c.name || "Someone"}{c.friend ? " (friend)" : ""}</p>
                       <p className="text-xs text-muted-foreground">{new Date(c.at).toLocaleString()}</p>
                     </div>
-                    <Button size="sm" disabled={busy} onClick={() => run(() => award({ data: { offerId, userId: c.userId } }), `Awarded to ${c.name}`)}>Award</Button>
+                    <Button size="sm" disabled={busy} onClick={() => run(() => c.contactId ? giveFriend({ data: { offerId, contactId: c.contactId } }) : award({ data: { offerId, userId: c.userId } }), `Awarded to ${c.name}`)}>Award</Button>
                   </Card>
                 ))}
               </div>

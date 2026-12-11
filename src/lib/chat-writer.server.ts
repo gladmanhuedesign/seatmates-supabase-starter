@@ -26,7 +26,7 @@ export async function ensureConversation(input: {
   if (getRequestHeader(EMULATION_HEADER)) return {
     id: input.handoffId ?? input.offerId ?? input.groupId, group_id: input.groupId,
     kind: input.kind, offer_id: input.offerId ?? null, handoff_id: input.handoffId ?? null,
-    created_at: new Date().toISOString(), direct_key: null,
+    created_at: new Date().toISOString(), direct_key: null, friend_user_id: null,
   };
   const { data, error } = await db
     .from("conversations")

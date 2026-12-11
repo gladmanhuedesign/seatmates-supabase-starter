@@ -92,7 +92,7 @@ export function ChatPanel({
   const [details, setDetails] = useState("");
   const messages = useRef<HTMLDivElement>(null);
   const Container = fullScreen ? "section" : Card;
-  const directBlocked = thread.kind === "direct" && (thread.blockedByMe || thread.blockedByThem);
+  const directBlocked = (thread.kind === "direct" || thread.kind === "friend") && (thread.blockedByMe || thread.blockedByThem);
 
   useEffect(() => {
     setHistory([]);
@@ -198,7 +198,7 @@ export function ChatPanel({
           )}
         </div>
         {action}
-        {thread.kind === "direct" && thread.otherUserId && thread.blockedByMe && (
+        {(thread.kind === "direct" || thread.kind === "friend") && thread.otherUserId && thread.blockedByMe && (
           <Button
             size="sm"
             variant="outline"
@@ -251,7 +251,7 @@ export function ChatPanel({
           <Input
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            maxLength={2000}
+            maxLength={thread.kind === "friend" ? 1000 : 2000}
             placeholder="Write a message…"
             aria-label={`Message ${title}`}
             className="h-11"
@@ -272,7 +272,7 @@ export function ChatPanel({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Report this message</DialogTitle>
-            <DialogDescription>Only the group admins will see your report.</DialogDescription>
+            <DialogDescription>{thread.kind === "friend" ? "Your report is saved privately; it is not shared with group admins." : "Only the group admins will see your report."}</DialogDescription>
           </DialogHeader>
           {reportMessage && (
             <blockquote className="max-h-28 overflow-y-auto rounded-lg border bg-muted/50 p-3 text-sm">

@@ -46,8 +46,9 @@ export const getClaimViewer = createServerFn({ method: "POST" })
 
 // ---- Phase 2: friend home, offer, claim/pass, notifications (RPCs shared with the native app) ----
 
-export type FriendOfferStatus = "open" | "claimed" | "passed" | "expired" | "withdrawn" | "closed";
+export type FriendOfferStatus = "open" | "claimed" | "passed" | "expired" | "withdrawn" | "closed" | "awarded" | "completed";
 export type FriendOfferItem = {
+  handoff?: FriendHandoff | null;
   offer_id: string;
   status: FriendOfferStatus;
   my_answer: "claimed" | "passed" | null;
@@ -143,3 +144,30 @@ export const markFriendNotificationsRead = createServerFn({ method: "POST" })
     if (error) throw rpcError(error);
     return { marked: n ?? 0 };
   });
+
+
+export type FriendHandoff = { id: string; status: string; amount_cents: number; pay_deadline: string | null; app_used: string | null; paid_at: string | null; confirmed_at: string | null; tickets_sent_at: string | null; received_at: string | null; payment_handles: { venmo: string | null; cashapp: string | null; paypal: string | null; zelle: string | null } | null };
+export const FRIEND_PAYMENT_APPS = ["Venmo", "Cash App", "Zelle", "PayPal", "Apple Cash", "Other"] as const;
+export const markFriendPaid = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
+  .inputValidator((d) => z.object({ handoffId: z.string().uuid(), app: z.enum(FRIEND_PAYMENT_APPS) }).parse(d))
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_mark_paid", { p_handoff_id: data.handoffId, p_app: data.app }); if (r.error) throw rpcError(r.error); return r.data as { status: string }; });
+export const confirmFriendReceived = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
+  .inputValidator((d) => z.object({ handoffId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_confirm_received", { p_handoff_id: data.handoffId }); if (r.error) throw rpcError(r.error); return r.data as { status: string }; });
+export const awardFriend = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
+  .inputValidator((d) => z.object({ offerId: z.string().uuid(), contactId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "holder_award_friend", { p_offer_id: data.offerId, p_contact_id: data.contactId }); if (r.error) throw rpcError(r.error); const { deliverFriendHandoff } = await import("./friend-delivery.server"); const result = r.data as { handoff_id: string; status: string }; await deliverFriendHandoff(result.handoff_id); return result; });
+export const holderFriendStep = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
+  .inputValidator((d) => z.object({ handoffId: z.string().uuid(), action: z.enum(["record_paid", "confirm_paid", "deny_paid", "tickets_sent", "record_received"]), app: z.enum(FRIEND_PAYMENT_APPS).optional() }).parse(d))
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "holder_friend_step", { p_handoff_id: data.handoffId, p_action: data.action, p_app: data.app ?? null }); if (r.error) throw rpcError(r.error); const { deliverFriendHandoff } = await import("./friend-delivery.server"); await deliverFriendHandoff(data.handoffId); return r.data as { status: string }; });
+export type HolderFriendHistoryItem = { handoff_id: string; offer_id: string; friend_name: string; friend_user_id: string | null; friend_contact_id: string | null; status: string; amount_cents: number; app_used: string | null; paid_at: string | null; confirmed_at: string | null; pay_deadline: string | null; tickets_sent_at: string | null; received_at: string | null };
+export const getHolderFriendHistory = createServerFn({ method: "GET" }).middleware([requireEmulationAuth])
+  .handler(async ({ context }) => { const r = await friendRpc(context, "holder_friend_history", {}); if (r.error) throw rpcError(r.error); return r.data as HolderFriendHistoryItem[]; });
+export type FriendThreadPerson = { user_id: string; full_name: string; avatar_url: string | null; avatar_path: string | null };
+export type FriendThread = { conversation_id: string; offer_id: string; group_name: string; holder: FriendThreadPerson; friend?: FriendThreadPerson; messages: { id: string; sender_id: string | null; kind: "user" | "system"; body: string; created_at: string }[]; has_older: boolean; muted: boolean; unread: number; blocked_by_me: boolean; blocked_by_them: boolean };
+export type FriendThreadListItem = { conversation_id: string; offer_id: string; group_name: string; holder: FriendThreadPerson; last_message: string | null; last_message_at: string; unread: number };
+export const getFriendThread = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
+  .inputValidator((d) => z.object({ offerId: z.string().uuid(), before: z.string().datetime({ offset: true }).optional() }).parse(d))
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_thread", { p_offer_id: data.offerId, p_before: data.before ?? null }); if (r.error) throw rpcError(r.error); const row = r.data as FriendThread; const { avatarUrlFor } = await import("./avatar.server"); row.holder.avatar_url = await avatarUrlFor(row.holder); return row; });
+export const getFriendThreads = createServerFn({ method: "GET" }).middleware([requireEmulationAuth])
+  .handler(async ({ context }) => { const r = await friendRpc(context, "friend_threads", {}); if (r.error) throw rpcError(r.error); const { avatarUrlFor } = await import("./avatar.server"); return Promise.all((r.data as FriendThreadListItem[]).map(async (i) => ({ ...i, holder: { ...i.holder, avatar_url: await avatarUrlFor(i.holder) } }))); });

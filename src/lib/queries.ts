@@ -6,7 +6,7 @@ import { getOffer, getOfferAudience } from "./offers.functions";
 import { getBlockedUsers, getChatInbox, getChatMembers, getConversationChat, getGroupChat, getOfferChat } from "./chat.functions";
 import { getTrade, getTrades } from "./trades.functions";
 import { getNotifications } from "./notifications.functions";
-import { getFriendHome, getFriendNotifications, getFriendOffer } from "./friends.functions";
+import { getFriendHome, getFriendNotifications, getFriendOffer, getFriendThread, getFriendThreads, getHolderFriendHistory } from "./friends.functions";
 
 export const homeQuery = () => queryOptions({ queryKey: ["home"], queryFn: () => getHome(), refetchInterval: 30_000 });
 export const groupsQuery = () => queryOptions({ queryKey: ["groups"], queryFn: () => getGroups() });
@@ -58,3 +58,7 @@ export const friendOfferQuery = (offerId: string) =>
   queryOptions({ queryKey: ["friend-offer", offerId], queryFn: () => getFriendOffer({ data: { offerId } }) });
 export const friendNotificationsQuery = () =>
   queryOptions({ queryKey: ["friend-notifications"], queryFn: () => getFriendNotifications({ data: {} }) });
+
+export const friendThreadQuery = (offerId: string) => queryOptions({ queryKey: ["friend-thread", offerId], queryFn: () => getFriendThread({ data: { offerId } }), refetchInterval: 15_000 });
+export const friendThreadsQuery = () => queryOptions({ queryKey: ["friend-threads"], queryFn: () => getFriendThreads(), refetchInterval: 15_000 });
+export const holderFriendHistoryQuery = () => queryOptions({ queryKey: ["holder-friend-history"], queryFn: () => getHolderFriendHistory() });
