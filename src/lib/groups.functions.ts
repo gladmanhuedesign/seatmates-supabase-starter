@@ -1124,6 +1124,7 @@ export const leaveCircles = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ groupId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
+    await requireRole(data.groupId, context.userId);
     const { data: circles } = await db.from("circles").select("id").eq("group_id", data.groupId);
     const ids = (circles ?? []).map((c) => c.id);
     if (ids.length) await db.from("circle_members").delete().in("circle_id", ids).eq("user_id", context.userId);

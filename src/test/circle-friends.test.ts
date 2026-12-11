@@ -4,6 +4,10 @@ import { contactForViewer } from "@/lib/circle-view";
 
 const state = vi.hoisted(() => ({ roles: [] as { role: string }[], invite: null as unknown, updates: [] as unknown[] }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
+  rpc: async (fn: string, args: { p_answer: string }) => {
+    state.updates.push({ fn, ...(args.p_answer === "claim" ? { claimed_at: "now" } : { passed_at: "now" }) });
+    return { data: { answer: args.p_answer === "claim" ? "claimed" : "passed", newly: true, notification_id: null }, error: null };
+  },
   from: (table: string) => {
     const chain: Record<string, unknown> = {};
     const result = () => {
@@ -22,7 +26,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {
   },
 } }));
 vi.mock("@/lib/demo.server", () => ({ isDemoGroup: async () => false, canAccessDemoGroup: async () => true }));
-vi.mock("@/lib/notifications.server", () => ({ notify: vi.fn(async () => {}) }));
+vi.mock("@/lib/notifications.server", () => ({ notify: vi.fn(async () => {}), emailNotificationCopy: vi.fn(async () => {}) }));
 vi.mock("@/lib/chat-writer.server", () => ({ postSystemMessage: vi.fn(async () => {}) }));
 
 import { requireRole } from "@/lib/access.server";
