@@ -380,7 +380,6 @@ export const createGroup = createServerFn({ method: "POST" })
         team_id: data.teamId,
         season: team.season,
         member_code: code(),
-        friend_code: code(),
         created_by: context.userId,
         plan_type: data.planType,
         assign_method: data.assignMethod,
@@ -471,6 +470,8 @@ export const applySplit = createServerFn({ method: "POST" })
     return { ok: true, games: Object.keys(assignment).length, per: [...per.entries()].map(([userId, count]) => ({ userId, count })) };
   });
 
+export const RETIRED_FRIEND_LINK = "This link isn't used anymore. Ask someone in the group to add you to their circle.";
+
 export const previewInvite = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ code: z.string().min(4).max(20).regex(/^[a-z0-9]+$/) }).parse(d))
   .handler(async ({ data }) => {
@@ -481,7 +482,7 @@ export const previewInvite = createServerFn({ method: "POST" })
       .eq("is_demo", false)
       .maybeSingle();
     if (!g) return null;
-    return { name: g.name, season: g.season, team: (g.teams as unknown as { name: string } | null)?.name ?? null, asFriend: g.friend_code === data.code };
+    return { name: g.name, season: g.season, team: (g.teams as unknown as { name: string } | null)?.name ?? null, retired: g.member_code !== data.code };
   });
 
 export const joinGroup = createServerFn({ method: "POST" })
@@ -495,7 +496,9 @@ export const joinGroup = createServerFn({ method: "POST" })
       .eq("is_demo", false)
       .maybeSingle();
     if (!g) throw new Error("This invite link isn't valid anymore");
-    const role: Role = g.member_code === data.code ? "member" : "friend";
+    // Friend links are retired: Circle Friends is the only friend model.
+    if (g.member_code !== data.code) throw new Error(RETIRED_FRIEND_LINK);
+    const role: Role = "member";
     const { data: identity } = await context.supabase.auth.getUser();
     const email = identity.user?.email?.toLowerCase();
     const { data: invitation } = email && role === "member"
@@ -620,7 +623,7 @@ export const getGroup = createServerFn({ method: "POST" })
         team: group.teams as unknown as { id: string; name: string; logo: string | null; code: string | null; league_id: number | null; primary_color: string | null; secondary_color: string | null; pill_border_color: string | null; pill_background_color: string | null; pill_text_color: string | null; games_synced_at: string | null; venue_lat: number | null; venue_lng: number | null } | null,
         view: group.view_lat != null && group.view_lng != null ? { lat: group.view_lat, lng: group.view_lng } : null,
         memberCode: isAdmin && !group.is_demo ? group.member_code : null,
-        friendCode: isMember && !group.is_demo ? group.friend_code : null,
+        friendCode: null as string | null,
       },
       pkg: pkg ? { section: pkg.section, row: pkg.row_label, seats: pkg.seats, extras: pkg.extras } : { section: "", row: "", seats: [] as string[], extras: "" },
       members: isMember ? memberList : memberList.filter((m) => m.userId === context.userId),
@@ -733,7 +736,7 @@ export const updateMember = createServerFn({ method: "POST" })
         userId: uuid,
         shareWeight: z.number().min(0).max(100),
         duesCents: z.number().int().min(0).max(100_000_000),
-        roles: z.array(z.enum(["owner", "admin", "member", "friend"])).min(1),
+        roles: z.array(z.enum(["owner", "admin", "member"])).min(1),
       })
       .parse(d),
   )
@@ -745,7 +748,7 @@ export const updateMember = createServerFn({ method: "POST" })
     const willOwner = data.roles.includes("owner");
     if (wasOwner !== willOwner && !mine.includes("owner")) throw new Error("Only the owner can change who the owner is");
     if (wasOwner && !willOwner && owners.length <= 1) throw new Error("The group needs an owner");
-    const roles = data.roles.includes("friend") && data.roles.length > 1 ? data.roles.filter((r) => r !== "friend") : data.roles;
+    const roles = data.roles;
     await db.from("group_roles").delete().eq("group_id", data.groupId).eq("user_id", data.userId);
     await db.from("group_roles").insert(roles.map((role) => ({ group_id: data.groupId, user_id: data.userId, role })));
     await db.from("group_members").update({ share_weight: data.shareWeight, dues_cents: data.duesCents }).eq("group_id", data.groupId).eq("user_id", data.userId);

@@ -24,6 +24,16 @@ async function holderFirstName(userId: string) {
   return data?.first_name || data?.display_name || "A friend";
 }
 
+/** Group name and the offering member's full name and photo, matching the friend pages. */
+async function claimOrigin(groupId: string, holderId: string) {
+  const [{ data: g }, { data: p }] = await Promise.all([
+    db.from("groups").select("name").eq("id", groupId).maybeSingle(),
+    db.from("profiles").select("first_name, last_name, display_name, avatar_url").eq("id", holderId).maybeSingle(),
+  ]);
+  const full = [p?.first_name, p?.last_name].filter(Boolean).join(" ").trim();
+  return { groupName: g?.name ?? null, holderFullName: full || p?.display_name || "A friend", holderAvatarUrl: p?.avatar_url ?? null };
+}
+
 export async function loadContactClaim(token: string) {
   const invite = await inviteByToken(token);
   if (!invite) return null;
@@ -37,6 +47,7 @@ export async function loadContactClaim(token: string) {
     seatLine: seatLine(pkgRow ? { section: pkgRow.section, row: pkgRow.row_label, extras: pkgRow.extras } : null, offer.seats),
     firstName: contact.first_name,
     holder: await holderFirstName(offer.holder_id),
+    ...(await claimOrigin(offer.group_id, offer.holder_id)),
     team: game?.teams?.name ?? null,
     opponent: game?.opponent_name ?? null,
     startsAt: game?.starts_at ?? null,

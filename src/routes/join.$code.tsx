@@ -60,6 +60,11 @@ function JoinPage() {
             <h1 className="font-display text-3xl font-extrabold">This invite isn't valid</h1>
             <p className="mt-2 text-muted-foreground">Ask whoever sent it for a new link.</p>
           </>
+        ) : invite.data.retired ? (
+          <>
+            <h1 className="font-display text-3xl font-extrabold">This link isn't used anymore</h1>
+            <p className="mt-2 text-muted-foreground">Ask someone in the group to add you to their circle.</p>
+          </>
         ) : (
           <>
             <p className="text-sm font-bold uppercase tracking-widest text-accent">You're invited</p>
@@ -67,7 +72,7 @@ function JoinPage() {
             <p className="mt-3 text-muted-foreground">
               {invite.data.team ? `${invite.data.team} · ` : ""}
               {invite.data.season} season ·{" "}
-              {invite.data.asFriend ? "as a friend: you'll see games offered to you" : "as a member who shares the seats"}
+              as a member who shares the seats
             </p>
             <div className="mt-6">
               {signedIn === false ? (

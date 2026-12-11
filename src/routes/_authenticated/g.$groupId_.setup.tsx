@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/g/$groupId_/setup")({
   component: SetupPage,
 });
 
-const ROLES = ["owner", "admin", "member", "friend"] as const;
+const ROLES = ["owner", "admin", "member"] as const;
 
 function SetupPage() {
   const { groupId } = Route.useParams();
@@ -129,9 +129,6 @@ function SetupPage() {
         <Card className="space-y-3 p-4">
           {data.group.memberCode && (
             <InviteRow label="Members (share the seats)" url={`${origin}/join/${data.group.memberCode}`} onCopy={copy} />
-          )}
-          {data.group.friendCode && (
-            <InviteRow label="Friends (get offers)" url={`${origin}/join/${data.group.friendCode}`} onCopy={copy} />
           )}
         </Card>
         <div className="mt-3 divide-y">
@@ -283,7 +280,7 @@ function MemberRow({
     setBusy(true);
     try {
       await update({
-        data: { groupId, userId: member.userId, shareWeight: Number(share) || 0, duesCents: Math.round((Number(dues) || 0) * 100), roles: roles as ("owner" | "admin" | "member" | "friend")[] },
+        data: { groupId, userId: member.userId, shareWeight: Number(share) || 0, duesCents: Math.round((Number(dues) || 0) * 100), roles: roles.filter((r): r is (typeof ROLES)[number] => (ROLES as readonly string[]).includes(r)) },
       });
       onSaved();
       toast.success("Saved");

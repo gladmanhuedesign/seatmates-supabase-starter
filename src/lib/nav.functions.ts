@@ -60,7 +60,7 @@ export const createNextSeason = createServerFn({ method: "POST" })
       .from("groups")
       .insert({
         name: data.name, team_id: teamId, season, cost_cents: old.cost_cents, tier_hours: old.tier_hours, payment_hours: old.payment_hours,
-        transfers_by: old.transfers_by, member_code: code(), friend_code: code(), created_by: context.userId, plan_type: "full",
+        transfers_by: old.transfers_by, member_code: code(), created_by: context.userId, plan_type: "full",
         assign_method: old.assign_method, split_people_count: old.split_people_count, equal_rebalance: old.equal_rebalance,
         view_lat: old.view_lat, view_lng: old.view_lng,
       })

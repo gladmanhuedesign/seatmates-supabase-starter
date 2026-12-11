@@ -68,6 +68,15 @@ function ClaimPage() {
           <>
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Hi {data.firstName}</p>
             <h1 className="mt-2 font-display text-4xl font-extrabold leading-tight">{data.holder} offered you a game</h1>
+            {data.groupName && <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-primary">From {data.groupName}</p>}
+            <div className="mt-2 flex min-w-0 items-center gap-2">
+              {data.holderAvatarUrl ? (
+                <img src={data.holderAvatarUrl} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-bold">{data.holderFullName.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
+              )}
+              <span className="min-w-0 truncate text-sm text-muted-foreground">Offered by <span className="font-semibold text-foreground">{data.holderFullName}</span></span>
+            </div>
             <div className="mt-6 rounded-xl border bg-card p-5">
               <p className="font-display text-xl font-bold">
                 {data.team ? `${data.team} vs ${data.opponent ?? "TBD"}` : `vs ${data.opponent ?? "TBD"}`}

@@ -788,7 +788,7 @@ export type Database = {
           draft_scheduled_at: string | null
           draft_start_error: string | null
           equal_rebalance: boolean
-          friend_code: string
+          friend_code: string | null
           id: string
           is_demo: boolean
           member_code: string
@@ -815,7 +815,7 @@ export type Database = {
           draft_scheduled_at?: string | null
           draft_start_error?: string | null
           equal_rebalance?: boolean
-          friend_code: string
+          friend_code?: string | null
           id?: string
           is_demo?: boolean
           member_code: string
@@ -841,7 +841,7 @@ export type Database = {
           draft_scheduled_at?: string | null
           draft_start_error?: string | null
           equal_rebalance?: boolean
-          friend_code?: string
+          friend_code?: string | null
           id?: string
           is_demo?: boolean
           member_code?: string
@@ -2201,6 +2201,7 @@ export type Database = {
         Args: { p_group_id: string; p_people: number; p_rebalance: boolean }
         Returns: undefined
       }
+      retire_friend_roles: { Args: Record<PropertyKey, never>; Returns: number }
       send_due_draft_reminders: { Args: { p_now?: string }; Returns: undefined }
       send_trade_post_nudges: {
         Args: Record<PropertyKey, never>

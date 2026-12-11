@@ -431,7 +431,7 @@ export const offeredSeats = createServerFn({ method: "POST" })
   .middleware([requireEmulationReadAuth])
   .inputValidator((d) => z.object({ groupId: uuid, gameId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireRole(data.groupId, context.userId, [...MEMBER_ROLES, "friend"]);
+    await requireRole(data.groupId, context.userId, MEMBER_ROLES);
     const { data: offers } = await db.from("offers").select("seats").eq("group_id", data.groupId).eq("team_game_id", data.gameId).in("status", ["open", "awarded"]);
     return (offers ?? []).flatMap((o) => o.seats);
   });
