@@ -181,7 +181,7 @@
 }
 
 @utility stitch {
-  background-image: repeating-linear-gradient(90deg, var(--team-accent) 0 8px, transparent 8px 14px);
+  background-image: repeating-linear-gradient(90deg, var(--team-accent) 0 4px, transparent 2px 8px);
   height: 2px;
 }
 
