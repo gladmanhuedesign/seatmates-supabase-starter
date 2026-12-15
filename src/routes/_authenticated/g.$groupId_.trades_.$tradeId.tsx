@@ -164,7 +164,7 @@ function TradeDetailPage() {
           </Link>
         </Button>
       )}
-      {trade.status === "completed" && <p className="mb-5 text-sm font-semibold text-primary">Exchange complete · seat ownership updated</p>}
+      {trade.status === "completed" && <p className="mb-5 text-sm font-semibold text-success">Exchange complete · seat ownership updated</p>}
 
       {pending && data.isRecipient && (
         <div className="mb-4 grid grid-cols-2 gap-2">

@@ -33,7 +33,7 @@ export function escapeHtml(value: string) {
 const abs = (origin: string, path: string) => (/^https?:\/\//.test(path) ? path : `${origin.replace(/\/$/, "")}${path.startsWith("/") ? "" : "/"}${path}`);
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const C = { page: "#f2f2f0", header: "#121212", card: "#ffffff", ink: "#121212", body: "#3a3a3a", muted: "#7a7a76", line: "#e6e6e2", green: "#33f5a0", box: "#f7f7f5" };
+const C = { page: "#f2f2f0", header: "#ffffff", card: "#ffffff", ink: "#121212", body: "#3a3a3a", muted: "#7a7a76", line: "#e6e6e2", green: "#33f5a0", button: "#161616", box: "#f7f7f5" };
 
 /**
  * Wraps a template body in the shared layout.
@@ -52,7 +52,7 @@ export function renderEmail(b: EmailBody, opts: { origin?: string | null; reason
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr><td style="border-left:3px solid ${C.green};padding:4px 0 4px 14px;font-family:${FONT};font-size:15px;line-height:22px;color:${C.body};"><span style="font-style:italic;">“${e(b.note.text)}”</span><br><span style="font-size:13px;color:${C.muted};">— ${e(b.note.from)}</span></td></tr></table>`
     : "";
   const button = b.button
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px;"><tr><td align="center" bgcolor="${C.green}" style="border-radius:10px;background:${C.green};"><a href="${e(abs(origin, b.button.path))}" target="_blank" style="display:inline-block;padding:13px 22px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:700;color:${C.ink};text-decoration:none;border-radius:10px;">${e(b.button.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px;"><tr><td align="center" bgcolor="${C.button}" style="border-radius:10px;background:${C.button};"><a href="${e(abs(origin, b.button.path))}" target="_blank" style="display:inline-block;padding:13px 22px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${e(b.button.label)}</a></td></tr></table>`
     : "";
   const secondary = b.secondary
     ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:14px;line-height:20px;color:${C.muted};"><a href="${e(abs(origin, b.secondary.path))}" target="_blank" style="color:${C.muted};text-decoration:underline;">${e(b.secondary.label)}</a></p>`
@@ -73,7 +73,7 @@ export function renderEmail(b: EmailBody, opts: { origin?: string | null; reason
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${C.page};">${e(b.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page};"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%;">
-<tr><td bgcolor="${C.header}" style="background:${C.header};border-radius:14px 14px 0 0;padding:20px 28px;"><a href="${e(origin)}" target="_blank" style="text-decoration:none;"><img src="${e(abs(origin, "/brand/rowbird-logo-email.png"))}" width="124" height="28" alt="Rowbird" style="display:block;border:0;outline:none;width:124px;height:28px;color:#ffffff;font-family:${FONT};font-size:18px;font-weight:800;"></a></td></tr>
+<tr><td bgcolor="${C.header}" style="background:${C.header};border-radius:14px 14px 0 0;border-bottom:1px solid ${C.line};padding:20px 28px;"><a href="${e(origin)}" target="_blank" style="text-decoration:none;"><img src="${e(abs(origin, "/brand/rowbird-logo-email.png"))}" width="124" height="28" alt="Rowbird" style="display:block;border:0;outline:none;width:124px;height:28px;color:${C.ink};font-family:${FONT};font-size:18px;font-weight:800;"></a></td></tr>
 <tr><td bgcolor="${C.card}" style="background:${C.card};border-radius:0 0 14px 14px;padding:28px 28px 24px;">
 <h1 style="margin:0 0 14px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:800;color:${C.ink};">${e(b.headline)}</h1>
 ${(b.paragraphs ?? []).map(p).join("")}${details}${note}${button}${secondary}

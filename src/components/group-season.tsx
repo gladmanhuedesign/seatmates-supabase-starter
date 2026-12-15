@@ -31,7 +31,7 @@ export function SeasonScoreboard({ me, members, games, holdings }: {
         <p className="font-mono text-xs text-muted-foreground">{played} played · {live.length - played} left</p>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${live.length ? (played / live.length) * 100 : 0}%` }} />
+        <div className="h-full rounded-full bg-(--team-accent)" style={{ width: `${live.length ? (played / live.length) * 100 : 0}%` }} />
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
         {rows.map(({ m, held, used }) => (
@@ -103,7 +103,7 @@ export function GroupOpenItems({ groupId, games, holdings }: {
       <ul className="mt-2 space-y-2 text-sm">
         <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <span className="min-w-0 truncate"><Ticket className="mr-1.5 inline size-3.5 text-muted-foreground" />{unassigned.length} unassigned game{unassigned.length > 1 ? "s" : ""}</span>
-          <Link to="/g/$groupId/games" params={{ groupId }} className="text-xs font-semibold text-primary">See games</Link>
+          <Link to="/g/$groupId/games" params={{ groupId }} className="text-xs font-semibold team-link">See games</Link>
         </li>
       </ul>
     </Card>

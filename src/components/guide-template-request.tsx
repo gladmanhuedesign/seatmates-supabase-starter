@@ -84,7 +84,7 @@ export function GuideTemplateRequest() {
         </div>
         {mutation.isError && <p role="alert" className="text-sm text-destructive">The email request didn’t go through. You can still get the template below.</p>}
         {result && (
-          <p role="status" className="rounded-lg bg-primary/10 p-3 text-sm leading-6 text-foreground">
+          <p role="status" className="rounded-lg bg-success/10 p-3 text-sm leading-6 text-foreground">
             {result.status === "sent" && "Check your inbox — your template links are on the way. The downloads are also below."}
             {result.status === "already" && "You’ve already requested the template today. Use either download below."}
             {result.status === "unavailable" && "Your template is ready below. If the email didn’t arrive, use either direct download."}

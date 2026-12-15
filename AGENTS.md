@@ -43,7 +43,7 @@ use the editor.
 - Schedules come from free league feeds: MLB Stats API, NHL web API, ESPN for NBA (cdn.nba.com blocks server requests). League ids 1/12/57 in rules.ts; `currentSeason` there too. Groups only use the current/upcoming season, derived server-side from the team. Why: the data source only covers current seasons.
 - Schedules and resync when a group page loads and the last sync is over 24h old, or on the admin Resync button. Moved games keep holders and set `moved_at`.
 - Sign-in codes: Supabase Send SMS hook → `/api/public/sms-hook` (Standard Webhooks signature) → Telnyx. Offer/award texts use the same Telnyx sender and never block the flow on failure.
-- Design: always-dark "charcoal scoreboard" palette in `:root` (charcoal surfaces, scoreboard green primary, amber accent), Bricolage Grotesque + JetBrains Mono; member colors are `--member-0..7` tokens. Pages with a hero pass `hero` to AppShell so the image runs edge to edge behind the top bar. Why: user chose one dark look for everyone.
+- Design: always-dark "charcoal scoreboard" palette in `:root` (charcoal surfaces, white primary, amber accent, green success), Bricolage Grotesque + JetBrains Mono; member colors are `--member-0..7` tokens. Pages with a hero pass `hero` to AppShell so the image runs edge to edge behind the top bar. Why: user chose one dark look for everyone.
 - Chat/trade tables deny browser access; `accept_trade` reserves seats and `confirm_trade` atomically moves them after receipt/payment confirmation. Why: private access and consistent multi-game exchanges.
 - ChatPanel: fullScreen in inbox, panel when embedded. Why: one flow, two layouts.
 - Look Around banners: MapKit JS via `src/lib/mapkit-loader.ts`, server-signed tokens from `APPLE_MAPKIT_*`; coords cached on `teams.venue_lat/lng`, per-group override `groups.view_lat/lng`. Why: no key exposure, one lookup per team.
@@ -61,7 +61,7 @@ use the editor.
 - Guide copy, author and screenshot registry live in `src/content/guides`; SSR and `/llms-full.txt` share its parser. Template requests use a server-only daily-limit RPC; downloads stay independent of email. Why: synchronized public content and reliable lead capture.
 - Circles: `circle_contacts` per member = inner circle; all of them = group-wide circle; details owner-only. Why: user choice.
 - `getGroup`/`getHome` run independent reads, the daily schedule check and offer clock ticks in one parallel batch (status changes from a tick show on the next load); `groupQuery` stays fresh for 30s and game rows prefetch it on hover/touch. Why: game panels must open fast.
-- Brand: `Logo` shows `public/brand/rowbird-logo.svg`; icons derive from `public/favicon.svg`. Why: one source.
+- Brand (white/charcoal logo files, `--success`, team accent rule and uses): see src/lib/AGENTS.md. Why: one source.
 - Interior screening: see src/lib/AGENTS.md. Why: portable decoding.
 - Email: Lovable managed app emails, sender domain updates.rowbird.app, From notifications@rowbird.app, Reply-To privacy@rowbird.app, all via sendEmail() in src/lib/email.server.ts (never throws, skips without LOVABLE_API_KEY). Why: managed delivery/unsubscribe.
 - Email content: build every email with templates in src/lib/email-templates.server.ts (renderEmail → {subject, html, text}, escaped, absolute links); notify() accepts an optional template body, else generic. Previews at /admin/emails. Why: one branded, client-safe layout.

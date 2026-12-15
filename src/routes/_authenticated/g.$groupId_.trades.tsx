@@ -229,7 +229,7 @@ function TradeList({
                 </p>
               </div>
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${trade.status === "accepted" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${trade.status === "accepted" ? "bg-success text-success-foreground" : "bg-secondary"}`}
               >
                 {tone === "incoming" ? "Your move" : tone === "sent" ? "Awaiting reply" : STATUS[trade.status]}
               </span>

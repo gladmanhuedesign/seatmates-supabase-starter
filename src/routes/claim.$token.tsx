@@ -90,9 +90,9 @@ function ClaimPage() {
             </div>
 
             {data.handoff ? (
-              <div className="mt-6 space-y-2 rounded-lg bg-primary/10 p-4 text-sm"><p className="font-semibold">{friendStepText(data.handoff.status, data.holderFullName)}</p>{data.handoff.pay_deadline && <p>Pay by {new Date(data.handoff.pay_deadline).toLocaleString()}</p>}{Object.entries(data.handoff.payment_handles ?? {}).filter(([,v]) => v).map(([app,handle]) => <p key={app}>{app}: {handle}</p>)}<p>The holder records payment and ticket delivery for you.</p></div>
+              <div className="mt-6 space-y-2 rounded-lg bg-success/10 p-4 text-sm"><p className="font-semibold">{friendStepText(data.handoff.status, data.holderFullName)}</p>{data.handoff.pay_deadline && <p>Pay by {new Date(data.handoff.pay_deadline).toLocaleString()}</p>}{Object.entries(data.handoff.payment_handles ?? {}).filter(([,v]) => v).map(([app,handle]) => <p key={app}>{app}: {handle}</p>)}<p>The holder records payment and ticket delivery for you.</p></div>
             ) : data.answer === "claim" ? (
-              <p className="mt-6 rounded-lg bg-primary/10 p-4 text-sm">You're in line for it. {data.holder} has your contact details and will reach out to sort out payment and tickets.</p>
+              <p className="mt-6 rounded-lg bg-success/10 p-4 text-sm">You're in line for it. {data.holder} has your contact details and will reach out to sort out payment and tickets.</p>
             ) : data.answer === "pass" ? (
               <p className="mt-6 rounded-lg bg-secondary p-4 text-sm">You passed on this one. Thanks for letting {data.holder} know.</p>
             ) : !data.open ? (

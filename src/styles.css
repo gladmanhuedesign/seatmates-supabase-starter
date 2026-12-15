@@ -70,6 +70,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-link: var(--link);
   --color-field: var(--field);
   --color-field-foreground: var(--field-foreground);
   --color-chalk: var(--chalk);
@@ -96,8 +99,15 @@
   --card-foreground: oklch(0.94 0 0);
   --popover: oklch(0.235 0 0);
   --popover-foreground: oklch(0.94 0 0);
-  --primary: oklch(0.86 0.19 158);
-  --primary-foreground: oklch(0.16 0.025 270);
+  --primary: oklch(0.965 0.004 100);
+  --primary-foreground: oklch(0.18 0 0);
+  /* Done states only: paid, claimed, received, confirmed. */
+  --success: oklch(0.79 0.14 160);
+  --success-foreground: oklch(0.18 0 0);
+  /* Text links: light grey text; the underline carries the team accent. */
+  --link: oklch(0.875 0.008 95);
+  /* White outside group pages; AppShell overrides it from the group's team. */
+  --team-accent: oklch(0.965 0.004 100);
   --secondary: oklch(0.29 0 0);
   --secondary-foreground: oklch(0.92 0 0);
   --muted: oklch(0.27 0 0);
@@ -108,7 +118,7 @@
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.86 0.19 158);
+  --ring: oklch(0.965 0.004 100);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -126,8 +136,8 @@
   --field-foreground: oklch(0.95 0.02 150);
   --chalk: oklch(0.97 0 0);
   --tile-scrim: oklch(0.12 0 0);
-  --stadium-light: oklch(0.5 0.055 150);
-  --stadium-light-edge: oklch(0.36 0.015 165);
+  --stadium-light: oklch(0.5 0 0);
+  --stadium-light-edge: oklch(0.36 0 0);
   --member-0: oklch(0.68 0.15 150);
   --member-1: oklch(0.66 0.19 28);
   --member-2: oklch(0.66 0.14 255);
@@ -166,9 +176,25 @@
 }
 
 @utility stitch {
-  background-image: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px);
+  background-image: repeating-linear-gradient(90deg, var(--team-accent) 0 8px, transparent 8px 14px);
   height: 2px;
 }
+
+/* Team accent is decoration only: never text, attention (amber) or success (green). */
+@utility date-tile {
+  background-color: color-mix(in oklab, var(--team-accent) 18%, var(--card));
+  color: var(--link);
+}
+
+@utility team-link {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-decoration-color: var(--team-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] { color: var(--success); }
 
 @utility font-display {
   font-family: var(--font-display);

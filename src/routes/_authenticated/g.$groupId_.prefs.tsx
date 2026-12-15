@@ -175,7 +175,7 @@ function PrefsPage() {
             : "Your answers are locked, so the split uses one stable set."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className={`rounded-full px-2.5 py-1 font-semibold ${submitted ? "bg-field text-field-foreground" : "bg-secondary text-secondary-foreground"}`}>
+          <span className={`rounded-full px-2.5 py-1 font-semibold ${submitted ? "bg-success/15 text-success" : "bg-secondary text-secondary-foreground"}`}>
             {submitted ? "You said you're done" : "You haven't said you're done"}
           </span>
           <span className="text-muted-foreground">
@@ -197,7 +197,7 @@ function PrefsPage() {
         <Empty>
           No games in the plan yet.{" "}
           {data.isAdmin ? (
-            <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">
+            <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold team-link">
               Load the schedule in Setup
             </Link>
           ) : (
@@ -316,7 +316,7 @@ function PrefsPage() {
                 <div key={m.userId} className="flex items-center gap-2 px-3 py-2 text-sm">
                   <span className={`size-2.5 shrink-0 rounded-full ${memberBg(m.color)}`} />
                   <span className="min-w-0 flex-1 truncate font-semibold">{m.userId === data.me ? "Me" : m.name || "Member"}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.submittedAt ? "bg-field text-field-foreground" : "bg-secondary text-secondary-foreground"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.submittedAt ? "bg-success/15 text-success" : "bg-secondary text-secondary-foreground"}`}>
                     {m.submittedAt ? "Done" : "Not done"}
                   </span>
                 </div>
@@ -402,7 +402,7 @@ function PrefsPage() {
                         {answers.map(({ m, p }) => (
                           <span
                             key={m.userId}
-                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p === "cant" ? "bg-destructive text-destructive-foreground" : "bg-field text-field-foreground"}`}
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${p === "cant" ? "bg-destructive text-destructive-foreground" : "bg-success/15 text-success"}`}
                           >
                             {m.userId === data.me ? "Me" : m.name || "Member"} · {p === "cant" ? "can't go" : "really wants"}
                           </span>
@@ -432,11 +432,11 @@ function PrefsPage() {
 
       <p className="mb-7 text-xs text-muted-foreground">
         Games are only handed out after an admin starts it.{" "}
-        <Link to="/g/$groupId/assign" params={{ groupId }} className="font-semibold text-primary underline">
+        <Link to="/g/$groupId/assign" params={{ groupId }} className="font-semibold team-link">
           Assign by hand
         </Link>
         , or use the{" "}
-        <Link to="/g/$groupId/draft" params={{ groupId }} className="font-semibold text-primary underline">
+        <Link to="/g/$groupId/draft" params={{ groupId }} className="font-semibold team-link">
           Draft
         </Link>{" "}
         tab.

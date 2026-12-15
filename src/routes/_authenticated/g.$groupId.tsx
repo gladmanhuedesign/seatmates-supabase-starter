@@ -65,7 +65,7 @@ function GroupHomePage() {
               <div className="min-w-0">
                 <p className="font-semibold">You owe {formatMoneySafe(data.myDuesOwedCents)} in season dues</p>
                 <p className="text-sm text-muted-foreground">Pay your group admin. They'll mark it received here.</p>
-                <Link to="/g/$groupId/ledger" params={{ groupId }} className="mt-1 inline-block text-sm font-semibold text-primary">Open ledger</Link>
+                <Link to="/g/$groupId/ledger" params={{ groupId }} className="mt-1 inline-block text-sm font-semibold team-link">Open ledger</Link>
               </div>
             </Card>
           )}

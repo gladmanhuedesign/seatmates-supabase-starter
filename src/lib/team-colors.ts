@@ -186,3 +186,77 @@ export function teamPillColors(colors: TeamColors) {
     text: colors.pill?.text ?? (isDark(background) ? "var(--chalk)" : "var(--tile-scrim)"),
   };
 }
+
+/** The brand white: the accent outside group pages and for teams with no usable color. */
+export const ACCENT_WHITE = "#F4F4F1";
+const CARD_COLOR = "#232323";
+/** Hue of the amber attention color (`--accent`); team accents must not be mistaken for it. */
+const AMBER_HUE = 38;
+
+function rgbOf(hex: string): [number, number, number] | null {
+  const digits = /^#?([0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+  if (!digits) return null;
+  const n = parseInt(digits, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function hslOf([r, g, b]: [number, number, number]) {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === rn ? ((gn - bn) / d) % 6 : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  return { h: (h * 60 + 360) % 360, s, l };
+}
+
+function hexOfHsl(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  const part = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`.toUpperCase();
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG contrast ratio between two hex colors (1 to 21). */
+export function contrastRatio(a: string, b: string): number {
+  const [la, lb] = [relativeLuminance(rgbOf(a) ?? [0, 0, 0]), relativeLuminance(rgbOf(b) ?? [0, 0, 0])];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** A team color usable as an accent: not black or grey, and not close to the amber attention color. */
+function accentCandidate(hex: string): { h: number; s: number; l: number } | null {
+  const rgb = rgbOf(hex);
+  if (!rgb) return null;
+  const hsl = hslOf(rgb);
+  if (hsl.s < 0.25 || hsl.l < 0.08) return null;
+  const fromAmber = Math.abs(((hsl.h - AMBER_HUE + 540) % 360) - 180);
+  return fromAmber < 28 ? null : hsl;
+}
+
+/**
+ * Decorative accent for a group's pages: the team's primary color (else its secondary), lightened
+ * with the hue kept until it reads at 4.5:1 on a card. White when neither color qualifies.
+ * Used only for date tiles, the season bar, link underlines and small decoration; never for text,
+ * attention (amber) or success (green).
+ */
+export function teamAccent(colors: TeamColors | null | undefined): string {
+  if (!colors) return ACCENT_WHITE;
+  const pick = accentCandidate(colors.primary) ?? accentCandidate(colors.secondary);
+  if (!pick) return ACCENT_WHITE;
+  let l = pick.l;
+  let hex = hexOfHsl(pick.h, pick.s, l);
+  while (contrastRatio(hex, CARD_COLOR) < 4.5 && l < 1) {
+    l = Math.min(1, l + 0.01);
+    hex = hexOfHsl(pick.h, pick.s, l);
+  }
+  return hex;
+}

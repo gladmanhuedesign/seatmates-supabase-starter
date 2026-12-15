@@ -19,7 +19,7 @@ export function BusinessWaitlist() {
     <p className="font-mono text-xs uppercase tracking-widest text-primary">Your next season starts here</p>
     <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">Get early access</h2>
     <p className="mt-3 max-w-xl leading-7 text-muted-foreground">Tell us about your tickets and we'll be in touch as we open Rowbird for Business.</p>
-    {mutation.isSuccess ? <p role="status" className="mt-8 rounded-xl bg-primary/10 p-6 font-semibold">Thanks! We'll be in touch about early access.</p> : <form className="mt-8 grid gap-5 sm:grid-cols-2" onSubmit={e => {
+    {mutation.isSuccess ? <p role="status" className="mt-8 rounded-xl bg-success/10 p-6 font-semibold">Thanks! We'll be in touch about early access.</p> : <form className="mt-8 grid gap-5 sm:grid-cols-2" onSubmit={e => {
       e.preventDefault(); setError(''); if (cooldown || mutation.isPending) return;
       const values = Object.fromEntries(new FormData(e.currentTarget));
       const parsed = businessLeadSchema.safeParse(values);

@@ -75,7 +75,7 @@ function List({ items }: { items: { t: TradeView; me: string; groupName: string 
                   {groupName} · {mine} for {theirs}{t.cashCents > 0 ? ` · ${formatMoneySafe(t.cashCents)}` : ""} · {gameDate(t.createdAt)}
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${t.status === "accepted" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{STATUS[t.status]}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${t.status === "accepted" ? "bg-success text-success-foreground" : "bg-secondary"}`}>{STATUS[t.status]}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Card>
           </Link>

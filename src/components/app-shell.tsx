@@ -6,7 +6,8 @@ import { friendNavItems, navMode } from "@/lib/friend-nav";
 import { ProfileMenu } from "@/components/profile-menu";
 import { GroupSwitcher } from "@/components/group-switcher";
 import { useAllGroupsView, useCurrentGroup } from "@/lib/current-group";
-import type { CSSProperties, ReactNode } from "react";
+import { teamAccent } from "@/lib/team-colors";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -203,8 +204,17 @@ export function AppShell({
     </div>
   );
 
+  // Group pages take a decorative accent from their team; everywhere else it stays white (the :root default).
+  const accent = (pathname.startsWith("/g/") || !!groupId) && current.group?.colors ? teamAccent(current.group.colors) : null;
+  // Sheets and dialogs render outside this wrapper, so mirror the accent on <body> for them.
+  useEffect(() => {
+    if (!accent) return;
+    document.body.style.setProperty("--team-accent", accent);
+    return () => { document.body.style.removeProperty("--team-accent"); };
+  }, [accent]);
+
   return (
-    <div className={`min-h-screen bg-background ${items.length ? "pb-24" : "pb-10"} min-[700px]:pb-10 ${backgroundClass}`}>
+    <div style={accent ? ({ "--team-accent": accent } as CSSProperties) : undefined} className={`min-h-screen bg-background ${items.length ? "pb-24" : "pb-10"} min-[700px]:pb-10 ${backgroundClass}`}>
       {hero ? (
         <header className={`relative w-full overflow-hidden ${heroSize === "short" ? "h-32 sm:h-40" : "h-56 sm:h-72"}`}>
           {hero}
@@ -278,9 +288,9 @@ export function Card({ children, className = "", style }: { children: ReactNode;
 export function DateStub({ iso }: { iso: string }) {
   const d = new Date(iso);
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-field py-1.5 text-field-foreground">
+    <div className="flex w-14 shrink-0 flex-col items-center rounded-lg date-tile py-1.5">
       <span className="text-[10px] font-bold uppercase tracking-widest">{d.toLocaleDateString("en-US", { month: "short" })}</span>
-      <span className="font-display text-2xl font-extrabold leading-none">{d.getDate()}</span>
+      <span className="font-display text-2xl font-extrabold leading-none text-chalk">{d.getDate()}</span>
       <span className="text-[10px] uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
     </div>
   );

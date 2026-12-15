@@ -102,7 +102,7 @@ function AssignPage() {
     <AppShell title={data.group.name}>
       <GroupTabs groupId={groupId} isMember={data.isMember} isAdmin={data.isAdmin} />
       {data.pkg.seats.length === 0 ? (
-        <Empty>Add your seats first in <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Setup</Link>.</Empty>
+        <Empty>Add your seats first in <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold team-link">Setup</Link>.</Empty>
       ) : (
         <>
           {data.group.assignMethod !== "manual" && (
@@ -129,7 +129,7 @@ function AssignPage() {
               <p className="font-semibold">Answers are still open</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 People are still saying which games they can make it to.{" "}
-                <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
+                <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold team-link">
                   Lock answers and start
                 </Link>{" "}
                 before handing games out.

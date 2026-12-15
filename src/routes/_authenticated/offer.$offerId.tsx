@@ -135,7 +135,7 @@ function OfferPage() {
         <div className="mb-5">
           {o.iClaimed ? (
             <Card className="flex items-center gap-3 p-4">
-              <Check className="size-5 text-primary" />
+              <Check className="size-5 text-success" />
               <p className="flex-1 font-semibold">You asked for it. {o.claimRule === "award" ? "The holder will pick soon." : ""}</p>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => claim({ data: { offerId, want: false } }))}>Never mind</Button>
             </Card>
@@ -241,7 +241,7 @@ function HeardAudience({ offer }: { offer: OfferData }) {
               <li key={contact.contactId} className="flex items-center gap-3 text-sm">
                 <MemberAvatar name={contact.name} size={28} />
                 <span className="min-w-0 flex-1 break-words font-medium">{contact.name}</span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${contact.status === "passed" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${contact.status === "passed" ? "bg-muted text-muted-foreground" : contact.status === "claimed" ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}>
                   {{ claimed: "Wants it", passed: "Passed", viewed: "Opened", sent: "Offered" }[contact.status]}
                 </span>
               </li>
@@ -353,7 +353,7 @@ function HandoffPanel({ offerId, h, gameLabel, seatText }: { offerId: string; h:
         <ol className="mb-4 flex items-center gap-1">
           {steps.map((s, i) => (
             <li key={s.key} className="flex flex-1 flex-col items-center gap-1">
-              <span className={`h-1.5 w-full rounded-full ${i <= idx ? "bg-primary" : "bg-muted"}`} />
+              <span className={`h-1.5 w-full rounded-full ${i < idx || h.status === "complete" ? "bg-success" : i === idx ? "bg-primary" : "bg-muted"}`} />
               <span className={`text-[10px] font-bold uppercase ${i === idx ? "text-primary" : "text-muted-foreground"}`}>{s.label}</span>
             </li>
           ))}
@@ -420,7 +420,7 @@ function HandoffPanel({ offerId, h, gameLabel, seatText }: { offerId: string; h:
         )}
         {h.status === "transferred" && !h.iAm.buyer && <p className="text-sm">Waiting for {h.buyerName} to accept the tickets.</p>}
 
-        {h.status === "complete" && <p className="flex items-center gap-2 font-semibold text-primary"><Check className="size-5" /> All done. The calendar and ledger are updated.</p>}
+        {h.status === "complete" && <p className="flex items-center gap-2 font-semibold text-success"><Check className="size-5" /> All done. The calendar and ledger are updated.</p>}
 
         {h.iAm.owner && h.status !== "complete" && (
           <Button variant="ghost" size="sm" className="mt-3 w-full text-muted-foreground" disabled={busy} onClick={() => confirm("Mark the current step done for everyone?") && act("override")}>

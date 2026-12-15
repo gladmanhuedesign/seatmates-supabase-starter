@@ -204,7 +204,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
       )}
 
       {!data.isFriendOnly && (
-        <Section title="My next games" action={groupId ? <Link to="/g/$groupId/games" params={{ groupId }} search={{ holder: me.id }} className="text-sm font-semibold text-primary">See all</Link> : undefined}>
+        <Section title="My next games" action={groupId ? <Link to="/g/$groupId/games" params={{ groupId }} search={{ holder: me.id }} className="text-sm font-semibold team-link">See all</Link> : undefined}>
           {data.myGames.length === 0 ? (
             <Empty>No games assigned to you yet.</Empty>
           ) : (

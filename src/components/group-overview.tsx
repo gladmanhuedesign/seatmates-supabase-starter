@@ -67,7 +67,7 @@ export function GroupOverview(p: OverviewProps) {
             <li key={label} aria-current={i === stage ? "step" : undefined}>
               <div className={`h-1.5 rounded-full ${i <= stage ? "bg-primary" : "bg-secondary"}`} />
               <p className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold ${i === stage ? "text-foreground" : "text-muted-foreground"}`}>
-                {i < stage && <Check className="size-3 shrink-0 text-primary" />}
+                {i < stage && <Check className="size-3 shrink-0 text-success" />}
                 <span className="truncate">{label}</span>
               </p>
             </li>

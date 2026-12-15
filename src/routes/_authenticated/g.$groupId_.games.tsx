@@ -127,7 +127,7 @@ function GamesPage() {
       {data.games.length === 0 ? (
         <Empty>
           No games loaded yet.{" "}
-          {data.isAdmin ? <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold text-primary underline">Load the schedule in Setup</Link> : "Ask an admin to load the schedule."}
+          {data.isAdmin ? <Link to="/g/$groupId/setup" params={{ groupId }} className="font-semibold team-link">Load the schedule in Setup</Link> : "Ask an admin to load the schedule."}
         </Empty>
       ) : view === "calendar" ? (
         <MonthCalendar

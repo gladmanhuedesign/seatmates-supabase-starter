@@ -109,7 +109,7 @@ function DraftPage() {
               {!data.group.assignStartedAt && (
                 <p className="text-sm text-muted-foreground">
                   Answers are still open — starting the draft locks them.{" "}
-                  <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold text-primary underline">
+                  <Link to="/g/$groupId/prefs" params={{ groupId }} className="font-semibold team-link">
                     See who's done
                   </Link>
                   .
@@ -408,7 +408,7 @@ function DraftRoom({
             <Card className="p-4">
               <p className="font-semibold">Draft complete</p>
               <p className="text-sm text-muted-foreground">{d.picks.length} games handed out.</p>
-              <Link to="/g/$groupId/assign" params={{ groupId }} className="mt-2 inline-block text-sm font-semibold text-primary underline">Split seats by hand</Link>
+              <Link to="/g/$groupId/assign" params={{ groupId }} className="mt-2 inline-block text-sm font-semibold team-link">Split seats by hand</Link>
             </Card>
           )}
         </main>
