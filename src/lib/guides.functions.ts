@@ -45,8 +45,9 @@ export const requestGuideTemplate = createServerFn({ method: "POST" })
 export const listGuideTemplateRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<GuideTemplateRequestRow[]> => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (!isAdmin) throw new Error("You don't have permission to do that");
+    const { data: role, error: roleError } = await context.supabase.from("user_roles")
+      .select("role").eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (roleError || role?.role !== "admin") throw new Error("You don't have permission to do that");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data, error } = await db
       .from("guide_template_requests")

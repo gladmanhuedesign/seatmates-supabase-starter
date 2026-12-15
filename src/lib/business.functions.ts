@@ -29,8 +29,9 @@ export const submitBusinessLead = createServerFn({ method: 'POST' })
 export const listBusinessLeads = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth])
   .inputValidator(input => z.object({ offset: z.number().int().min(0).max(1_000_000).default(0) }).parse(input))
   .handler(async ({ context, data: input }): Promise<BusinessLeadRow[]> => {
-    const { data: admin, error: roleError } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
-    if (roleError || !admin) throw new Error('This area is only for Rowbird admins.');
+    const { data: role, error: roleError } = await context.supabase.from('user_roles')
+      .select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (roleError || role?.role !== 'admin') throw new Error('This area is only for Rowbird admins.');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data, error } = await db.from('business_leads').select('id,name,email,company,role,teams_seats,people_count,audience,notes,created_at').order('created_at', { ascending: false }).order('id').range(input.offset, input.offset + 499);
     if (error) throw new Error('Couldn’t load business leads.');

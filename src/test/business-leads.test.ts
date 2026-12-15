@@ -26,5 +26,15 @@ describe('business submission rules', () => {
   it('sends confirmation and owner notice on published site only', async () => { mocks.host = 'rowbird.app'; await handler({ data: input }); expect(mocks.send).toHaveBeenCalledTimes(2); expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: input.email, idempotencyKey: 'business-confirmation-lead-123', text: expect.stringContaining('early access') })); expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'dan.j.corcoran@gmail.com', idempotencyKey: 'business-lead-lead-123' })); });
   it('does not fail a saved lead when email fails', async () => { mocks.host = 'rowbird.app'; mocks.send.mockRejectedValue(new Error('unavailable')); await expect(handler({ data: input })).resolves.toEqual({ saved: true }); });
   it('reports failed inserts without sending', async () => { mocks.host = 'rowbird.app'; mocks.single.mockResolvedValue({ data: null, error: {} }); await expect(handler({ data: input })).rejects.toThrow('Couldn’t save'); expect(mocks.send).not.toHaveBeenCalled(); });
-  it('denies non-admin reads before accessing leads', async () => { const list = listBusinessLeads as unknown as (args: { context: { supabase: { rpc: typeof mocks.role }; userId: string } }) => Promise<unknown>; mocks.role.mockResolvedValue({ data: false, error: null }); await expect(list({ context: { supabase: { rpc: mocks.role }, userId: 'person' } })).rejects.toThrow('only for Rowbird admins'); });
+  it('denies non-admin reads before accessing leads', async () => {
+    const select = vi.fn();
+    const query = { select, eq: vi.fn(), maybeSingle: mocks.role };
+    select.mockReturnValue(query); query.eq.mockReturnValue(query);
+    const from = vi.fn().mockReturnValue(query);
+    const list = listBusinessLeads as unknown as (args: { context: { supabase: { from: typeof from }; userId: string } }) => Promise<unknown>;
+    mocks.role.mockResolvedValue({ data: null, error: null });
+    await expect(list({ context: { supabase: { from }, userId: 'person' } })).rejects.toThrow('only for Rowbird admins');
+    expect(from).toHaveBeenCalledWith('user_roles');
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'person');
+  });
 });
