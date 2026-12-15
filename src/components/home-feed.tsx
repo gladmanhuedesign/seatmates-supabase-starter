@@ -11,7 +11,6 @@ import { HomePreferences } from "@/components/home-preferences";
 import { Button } from "@/components/ui/button";
 import { groupQuery, homeQuery, meQuery } from "@/lib/queries";
 import { formatMoneySafe as formatMoney, gameDate, gameTime } from "@/lib/format";
-import { TeamBadge } from "@/components/team-badge";
 import { TeamNamePill } from "@/components/team-name-pill";
 import { GameStatusPill } from "@/components/game-status-pill";
 import { OfferOrTradeSheet, offerOrTradeLabel } from "@/components/offer-or-trade-sheet";
@@ -216,7 +215,6 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                   style={g.homeColors ? { borderLeftColor: g.homeColors.primary, backgroundImage: `linear-gradient(90deg, ${g.homeColors.primary}33, transparent 60%)` } : undefined}
                 >
                   <button type="button" onPointerEnter={() => warmGroup(g.groupId)} onFocus={() => warmGroup(g.groupId)} onTouchStart={() => warmGroup(g.groupId)} onClick={() => setOpenGame({ groupId: g.groupId, gameId: g.gameId })} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-                    <TeamBadge leagueId={g.leagueId} colors={g.homeColors} size={28} className="shrink-0" />
                     <DateStub iso={g.startsAt} />
                     <div className="min-w-0 flex-1">
                       {g.homeName && (
@@ -228,7 +226,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
                   </button>
-                  <div className="flex shrink-0 items-center gap-2 pl-[calc(28px+0.75rem)] sm:pl-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     {g.action && <GameStatusPill status={{ kind: g.action, holderId: me.id, withName: null, mine: true }} />}
                     <Button size="sm" onClick={() => setActionGame({ groupId: g.groupId, game: { id: g.gameId, startsAt: g.startsAt, opponent: g.opponent } })}>{offerOrTradeLabel(g.action)}</Button>
                   </div>
