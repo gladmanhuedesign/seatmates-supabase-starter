@@ -1,0 +1,93 @@
+-- Rollback-only integration checks. Uses existing testing contacts; never creates or edits Auth users.
+DO $$
+DECLARE owner uuid; gid uuid; team uuid; f1 uuid; f2 uuid; cid uuid; c2 uuid; unlinked uuid; gameid uuid; oldgame uuid; oid uuid; oidfree uuid; oidlapse uuid; oidexpired uuid; hid uuid; inv uuid; r jsonb; item jsonb; cv uuid; before_read timestamptz; fn text;
+BEGIN
+ SELECT c.owner_user_id,c.group_id,g.team_id,c.user_id,c.id INTO owner,gid,team,f1,cid FROM circle_contacts c JOIN groups g ON g.id=c.group_id WHERE c.first_name='Chris' AND c.last_name='Dombrowski' AND c.user_id IS NOT NULL LIMIT 1;
+ SELECT user_id,id INTO f2,c2 FROM circle_contacts WHERE group_id=gid AND first_name='Megan' AND user_id IS NOT NULL LIMIT 1;
+ IF owner IS NULL OR f1 IS NULL OR f2 IS NULL THEN RAISE EXCEPTION 'Existing testing contacts required'; END IF;
+ INSERT INTO team_games(external_id,team_id,starts_at,opponent_name,status,game_type) VALUES(-100000001-(random()*100000)::int,team,now()+interval '4 days','Phase 3 fixture','scheduled','regular') RETURNING id INTO gameid;
+ INSERT INTO team_games(external_id,team_id,starts_at,opponent_name,status,game_type) VALUES(-100200001-(random()*100000)::int,team,now()-interval '1 day','Expired fixture','scheduled','regular') RETURNING id INTO oldgame;
+ UPDATE profiles SET venmo='phase3-fixture-handle' WHERE id=owner;
+ INSERT INTO seat_holdings(group_id,team_game_id,seat,holder_id) VALUES(gid,gameid,'P3A',owner);
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,gameid,owner,ARRAY['P3A'],2500,'fixture','award','open') RETURNING id INTO oid;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(oid,cid,encode(gen_random_bytes(24),'hex')) RETURNING id INTO inv;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',f1,'role','authenticated')::text,true);
+ IF friend_offer(oid)->'handoff' IS DISTINCT FROM 'null'::jsonb THEN RAISE EXCEPTION 'handle before award'; END IF;
+ r:=friend_claim(oid);
+ IF r->>'answer'<>'claimed' OR NOT EXISTS(SELECT 1 FROM claims WHERE offer_id=oid AND user_id=f1) THEN RAISE EXCEPTION 'linked claim missing'; END IF;
+ IF friend_claim(oid)->>'newly'<>'false' THEN RAISE EXCEPTION 'claim not idempotent'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+ IF jsonb_array_length(holder_friend_claimants(oid))<>1 THEN RAISE EXCEPTION 'holder claimant list'; END IF;
+ r:=holder_award_friend(oid,cid); hid:=(r->>'handoff_id')::uuid;
+ IF r->>'status'<>'awaiting_payment' THEN RAISE EXCEPTION 'paid initial'; END IF;
+ IF (holder_award_friend(oid,cid)->>'handoff_id')::uuid<>hid THEN RAISE EXCEPTION 'award not idempotent'; END IF;
+ IF (SELECT buyer_id FROM handoffs WHERE id=hid)<>f1 OR NOT(SELECT given_to_friend FROM handoffs WHERE id=hid) THEN RAISE EXCEPTION 'friend identity'; END IF;
+ IF (SELECT holder_id FROM seat_holdings WHERE group_id=gid AND team_game_id=gameid AND seat='P3A')<>owner THEN RAISE EXCEPTION 'seats moved on award'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',f2,'role','authenticated')::text,true);
+ BEGIN PERFORM friend_offer(oid); RAISE EXCEPTION 'other friend read offer'; EXCEPTION WHEN SQLSTATE 'P0002' THEN NULL; END;
+ BEGIN PERFORM friend_mark_paid(hid,'Venmo'); RAISE EXCEPTION 'other friend paid'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%step isn''t yours%' THEN RAISE; END IF; END;
+ BEGIN PERFORM friend_confirm_received(hid); RAISE EXCEPTION 'other friend received'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%step isn''t yours%' THEN RAISE; END IF; END;
+ BEGIN PERFORM holder_friend_thread(oid,f1); RAISE EXCEPTION 'non-holder read chat'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%Only the holder%' THEN RAISE; END IF; END;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',f1,'role','authenticated')::text,true);
+ item:=friend_offer(oid);
+ IF item->'handoff'->'payment_handles'->>'venmo'<>'phase3-fixture-handle' THEN RAISE EXCEPTION 'awarded paid handle'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(friend_home()->'your_games') e WHERE e->>'offer_id'=oid::text) THEN RAISE EXCEPTION 'your games empty'; END IF;
+ BEGIN PERFORM friend_mark_paid(hid,'Crypto'); RAISE EXCEPTION 'invalid app'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%Choose a payment app%' THEN RAISE; END IF; END;
+ r:=friend_mark_paid(hid,'Venmo'); IF r->>'status'<>'payment_sent' THEN RAISE EXCEPTION 'mark paid'; END IF;
+ IF friend_mark_paid(hid,'Venmo')->>'status'<>'payment_sent' THEN RAISE EXCEPTION 'paid not idempotent'; END IF;
+ r:=friend_thread(oid); cv:=(r->>'conversation_id')::uuid;
+ IF r->>'group_name'<>'Hockeytown Crew' OR jsonb_array_length(r->'messages')<2 THEN RAISE EXCEPTION 'friend thread payload'; END IF;
+ PERFORM friend_send_message(oid,'  Hello holder  ');
+ IF NOT EXISTS(SELECT 1 FROM chat_messages WHERE conversation_id=cv AND body='Hello holder') THEN RAISE EXCEPTION 'trim message'; END IF;
+ BEGIN PERFORM friend_send_message(oid,repeat('x',1001)); RAISE EXCEPTION 'overlong message'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%1000 characters%' THEN RAISE; END IF; END;
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(friend_threads()) e WHERE e->>'offer_id'=oid::text) THEN RAISE EXCEPTION 'threads empty'; END IF;
+ UPDATE chat_settings SET last_read_at='epoch' WHERE conversation_id=cv AND user_id=f1;
+ SELECT last_read_at INTO before_read FROM chat_settings WHERE conversation_id=cv AND user_id=f1;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+ PERFORM holder_friend_thread(oid,f1);
+ IF (SELECT last_read_at FROM chat_settings WHERE conversation_id=cv AND user_id=f1)<>before_read THEN RAISE EXCEPTION 'holder marked friend read'; END IF;
+ PERFORM holder_send_friend_message(oid,f1,'Hello friend');
+ IF holder_friend_step(hid,'confirm_paid')->>'status'<>'awaiting_transfer' THEN RAISE EXCEPTION 'confirm'; END IF;
+ IF holder_friend_step(hid,'tickets_sent')->>'status'<>'transferred' THEN RAISE EXCEPTION 'tickets'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',f1,'role','authenticated')::text,true);
+ IF friend_confirm_received(hid)->>'status'<>'complete' THEN RAISE EXCEPTION 'receive'; END IF;
+ IF (SELECT holder_id FROM seat_holdings WHERE group_id=gid AND team_game_id=gameid AND seat='P3A')<>owner THEN RAISE EXCEPTION 'seats moved on complete'; END IF;
+ IF EXISTS(SELECT 1 FROM ledger_entries WHERE handoff_id=hid) THEN RAISE EXCEPTION 'ledger written'; END IF;
+ IF friend_offer(oid)->'handoff'->'payment_handles' IS DISTINCT FROM 'null'::jsonb THEN RAISE EXCEPTION 'finished handle leak'; END IF;
+ IF EXISTS(SELECT 1 FROM group_roles WHERE group_id=gid AND user_id=f1) THEN RAISE EXCEPTION 'friend member'; END IF;
+ -- Free unregistered contact: same claim-link writer and manual holder steps.
+ INSERT INTO circle_contacts(group_id,owner_user_id,first_name,last_name,email) VALUES(gid,owner,'NoAccount','Fixture','phase3-'||gen_random_uuid()||'@example.test') RETURNING id INTO unlinked;
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,gameid,owner,ARRAY['P3B'],0,'','award','open') RETURNING id INTO oidfree;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(oidfree,unlinked,encode(gen_random_bytes(24),'hex')) RETURNING id INTO inv;
+ IF contact_invite_respond(inv,'claim')->>'answer'<>'claimed' THEN RAISE EXCEPTION 'link claim'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+ r:=holder_award_friend(oidfree,unlinked); hid:=(r->>'handoff_id')::uuid;
+ IF r->>'status'<>'awaiting_transfer' OR (SELECT buyer_id FROM handoffs WHERE id=hid) IS NOT NULL THEN RAISE EXCEPTION 'free contact path'; END IF;
+ PERFORM holder_friend_step(hid,'tickets_sent'); PERFORM holder_friend_step(hid,'record_received');
+ IF (SELECT status FROM handoffs WHERE id=hid)<>'complete' OR EXISTS(SELECT 1 FROM ledger_entries WHERE handoff_id=hid) THEN RAISE EXCEPTION 'free complete'; END IF;
+ -- Paid contact can be recorded by the holder, without a profile or ledger row.
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,gameid,owner,ARRAY['P3C'],500,'','award','open') RETURNING id INTO oidlapse;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(oidlapse,unlinked,encode(gen_random_bytes(24),'hex')) RETURNING id INTO inv;
+ PERFORM contact_invite_respond(inv,'claim'); r:=holder_award_friend(oidlapse,unlinked); hid:=(r->>'handoff_id')::uuid;
+ PERFORM holder_friend_step(hid,'record_paid','Other'); PERFORM holder_friend_step(hid,'confirm_paid'); PERFORM holder_friend_step(hid,'tickets_sent'); PERFORM holder_friend_step(hid,'record_received');
+ IF EXISTS(SELECT 1 FROM ledger_entries WHERE handoff_id=hid) THEN RAISE EXCEPTION 'contact ledger'; END IF;
+ -- Lapse and expiry are SQL-only and do not need a visitor.
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,gameid,owner,ARRAY['P3D'],1000,'','award','open') RETURNING id INTO oidlapse;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(oidlapse,cid,encode(gen_random_bytes(24),'hex')) RETURNING id INTO inv;
+ PERFORM contact_invite_respond(inv,'claim'); r:=holder_award_friend(oidlapse,cid); hid:=(r->>'handoff_id')::uuid;
+ UPDATE handoffs SET pay_deadline=now()+interval '20 minutes' WHERE id=hid;
+ PERFORM tick_circle_friend_events();
+ IF NOT EXISTS(SELECT 1 FROM notifications WHERE event_key LIKE 'circle-reminder:'||hid||':%') THEN RAISE EXCEPTION 'reminder missing'; END IF;
+ UPDATE handoffs SET pay_deadline=now()-interval '1 minute' WHERE id=hid;
+ PERFORM tick_circle_friend_events();
+ IF (SELECT status FROM handoffs WHERE id=hid)<>'lapsed' OR (SELECT status FROM offers WHERE id=oidlapse)<>'open' THEN RAISE EXCEPTION 'lapse'; END IF;
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,oldgame,owner,ARRAY['P3E'],0,'','award','open') RETURNING id INTO oidexpired;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(oidexpired,cid,encode(gen_random_bytes(24),'hex'));
+ PERFORM tick_circle_friend_events();
+ IF (SELECT status FROM offers WHERE id=oidexpired)<>'expired' OR NOT EXISTS(SELECT 1 FROM notifications WHERE event_key LIKE 'circle-closed:'||oidexpired||':expired:%') THEN RAISE EXCEPTION 'expiry notice'; END IF;
+ -- Anonymous execution is denied for every new public entry point.
+ FOREACH fn IN ARRAY ARRAY['friend_mark_paid(uuid,text)','friend_confirm_received(uuid)','friend_thread(uuid,timestamptz)','friend_send_message(uuid,text)','friend_threads()','holder_award_friend(uuid,uuid)','holder_friend_step(uuid,text,text)','holder_friend_thread(uuid,uuid,timestamptz)','holder_send_friend_message(uuid,uuid,text)','holder_friend_history()','holder_friend_claimants(uuid)','friend_set_thread_muted(uuid,boolean)'] LOOP
+ IF has_function_privilege('anon','public.'||fn,'EXECUTE') THEN RAISE EXCEPTION 'anon allowed %',fn; END IF;
+ END LOOP;
+ RAISE EXCEPTION 'PHASE3_OK: all assertions passed; fixture rolled back';
+END $$;

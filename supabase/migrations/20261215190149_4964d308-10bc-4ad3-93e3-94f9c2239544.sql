@@ -1,0 +1,15 @@
+CREATE OR REPLACE FUNCTION public.holder_friend_claimants_for(p_user uuid,p_offer_id uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN IF p_user IS NULL OR NOT EXISTS(SELECT 1 FROM offers WHERE id=p_offer_id AND holder_id=p_user) THEN RAISE EXCEPTION 'Only the holder can see friend claims'; END IF; RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('contact_id',c.id,'friend_user_id',i.friend_user_id,'full_name',c.first_name||' '||c.last_name,'claimed_at',i.claimed_at) ORDER BY i.claimed_at) FROM offer_contact_invites i JOIN circle_contacts c ON c.id=i.contact_id WHERE i.offer_id=p_offer_id AND i.claimed_at IS NOT NULL),'[]'::jsonb); END $$;
+CREATE OR REPLACE FUNCTION public.holder_friend_claimants(p_offer_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT holder_friend_claimants_for(auth.uid(),p_offer_id) $$;
+CREATE OR REPLACE FUNCTION public.friend_set_thread_muted(p_offer_id uuid,p_muted boolean) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE cv uuid; BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in first'; END IF; PERFORM friend_offer_for(auth.uid(),p_offer_id); cv:=ensure_friend_conversation(p_offer_id,auth.uid()); INSERT INTO chat_settings(conversation_id,user_id,muted,last_read_at) VALUES(cv,auth.uid(),p_muted,'epoch') ON CONFLICT(conversation_id,user_id) DO UPDATE SET muted=p_muted; RETURN jsonb_build_object('muted',p_muted); END $$;
+REVOKE ALL ON FUNCTION public.holder_friend_claimants_for(uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.holder_friend_claimants_for(uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.holder_friend_claimants(uuid),public.friend_set_thread_muted(uuid,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.holder_friend_claimants(uuid),public.friend_set_thread_muted(uuid,boolean) TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.guard_friend_member_records() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+BEGIN
+ IF TG_TABLE_NAME='ledger_entries' THEN IF EXISTS(SELECT 1 FROM handoffs WHERE id=NEW.handoff_id AND given_to_friend) THEN RAISE EXCEPTION 'Friend payments never go in the group ledger'; END IF;
+ ELSIF NEW.holder_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM group_roles WHERE group_id=NEW.group_id AND user_id=NEW.holder_id AND role IN('owner','admin','member')) THEN RAISE EXCEPTION 'Seats can only be held by group members'; END IF; RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.guard_friend_member_records() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER guard_friend_ledger BEFORE INSERT OR UPDATE ON public.ledger_entries FOR EACH ROW EXECUTE FUNCTION public.guard_friend_member_records();
+CREATE TRIGGER guard_friend_holdings BEFORE INSERT OR UPDATE ON public.seat_holdings FOR EACH ROW EXECUTE FUNCTION public.guard_friend_member_records();

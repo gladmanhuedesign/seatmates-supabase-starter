@@ -2274,6 +2274,10 @@ export type Database = {
         Args: { p_body: string; p_offer_id: string; p_user: string }
         Returns: Json
       }
+      friend_set_thread_muted: {
+        Args: { p_muted: boolean; p_offer_id: string }
+        Returns: Json
+      }
       friend_thread: {
         Args: { p_before?: string; p_offer_id: string }
         Returns: Json
@@ -2297,6 +2301,11 @@ export type Database = {
       }
       holder_award_friend_for: {
         Args: { p_contact_id: string; p_offer_id: string; p_user: string }
+        Returns: Json
+      }
+      holder_friend_claimants: { Args: { p_offer_id: string }; Returns: Json }
+      holder_friend_claimants_for: {
+        Args: { p_offer_id: string; p_user: string }
         Returns: Json
       }
       holder_friend_history: { Args: Record<PropertyKey, never>; Returns: Json }

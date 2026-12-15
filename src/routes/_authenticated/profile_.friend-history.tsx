@@ -1,0 +1,10 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { AppShell, Card, Empty } from "@/components/app-shell";
+import { holderFriendHistoryQuery } from "@/lib/queries";
+import { formatMoneySafe } from "@/lib/format";
+export const Route = createFileRoute("/_authenticated/profile_/friend-history")({ staticData: { sitemap: false }, head: () => ({ meta: [{ title: "Your friend handoffs — Rowbird" }, { name: "robots", content: "noindex" }, { name: "description", content: "Your private history of games given to friends." }, { property: "og:title", content: "Your friend handoffs — Rowbird" }, { property: "og:description", content: "Your private history of games given to friends." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), loader: ({ context }) => context.queryClient.ensureQueryData(holderFriendHistoryQuery()), errorComponent: () => <AppShell title="Friend handoffs"><Empty>Couldn't load your history.</Empty></AppShell>, notFoundComponent: () => <AppShell title="Friend handoffs"><Empty>History not found.</Empty></AppShell>, component: History });
+function History() {
+ const { data: rows } = useSuspenseQuery(holderFriendHistoryQuery());
+ return <AppShell title="Your friend handoffs"><p className="mb-4 text-sm text-muted-foreground">Only you can see this history. These payments aren't in any group ledger.</p>{!rows.length ? <Empty>No games given to friends yet.</Empty> : <div className="space-y-3">{rows.map((h) => <Card key={h.handoff_id} className="space-y-1 p-4"><Link to="/offer/$offerId" params={{ offerId: h.offer_id }} className="font-semibold text-primary">Given to {h.friend_name} (friend)</Link><p className="text-sm">{formatMoneySafe(h.amount_cents)} · {h.status.replaceAll("_", " ")}{h.app_used ? ` · ${h.app_used}` : ""}</p>{h.paid_at && <p className="text-xs text-muted-foreground">Paid: {new Date(h.paid_at).toLocaleString()}</p>}{h.confirmed_at && <p className="text-xs text-muted-foreground">Confirmed: {new Date(h.confirmed_at).toLocaleString()}</p>}</Card>)}</div>}</AppShell>;
+}

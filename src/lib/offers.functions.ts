@@ -311,7 +311,9 @@ export const awardOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ offerId: uuid, userId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireOfferManager(data.offerId, context.userId);
+    const access = await requireOfferManager(data.offerId, context.userId);
+    const { data: friendInvite } = await db.from("offer_contact_invites").select("id").eq("offer_id", data.offerId).eq("friend_user_id", data.userId).limit(1).maybeSingle();
+    if (friendInvite && access.holderId !== context.userId) throw new Error("Only the holder can give to a friend");
     await awardRecord(data.offerId, data.userId, requestOrigin());
     return { ok: true };
   });

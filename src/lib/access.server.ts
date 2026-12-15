@@ -476,6 +476,16 @@ export async function canSeeOffer(offerId: string, userId: string) {
 }
 
 export async function awardRecord(offerId: string, buyerId: string, origin: string | null) {
+  const { data: invitedFriend } = await db.from("offer_contact_invites").select("contact_id").eq("offer_id", offerId).eq("friend_user_id", buyerId).not("claimed_at", "is", null).not("contact_id", "is", null).limit(1).maybeSingle();
+  if (invitedFriend?.contact_id) {
+    const { data: o } = await db.from("offers").select("holder_id").eq("id", offerId).single();
+    if (!o) throw new Error("Offer not found");
+    const { data, error } = await db.rpc("holder_award_friend_for", { p_user: o.holder_id, p_offer_id: offerId, p_contact_id: invitedFriend.contact_id });
+    if (error) throw new Error(error.message);
+    const { deliverFriendHandoff } = await import("./friend-delivery.server");
+    const result = data as { handoff_id: string }; await deliverFriendHandoff(result.handoff_id);
+    return result.handoff_id;
+  }
   const { data: o } = await db
     .from("offers")
     .select("id, group_id, holder_id, price_cents, status, team_games(starts_at, opponent_name)")
@@ -553,7 +563,8 @@ export async function awardRecord(offerId: string, buyerId: string, origin: stri
 export async function completeHandoff(handoffId: string) {
   const { data: h } = await db.from("handoffs").select("*, offers(team_game_id, seats)").eq("id", handoffId).single();
   if (!h) return;
-  if (h.given_to_friend) { await db.from("offers").update({ status: "completed" }).eq("id", h.offer_id); return; }
+  const { handoffRecordEffects } = await import("./rules");
+  if (!handoffRecordEffects(h.given_to_friend).moveSeats) { await db.from("offers").update({ status: "completed" }).eq("id", h.offer_id); return; }
   if (!h.buyer_id) throw new Error("Buyer not found");
   const offer = h.offers as unknown as { team_game_id: string; seats: string[] };
   const held = (await holdingsFor(h.group_id, offer.team_game_id)).filter((x) => x.holder_id === h.seller_id).map((x) => x.seat);

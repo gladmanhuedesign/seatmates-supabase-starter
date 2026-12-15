@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
+import { friendStepText } from "@/components/friend-payment-panel";
 import { MarketingShell } from "@/components/marketing-shell";
 import { LegalLinks } from "@/components/legal-links";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,9 @@ function ClaimPage() {
               {data.note && <p className="mt-2 text-sm text-muted-foreground">“{data.note}”</p>}
             </div>
 
-            {data.answer === "claim" ? (
+            {data.handoff ? (
+              <div className="mt-6 space-y-2 rounded-lg bg-primary/10 p-4 text-sm"><p className="font-semibold">{friendStepText(data.handoff.status, data.holderFullName)}</p>{data.handoff.pay_deadline && <p>Pay by {new Date(data.handoff.pay_deadline).toLocaleString()}</p>}{Object.entries(data.handoff.payment_handles ?? {}).filter(([,v]) => v).map(([app,handle]) => <p key={app}>{app}: {handle}</p>)}<p>The holder records payment and ticket delivery for you.</p></div>
+            ) : data.answer === "claim" ? (
               <p className="mt-6 rounded-lg bg-primary/10 p-4 text-sm">You're in line for it. {data.holder} has your contact details and will reach out to sort out payment and tickets.</p>
             ) : data.answer === "pass" ? (
               <p className="mt-6 rounded-lg bg-secondary p-4 text-sm">You passed on this one. Thanks for letting {data.holder} know.</p>

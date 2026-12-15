@@ -33,8 +33,9 @@ export async function notify(
 export async function emailNotificationCopy(notificationId: string | null | undefined, origin?: string | null) {
   if (!notificationId) return;
   try {
-    const { data } = await db.from("notifications").select("user_id, group_id, kind, title, body, link").eq("id", notificationId).maybeSingle();
+    const { data } = await db.from("notifications").select("user_id, group_id, kind, title, body, link, event_key").eq("id", notificationId).maybeSingle();
     if (!data) return;
+    if (data.event_key?.startsWith("circle-")) { const { deliverCircleNotification } = await import("./friend-delivery.server"); await deliverCircleNotification(notificationId); return; }
     await emailCopies([data.user_id], { groupId: data.group_id, kind: data.kind as NotificationKind, title: data.title, body: data.body, link: data.link, origin: origin ?? null });
   } catch (e) {
     console.error("[notify] stored copy failed", e);

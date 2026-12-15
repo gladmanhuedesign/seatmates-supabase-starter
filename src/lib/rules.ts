@@ -581,3 +581,6 @@ export function draftOrder(members: AssignMember[], gameCount: number): string[]
   }
   return order;
 }
+
+/** Friend handoffs keep member ownership and all group ledger entries unchanged. */
+export function handoffRecordEffects(givenToFriend: boolean) { return { moveSeats: !givenToFriend, writeLedger: !givenToFriend }; }

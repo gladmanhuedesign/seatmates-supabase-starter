@@ -6,7 +6,7 @@ import { seatLine } from "./seat-line";
 async function inviteByToken(token: string) {
   const { data } = await db
     .from("offer_contact_invites")
-    .select("id, offer_id, viewed_at, claimed_at, passed_at, circle_contacts(first_name, last_name, email, phone), offers(id, group_id, holder_id, status, seats, price_cents, note, team_games(starts_at, opponent_name, teams(name)))")
+    .select("id, contact_id, offer_id, viewed_at, claimed_at, passed_at, circle_contacts(first_name, last_name, email, phone), offers(id, group_id, holder_id, status, seats, price_cents, note, team_games(starts_at, opponent_name, teams(name)))")
     .eq("token", token)
     .maybeSingle();
   if (data?.offers && await isDemoGroup(data.offers.group_id)) return null;
@@ -28,10 +28,11 @@ async function holderFirstName(userId: string) {
 async function claimOrigin(groupId: string, holderId: string) {
   const [{ data: g }, { data: p }] = await Promise.all([
     db.from("groups").select("name").eq("id", groupId).maybeSingle(),
-    db.from("profiles").select("first_name, last_name, display_name, avatar_url").eq("id", holderId).maybeSingle(),
+    db.from("profiles").select("first_name, last_name, display_name, avatar_url, avatar_path").eq("id", holderId).maybeSingle(),
   ]);
   const full = [p?.first_name, p?.last_name].filter(Boolean).join(" ").trim();
-  return { groupName: g?.name ?? null, holderFullName: full || p?.display_name || "A friend", holderAvatarUrl: p?.avatar_url ?? null };
+  const { avatarUrlFor } = await import("./avatar.server");
+  return { groupName: g?.name ?? null, holderFullName: full || p?.display_name || "A friend", holderAvatarUrl: p ? await avatarUrlFor(p) : null };
 }
 
 export async function loadContactClaim(token: string) {
@@ -43,7 +44,10 @@ export async function loadContactClaim(token: string) {
   if (!invite.viewed_at) await db.from("offer_contact_invites").update({ viewed_at: new Date().toISOString() }).eq("id", invite.id);
   const game = offer.team_games;
   const { data: pkgRow } = await db.from("packages").select("section, row_label, extras").eq("group_id", offer.group_id).maybeSingle();
+  const { data: h } = invite.contact_id ? await db.from("handoffs").select("status, amount_cents, pay_deadline, app_used").eq("offer_id", offer.id).eq("friend_contact_id", invite.contact_id).eq("given_to_friend", true).order("created_at", { ascending: false }).limit(1).maybeSingle() : { data: null };
+  const handles = h && h.amount_cents > 0 && !["complete", "lapsed"].includes(h.status) ? (await db.from("profiles").select("venmo, cashapp, paypal, zelle").eq("id", offer.holder_id).maybeSingle()).data : null;
   return {
+    handoff: h ? { ...h, payment_handles: handles } : null,
     seatLine: seatLine(pkgRow ? { section: pkgRow.section, row: pkgRow.row_label, extras: pkgRow.extras } : null, offer.seats),
     firstName: contact.first_name,
     holder: await holderFirstName(offer.holder_id),

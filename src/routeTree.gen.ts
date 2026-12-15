@@ -43,9 +43,11 @@ import { Route as AuthenticatedGGroupIdRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedGroupsNewRouteImport } from './routes/_authenticated/groups_.new'
 import { Route as AuthenticatedOfferOfferIdRouteImport } from './routes/_authenticated/offer.$offerId'
 import { Route as AuthenticatedProfileEditRouteImport } from './routes/_authenticated/profile_.edit'
+import { Route as AuthenticatedProfileFriendHistoryRouteImport } from './routes/_authenticated/profile_.friend-history'
 import { Route as AuthenticatedProfileHandlesRouteImport } from './routes/_authenticated/profile_.handles'
 import { Route as AuthenticatedProfileHelpRouteImport } from './routes/_authenticated/profile_.help'
 import { Route as AuthenticatedProfileSettingsRouteImport } from './routes/_authenticated/profile_.settings'
+import { Route as ApiPublicCircleEventsRouteImport } from './routes/api/public/circle-events'
 import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-hook'
 import { Route as ApiPublicStadiumFileRouteImport } from './routes/api/public/stadium-file'
 import { Route as ApiPublicStadiumImageRouteImport } from './routes/api/public/stadium-image'
@@ -240,6 +242,12 @@ const AuthenticatedProfileEditRoute =
     path: '/profile/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedProfileFriendHistoryRoute =
+  AuthenticatedProfileFriendHistoryRouteImport.update({
+    id: '/profile_/friend-history',
+    path: '/profile/friend-history',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProfileHandlesRoute =
   AuthenticatedProfileHandlesRouteImport.update({
     id: '/profile_/handles',
@@ -258,6 +266,11 @@ const AuthenticatedProfileSettingsRoute =
     path: '/profile/settings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicCircleEventsRoute = ApiPublicCircleEventsRouteImport.update({
+  id: '/api/public/circle-events',
+  path: '/api/public/circle-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSmsHookRoute = ApiPublicSmsHookRouteImport.update({
   id: '/api/public/sms-hook',
   path: '/api/public/sms-hook',
@@ -404,9 +417,11 @@ export interface FileRoutesByFullPath {
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/profile/friend-history': typeof AuthenticatedProfileFriendHistoryRoute
   '/profile/handles': typeof AuthenticatedProfileHandlesRoute
   '/profile/help': typeof AuthenticatedProfileHelpRoute
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
+  '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -461,9 +476,11 @@ export interface FileRoutesByTo {
   '/groups/new': typeof AuthenticatedGroupsNewRoute
   '/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
   '/profile/edit': typeof AuthenticatedProfileEditRoute
+  '/profile/friend-history': typeof AuthenticatedProfileFriendHistoryRoute
   '/profile/handles': typeof AuthenticatedProfileHandlesRoute
   '/profile/help': typeof AuthenticatedProfileHelpRoute
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
+  '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -520,9 +537,11 @@ export interface FileRoutesById {
   '/_authenticated/groups_/new': typeof AuthenticatedGroupsNewRoute
   '/_authenticated/offer/$offerId': typeof AuthenticatedOfferOfferIdRoute
   '/_authenticated/profile_/edit': typeof AuthenticatedProfileEditRoute
+  '/_authenticated/profile_/friend-history': typeof AuthenticatedProfileFriendHistoryRoute
   '/_authenticated/profile_/handles': typeof AuthenticatedProfileHandlesRoute
   '/_authenticated/profile_/help': typeof AuthenticatedProfileHelpRoute
   '/_authenticated/profile_/settings': typeof AuthenticatedProfileSettingsRoute
+  '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -579,9 +598,11 @@ export interface FileRouteTypes {
     | '/groups/new'
     | '/offer/$offerId'
     | '/profile/edit'
+    | '/profile/friend-history'
     | '/profile/handles'
     | '/profile/help'
     | '/profile/settings'
+    | '/api/public/circle-events'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -636,9 +657,11 @@ export interface FileRouteTypes {
     | '/groups/new'
     | '/offer/$offerId'
     | '/profile/edit'
+    | '/profile/friend-history'
     | '/profile/handles'
     | '/profile/help'
     | '/profile/settings'
+    | '/api/public/circle-events'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -694,9 +717,11 @@ export interface FileRouteTypes {
     | '/_authenticated/groups_/new'
     | '/_authenticated/offer/$offerId'
     | '/_authenticated/profile_/edit'
+    | '/_authenticated/profile_/friend-history'
     | '/_authenticated/profile_/handles'
     | '/_authenticated/profile_/help'
     | '/_authenticated/profile_/settings'
+    | '/api/public/circle-events'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -735,6 +760,7 @@ export interface RootRouteChildren {
   ClaimTokenRoute: typeof ClaimTokenRoute
   GuidesSlugRoute: typeof GuidesSlugRoute
   JoinCodeRoute: typeof JoinCodeRoute
+  ApiPublicCircleEventsRoute: typeof ApiPublicCircleEventsRoute
   ApiPublicSmsHookRoute: typeof ApiPublicSmsHookRoute
   ApiPublicStadiumFileRoute: typeof ApiPublicStadiumFileRoute
   ApiPublicStadiumImageRoute: typeof ApiPublicStadiumImageRoute
@@ -982,6 +1008,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile_/friend-history': {
+      id: '/_authenticated/profile_/friend-history'
+      path: '/profile/friend-history'
+      fullPath: '/profile/friend-history'
+      preLoaderRoute: typeof AuthenticatedProfileFriendHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile_/handles': {
       id: '/_authenticated/profile_/handles'
       path: '/profile/handles'
@@ -1002,6 +1035,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/profile/settings'
       preLoaderRoute: typeof AuthenticatedProfileSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/circle-events': {
+      id: '/api/public/circle-events'
+      path: '/api/public/circle-events'
+      fullPath: '/api/public/circle-events'
+      preLoaderRoute: typeof ApiPublicCircleEventsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/sms-hook': {
       id: '/api/public/sms-hook'
@@ -1158,6 +1198,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGroupsNewRoute: typeof AuthenticatedGroupsNewRoute
   AuthenticatedOfferOfferIdRoute: typeof AuthenticatedOfferOfferIdRoute
   AuthenticatedProfileEditRoute: typeof AuthenticatedProfileEditRoute
+  AuthenticatedProfileFriendHistoryRoute: typeof AuthenticatedProfileFriendHistoryRoute
   AuthenticatedProfileHandlesRoute: typeof AuthenticatedProfileHandlesRoute
   AuthenticatedProfileHelpRoute: typeof AuthenticatedProfileHelpRoute
   AuthenticatedProfileSettingsRoute: typeof AuthenticatedProfileSettingsRoute
@@ -1196,6 +1237,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGroupsNewRoute: AuthenticatedGroupsNewRoute,
   AuthenticatedOfferOfferIdRoute: AuthenticatedOfferOfferIdRoute,
   AuthenticatedProfileEditRoute: AuthenticatedProfileEditRoute,
+  AuthenticatedProfileFriendHistoryRoute:
+    AuthenticatedProfileFriendHistoryRoute,
   AuthenticatedProfileHandlesRoute: AuthenticatedProfileHandlesRoute,
   AuthenticatedProfileHelpRoute: AuthenticatedProfileHelpRoute,
   AuthenticatedProfileSettingsRoute: AuthenticatedProfileSettingsRoute,
@@ -1236,6 +1279,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClaimTokenRoute: ClaimTokenRoute,
   GuidesSlugRoute: GuidesSlugRoute,
   JoinCodeRoute: JoinCodeRoute,
+  ApiPublicCircleEventsRoute: ApiPublicCircleEventsRoute,
   ApiPublicSmsHookRoute: ApiPublicSmsHookRoute,
   ApiPublicStadiumFileRoute: ApiPublicStadiumFileRoute,
   ApiPublicStadiumImageRoute: ApiPublicStadiumImageRoute,

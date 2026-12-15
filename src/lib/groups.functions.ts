@@ -168,12 +168,14 @@ export const getHome = createServerFn({ method: "GET" })
       posts: (myPosts ?? []).filter((p) => p.group_id === groupId).map((p) => ({ gameId: p.team_game_id, userId: p.user_id })),
       swaps: (mySwapItems ?? []).filter((i) => (i.trades as unknown as { group_id: string }).group_id === groupId).map((i) => ({ gameId: i.team_game_id, holderId: i.holder_id })),
     });
+    const { data: friendGiven } = await db.from("handoffs").select("offer_id, friend_name, offers(group_id, team_game_id)").eq("seller_id", me).eq("given_to_friend", true).neq("status", "lapsed");
     const myGames = [...gamesMap.values()]
       .map((g) => {
         const grp = byGroup.get(g.groupId);
         return {
           ...g,
           action: actionOf(g.groupId, g.gameId),
+          givenToFriend: (friendGiven ?? []).find((h) => h.offers?.group_id === g.groupId && h.offers?.team_game_id === g.gameId)?.friend_name ?? null,
           groupName: grp?.name ?? "",
           homeName: grp?.team ?? "",
           leagueId: grp?.leagueId ?? null,
@@ -219,10 +221,10 @@ export const getHome = createServerFn({ method: "GET" })
 
     const { data: hs } = await db
       .from("handoffs")
-      .select("id, offer_id, group_id, status, buyer_id, seller_id, sender_id, amount_cents, pay_deadline, offers(seats, team_games(starts_at, opponent_name))")
+      .select("id, offer_id, group_id, status, buyer_id, seller_id, sender_id, given_to_friend, amount_cents, pay_deadline, offers(seats, team_games(starts_at, opponent_name))")
       .or(`buyer_id.eq.${me},seller_id.eq.${me},sender_id.eq.${me}`)
       .not("status", "in", "(complete,lapsed)");
-    const tasks = (hs ?? []).map((h) => {
+    const tasks = (hs ?? []).filter((h) => !h.given_to_friend || h.seller_id === me).map((h) => {
       const offer = h.offers as unknown as { seats: string[]; team_games: { starts_at: string; opponent_name: string } };
       const g = offer.team_games;
       const need =
@@ -562,7 +564,7 @@ export const getGroup = createServerFn({ method: "POST" })
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
       planGamesP,
       db.from("seat_holdings").select("team_game_id, seat, holder_id").eq("group_id", data.groupId),
-      db.from("offers").select("id, team_game_id, holder_id, seats, status").eq("group_id", data.groupId).in("status", ["open", "awarded"]),
+      db.from("offers").select("id, team_game_id, holder_id, seats, status, handoffs(friend_name, given_to_friend, status)").eq("group_id", data.groupId).in("status", ["open", "awarded", "completed"]),
       db.from("game_preferences").select("user_id, team_game_id, preference").eq("group_id", data.groupId),
       isAdmin
         ? db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
@@ -636,7 +638,7 @@ export const getGroup = createServerFn({ method: "POST" })
       invitations: invitations ?? [],
       reservations: reservations ?? [],
       holdings: visibleHoldings,
-      offers: isMember ? offers ?? [] : (offers ?? []).filter((o) => o.holder_id === context.userId),
+      offers: (offers ?? []).filter((o) => (isMember || o.holder_id === context.userId) && (o.status !== "completed" || o.handoffs.some((h) => h.given_to_friend))).map((o) => ({ id: o.id, team_game_id: o.team_game_id, holder_id: o.holder_id, seats: o.seats, status: o.status, friendOutcome: o.handoffs.find((h) => h.given_to_friend && h.status !== "lapsed")?.friend_name ?? null })),
       /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
       myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
       draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),

@@ -64,6 +64,7 @@ function ProfileHub() {
       <div className="flex flex-col gap-2.5">
         <Row to="/profile/edit" icon={UserRound} label="Profile" hint="Name and photo" />
         <Row to="/profile/settings" icon={Settings} label="Settings" hint="Password, ticket email, emails you get, delete account" />
+        <Row to="/profile/friend-history" icon={CreditCard} label="Friend handoffs" hint="Your private games and payments with friends" />
         <Row to="/profile/handles" icon={CreditCard} label="Payment handles" hint="Venmo, Cash App, PayPal, Zelle" />
         <Row to="/profile/help" icon={HelpCircle} label="Help" hint="How Rowbird works and how to reach us" />
         <Row to="/terms" icon={FileText} label="Terms of Service" hint="Terms for using Rowbird" />
@@ -88,7 +89,7 @@ function Row({
   label,
   hint,
 }: {
-  to: "/profile/edit" | "/profile/settings" | "/profile/handles" | "/profile/help" | "/admin" | "/terms" | "/privacy";
+  to: "/profile/friend-history" | "/profile/edit" | "/profile/settings" | "/profile/handles" | "/profile/help" | "/admin" | "/terms" | "/privacy";
   icon: typeof UserRound;
   label: string;
   hint: string;

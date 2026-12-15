@@ -224,6 +224,7 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                       )}
                       <p className="truncate font-semibold">{g.homeName ? `${g.homeName} vs ` : "vs "}{g.opponent}</p>
                       <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>
+                      {g.givenToFriend && <p className="text-xs font-semibold text-primary">Given to {g.givenToFriend} (friend)</p>}
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
                   </button>

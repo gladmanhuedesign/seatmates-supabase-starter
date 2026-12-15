@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupPeopleSchema, splitRosterReady, preferenceHomeState } from "@/lib/rules";
+import { groupPeopleSchema, splitRosterReady, preferenceHomeState, handoffRecordEffects } from "@/lib/rules";
 
 describe("preference completion on Home", () => {
   const pending = { isMember: true, isAdmin: false, submitted: false, assignStartedAt: null, hasAssignments: false, gameCount: 41 };
@@ -439,3 +439,5 @@ describe("the answer window", () => {
     expect(allSubmitted([])).toBe(false);
   });
 });
+
+describe("friend handoff records", () => { it("keeps seats and group money unchanged for friends", () => { expect(handoffRecordEffects(true)).toEqual({ moveSeats: false, writeLedger: false }); }); it("keeps member handoff behavior", () => { expect(handoffRecordEffects(false)).toEqual({ moveSeats: true, writeLedger: true }); }); });
