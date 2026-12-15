@@ -94,7 +94,7 @@ export function GamePreferenceMenu({
           {current === "cant" && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={busy} onSelect={() => void choose("want")}>
-          <Heart className="size-4" />
+          <Heart className="size-4 text-accent fill-accent" />
           Really want
           {current === "want" && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
@@ -120,7 +120,7 @@ export function GamePreferenceStatus({ value }: { value: Preference | undefined 
         value === "cant" ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"
       }`}
     >
-      {value === "cant" ? <Ban className="size-3" /> : <Heart className="size-3" />}
+      {value === "cant" ? <Ban className="size-3" /> : <Heart className="size-3 text-accent fill-accent" />}
       {status}
     </span>
   );

@@ -69,7 +69,7 @@ export function GamePreferenceControl({
         />
         <Choice
           label="Really want"
-          icon={<Heart className="size-4" />}
+          icon={<Heart className="size-4 text-accent fill-accent" />}
           selected={current === "want"}
           selectedClass="border-primary bg-primary text-primary-foreground"
           disabled={busy}

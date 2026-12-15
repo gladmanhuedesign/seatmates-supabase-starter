@@ -359,7 +359,7 @@ function GamePicker({
                     <span className="mt-1 flex flex-wrap gap-1">
                       {marks.map((m) => (
                         <span key={m.label} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${m.pref === "cant" ? "bg-destructive/15 text-destructive" : "bg-primary/15 text-primary"}`}>
-                          {m.pref === "cant" ? <Ban className="size-3" /> : <Heart className="size-3" />}
+                          {m.pref === "cant" ? <Ban className="size-3" /> : <Heart className="size-3 text-accent fill-accent" />}
                           {m.label === "You"
                             ? m.pref === "cant" ? "You can't go" : "You really want"
                             : m.pref === "cant" ? `${m.label} can't go` : `${m.label} really wants`}

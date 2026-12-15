@@ -238,7 +238,7 @@ function PrefsPage() {
                       <span className="flex w-full items-center justify-between gap-1">
                         <span>{day}</span>
                         {p === "cant" && <Ban className="size-3 shrink-0" />}
-                        {p === "want" && <Heart className="size-3 shrink-0" />}
+                        {p === "want" && <Heart className="size-3 shrink-0 text-accent fill-accent" />}
                       </span>
                       <span className="w-full truncate text-[9px] font-semibold opacity-90">
                         {gs.length > 1 ? `${gs.length} games` : g.opponent_name.split(" ").slice(-1)[0]}
@@ -292,7 +292,7 @@ function PrefsPage() {
                     />
                     <Choice
                       label="Really want"
-                      icon={<Heart className="size-4" />}
+                      icon={<Heart className="size-4 text-accent fill-accent" />}
                       selected={current === "want"}
                       selectedClass="border-primary bg-primary text-primary-foreground"
                       disabled={!editable}
@@ -505,7 +505,7 @@ function DaySheet({
                   />
                   <Choice
                     label="Really want"
-                    icon={<Heart className="size-4" />}
+                    icon={<Heart className="size-4 text-accent fill-accent" />}
                     selected={current === "want"}
                     selectedClass="border-primary bg-primary text-primary-foreground"
                     disabled={!editable}

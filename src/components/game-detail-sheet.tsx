@@ -164,7 +164,7 @@ export function GameDetailSheet({
                         {p === "cant" ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-semibold text-destructive"><Ban className="size-3" />Can't go</span>
                         ) : p === "want" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary"><Heart className="size-3" />Really want</span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary"><Heart className="size-3 text-accent fill-accent" />Really want</span>
                         ) : (
                           <span className="text-xs text-muted-foreground">No answer</span>
                         )}

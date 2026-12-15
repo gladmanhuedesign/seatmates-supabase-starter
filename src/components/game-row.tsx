@@ -78,7 +78,7 @@ export function GameRow({
                 </span>
               ))}
             </span>
-            {preference === "want" && <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><Heart className="size-3" aria-hidden />You really want this</span>}
+            {preference === "want" && <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><Heart className="size-3 text-accent fill-accent" aria-hidden />You really want this</span>}
             {preference === "cant" && <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><Ban className="size-3" aria-hidden />You can't go</span>}
           </span>
           {moved && <span className="block text-xs font-bold text-accent">{moved}</span>}

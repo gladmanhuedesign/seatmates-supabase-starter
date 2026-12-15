@@ -167,7 +167,7 @@ function GamesPage() {
                 <span className="flex w-full items-center gap-1">
                   <span>{day}{gs.length > 1 && <span className="ml-1 text-[9px] text-muted-foreground">· {gs.length} games</span>}</span>
                   {preference === "cant" && <Ban aria-label="You can't go" className="ml-auto size-3 shrink-0 text-destructive" />}
-                  {preference === "want" && <Heart aria-label="You really want this game" className="ml-auto size-3 shrink-0 text-primary" />}
+                  {preference === "want" && <Heart aria-label="You really want this game" className="ml-auto size-3 shrink-0 text-accent fill-accent" />}
                 </span>
                 <span className="w-full truncate text-[9px] font-semibold text-muted-foreground md:hidden">{g.opponent_name.split(" ").slice(-1)[0]}</span>
                 {first && <span className={`size-1.5 rounded-full md:hidden ${memberBg(first.color)}`} />}
