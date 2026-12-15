@@ -33,6 +33,7 @@ export async function deliverFriendHandoff(id: string, texts = false) {
     const { data: h } = await db.from("handoffs").select("*").eq("id", id).maybeSingle();
     if (!h?.given_to_friend || await isDemoGroup(h.group_id)) return;
     if (h.friend_user_id) {
+      if (texts) return; // Linked events are delivered by the notifications webhook, not both webhooks.
       const { data: notices } = await db.from("notifications").select("id").like("event_key", `circle-handoff:${h.id}:%`);
       await Promise.all((notices ?? []).map((n) => deliverCircleNotification(n.id, texts)));
       return;

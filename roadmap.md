@@ -141,4 +141,5 @@
 - [x] Private friend threads, holder inbox, web payment/award controls and holder-only history
 - [x] Event-delivery endpoint and SQL expiration/reminder reconciliation
 - [ ] Activate native/unattended delivery: publish and connect the two Supabase Database Webhooks (shared secret saved); Telnyx keys remain missing
-- [ ] Final regression/SQL checks, browser checks, build and commit
+- [x] 422 regression tests and rollback-only SQL award/privacy checks; build passed; real public claim page and protected-page redirects checked
+- [ ] Signed-in holder/friend walkthrough and real email/SMS delivery — unavailable test session; webhooks/Telnyx activation required

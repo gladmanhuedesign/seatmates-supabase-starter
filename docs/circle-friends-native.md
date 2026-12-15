@@ -53,7 +53,7 @@ The event receiver is `POST https://rowbird.app/api/public/circle-events` and re
 After publishing, configure two Supabase Database Webhooks:
 
 1. `public.notifications`: INSERT.
-2. `public.handoffs`: INSERT and UPDATE (for unregistered-contact delivery).
+2. `public.handoffs`: INSERT and UPDATE (for unregistered-contact delivery only; linked recipients use the notifications webhook).
 
 Use the endpoint above, POST, and the shared-secret header. Copy the value from the secure secret form into the webhook configuration; never put it in app code. Events are re-read from stored rows; the request cannot choose a recipient or email text. Native claims/awards/chat and unattended reminder/expiry emails depend on these webhooks. Web actions also send their event emails directly using the same idempotency key.
 
