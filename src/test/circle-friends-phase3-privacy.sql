@@ -1,0 +1,30 @@
+DO $$
+DECLARE owner uuid; gid uuid; team uuid; friend uuid; cid uuid; game uuid; offer uuid; handoff uuid; inv uuid; r jsonb; cv uuid; i int; count_before int; body text;
+BEGIN
+ SELECT c.owner_user_id,c.group_id,g.team_id,c.user_id,c.id INTO owner,gid,team,friend,cid FROM circle_contacts c JOIN groups g ON g.id=c.group_id WHERE c.first_name='Chris' AND c.last_name='Dombrowski' AND c.user_id IS NOT NULL LIMIT 1;
+ INSERT INTO team_games(external_id,team_id,starts_at,opponent_name,status,game_type) VALUES(-200000001-(random()*100000)::int,team,now()+interval '4 days','P3 privacy fixture','scheduled','regular') RETURNING id INTO game;
+ INSERT INTO offers(group_id,team_game_id,holder_id,seats,price_cents,note,claim_rule,status) VALUES(gid,game,owner,ARRAY['PRIV'],0,'','award','open') RETURNING id INTO offer;
+ INSERT INTO offer_contact_invites(offer_id,contact_id,token) VALUES(offer,cid,encode(gen_random_bytes(24),'hex')) RETURNING id INTO inv;
+ PERFORM contact_invite_respond(inv,'claim');
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+ r:=holder_award_friend(offer,cid); handoff:=(r->>'handoff_id')::uuid;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',friend,'role','authenticated')::text,true);
+ IF friend_offer(offer)->'handoff'->'payment_handles' IS DISTINCT FROM 'null'::jsonb THEN RAISE EXCEPTION 'free handle leak'; END IF;
+ cv:=(friend_thread(offer)->>'conversation_id')::uuid;
+ FOR i IN 1..35 LOOP PERFORM friend_send_message(offer,'message '||i); END LOOP;
+ r:=friend_thread(offer);
+ IF jsonb_array_length(r->'messages')<>30 OR NOT (r->>'has_older')::boolean THEN RAISE EXCEPTION '30 message page'; END IF;
+ IF EXISTS(SELECT 1 FROM chat_messages WHERE conversation_id=cv GROUP BY created_at HAVING count(*)>1) THEN RAISE EXCEPTION 'duplicate timestamps'; END IF;
+ r:=friend_thread(offer,(r->'messages'->29->>'created_at')::timestamptz);
+ IF jsonb_array_length(r->'messages')<5 THEN RAISE EXCEPTION 'skipped older messages'; END IF;
+ PERFORM friend_set_thread_muted(offer,true);
+ SELECT count(*) INTO count_before FROM notifications WHERE user_id=friend AND event_key LIKE 'circle-chat:%';
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+ PERFORM holder_send_friend_message(offer,friend,'muted message');
+ IF (SELECT count(*) FROM notifications WHERE user_id=friend AND event_key LIKE 'circle-chat:%')<>count_before THEN RAISE EXCEPTION 'muted notice'; END IF;
+ INSERT INTO user_blocks(blocker_id,blocked_id) VALUES(friend,owner) ON CONFLICT DO NOTHING;
+ BEGIN PERFORM holder_send_friend_message(offer,friend,'blocked message'); RAISE EXCEPTION 'block bypass'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%can''t send a private message%' THEN RAISE; END IF; END;
+ BEGIN INSERT INTO ledger_entries(group_id,from_user,to_user,amount_cents,reason,handoff_id) VALUES(gid,friend,owner,100,'game',handoff); RAISE EXCEPTION 'ledger bypass'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%never go in the group ledger%' THEN RAISE; END IF; END;
+ BEGIN INSERT INTO seat_holdings(group_id,team_game_id,seat,holder_id) VALUES(gid,game,'PRIV',friend); RAISE EXCEPTION 'seat bypass'; EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%only be held by group members%' THEN RAISE; END IF; END;
+ RAISE EXCEPTION 'PHASE3_PRIVACY_OK: free handles, paging, mute, block and member-record guards passed; rolled back';
+END $$;

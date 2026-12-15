@@ -29,7 +29,7 @@ Status steps: `awaiting_payment` → `payment_sent` → `awaiting_transfer` → 
 
 `conversation_id`, `offer_id`, `group_name`, `holder` (`user_id`, `full_name`, `avatar_url`, `avatar_path`), `messages` (30 newest first; each `id`, `sender_id`, `kind`, `body`, `created_at`), `has_older`, `muted`, `unread`, `blocked_by_me`, `blocked_by_them`.
 
-Older pages use the oldest returned `created_at` as `p_before`. This timestamp-only public cursor can skip messages sharing precisely the boundary timestamp; the web's generic chat cursor also uses message ID.
+Older pages use the oldest returned `created_at` as `p_before`. Private friend messages receive unique per-thread timestamps under a lock, so timestamp boundaries do not skip new messages. The web's generic chat cursor also uses message ID.
 
 ## Holders
 
@@ -61,4 +61,4 @@ Email uses the registered `circle-event` React Email template, the existing send
 
 The existing once-a-minute SQL check also reconciles unpaid friend awards, emits a reminder within 30 minutes of the deadline, and expires open offers when their game starts. No additional polling job or email queue was added. Recurring checks still use database resources; maximum normal clock delay is one minute.
 
-Private reports are saved but never exposed in group-admin reports. A dedicated private-report review UI is not included. Avatar paths are authorized metadata; the web signs them, while native still needs an authorized signed-image endpoint for private uploaded avatars.
+Private reports are saved but never exposed in group-admin reports. A dedicated private-report review UI is not included. For private uploaded photos, native calls `POST https://rowbird.app/api/public/friend-avatar` with `Authorization: Bearer <the caller's Supabase access token>` and JSON `{offerId}` for the offering holder's photo, or `{offerId, friendUserId}` for a holder to fetch the invited friend's photo. It returns `{avatar_url}` (a signed URL or null), with independent recipient/holder authorization. No arbitrary storage path is accepted.

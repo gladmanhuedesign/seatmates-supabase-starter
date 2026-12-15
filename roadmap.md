@@ -137,7 +137,8 @@
 - [ ] Server-enforced submission limit — needs approval for a custom workaround; browser cooldown included
 
 ## Circle Friends Phase 3
-- [ ] Atomic friend awards/payment steps, private handoffs, and native RPC contract
-- [ ] Private friend threads, holder inbox, web payment/award controls and holder-only history
-- [ ] Event-driven email/text delivery and SQL expiration/reminder reconciliation
-- [ ] Regression/SQL tests, browser checks, build and commit
+- [x] Atomic friend awards/payment steps, private handoffs, and native RPC contract
+- [x] Private friend threads, holder inbox, web payment/award controls and holder-only history
+- [x] Event-delivery endpoint and SQL expiration/reminder reconciliation
+- [ ] Activate native/unattended delivery: publish and connect the two Supabase Database Webhooks (shared secret saved); Telnyx keys remain missing
+- [ ] Final regression/SQL checks, browser checks, build and commit
