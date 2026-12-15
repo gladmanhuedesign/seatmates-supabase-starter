@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 export function LegalAgreement() {
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      By continuing, you agree to Rowbird's <Link to="/terms" className="text-primary underline underline-offset-2">Terms of Service</Link> and <Link to="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link>.
+      By continuing, you agree to Rowbird's <Link to="/terms" className="team-link">Terms of Service</Link> and <Link to="/privacy" className="team-link">Privacy Policy</Link>.
     </p>
   );
 }

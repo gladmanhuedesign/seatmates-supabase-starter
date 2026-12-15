@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/app-shell";
+import { CtaArrow } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,7 +87,7 @@ function ClaimSignIn({ token, redirectTo }: { token: string; redirectTo: string 
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5">
+    <div className="marketing flex min-h-screen flex-col items-center justify-center bg-background px-5">
       <div className="w-full max-w-sm space-y-4">
         <Link to="/" aria-label="Rowbird home" className="mb-4 inline-block"><Logo /></Link>
         {contact.isPending ? (
@@ -200,11 +201,12 @@ function StandardAuth() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-5">
+    <div className="marketing flex min-h-screen flex-col items-center justify-center bg-background px-5">
       <div className="w-full max-w-sm">
-        <Link to="/" aria-label="Rowbird home" className="mb-8 inline-block">
+        <Link to="/" aria-label="Rowbird home" className="mb-5 inline-block">
           <Logo />
         </Link>
+        <div aria-hidden className="stitch mb-6 max-w-32" />
         <div className="mb-6 grid grid-cols-2 rounded-lg border p-1 text-sm" role="tablist">
           {(["email", "phone"] as const).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => setMethod(m)} className={`rounded-md py-2 font-medium ${method === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
@@ -250,7 +252,7 @@ function StandardAuth() {
                 <Input id="password" type="password" autoComplete={emailMode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 text-lg" />
               </div>
               <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
-                {busy ? "One sec…" : emailMode === "signin" ? "Sign in" : "Sign up"}
+                {busy ? "One sec…" : <>{emailMode === "signin" ? "Sign in" : "Sign up"} <CtaArrow /></>}
               </Button>
               <LegalAgreement />
               {canSignUp ? (
@@ -258,7 +260,7 @@ function StandardAuth() {
                   {emailMode === "signin" ? "New here? Finish creating your account" : "Already have an account? Sign in"}
                 </Button>
               ) : (
-                <p className="text-center text-sm text-muted-foreground">Not a member yet? <Link to="/waitlist" className="text-primary underline">Join the waitlist</Link></p>
+                <p className="text-center text-sm text-muted-foreground">Not a member yet? <Link to="/waitlist" className="team-link font-medium">Join the waitlist</Link></p>
               )}
             </form>
           )
@@ -271,7 +273,7 @@ function StandardAuth() {
               <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 123-4567" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 text-lg" />
             </div>
             <Button type="submit" className="h-12 w-full text-base" disabled={busy}>
-              {busy ? "Sending…" : "Text me a code"}
+              {busy ? "Sending…" : <>Text me a code <CtaArrow /></>}
             </Button>
             <LegalAgreement />
             <p className="text-xs text-muted-foreground">By continuing you agree to get texts from Rowbird about sign-in and games offered to you. Reply STOP to opt out.</p>
