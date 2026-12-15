@@ -73,6 +73,8 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-link: var(--link);
+  --color-brand-pop: var(--brand-pop);
+  --color-brand-pop-tint: var(--brand-pop-tint);
   --color-field: var(--field);
   --color-field-foreground: var(--field-foreground);
   --color-chalk: var(--chalk);
@@ -106,6 +108,9 @@
   --success-foreground: oklch(0.18 0 0);
   /* Text links: light grey text; the underline carries the team accent. */
   --link: oklch(0.875 0.008 95);
+  /* Marketing pages only (inside .marketing): small details on dark surfaces. Never app shell, emails or sign-in. */
+  --brand-pop: #E4FF3A;
+  --brand-pop-tint: color-mix(in oklab, var(--brand-pop) 12%, transparent);
   /* White outside group pages; AppShell overrides it from the group's team. */
   --team-accent: oklch(0.965 0.004 100);
   --secondary: oklch(0.29 0 0);
@@ -193,6 +198,9 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* Marketing pages: stitch lines and text-link underlines take the brand yellow. */
+.marketing { --team-accent: var(--brand-pop); }
 
 [data-sonner-toast][data-type="success"] [data-icon] { color: var(--success); }
 

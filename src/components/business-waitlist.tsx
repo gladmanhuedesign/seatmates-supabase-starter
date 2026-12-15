@@ -16,7 +16,7 @@ export function BusinessWaitlist() {
   useEffect(() => { if (!cooldown) return; const t = setTimeout(() => setCooldown(false), 60_000); return () => clearTimeout(t); }, [cooldown]);
   const mutation = useMutation({ mutationFn: (data: BusinessLeadInput) => submit({ data }), onSuccess: () => setCooldown(true) });
   return <section id="waitlist" className="scroll-mt-28 rounded-3xl border border-primary/25 bg-card p-6 sm:p-10">
-    <p className="font-mono text-xs uppercase tracking-widest text-primary">Your next season starts here</p>
+    <p className="font-mono text-xs uppercase tracking-widest text-brand-pop">Your next season starts here</p>
     <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">Get early access</h2>
     <p className="mt-3 max-w-xl leading-7 text-muted-foreground">Tell us about your tickets and we'll be in touch as we open Rowbird for Business.</p>
     {mutation.isSuccess ? <p role="status" className="mt-8 rounded-xl bg-success/10 p-6 font-semibold">Thanks! We'll be in touch about early access.</p> : <form className="mt-8 grid gap-5 sm:grid-cols-2" onSubmit={e => {

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, HandCoins, MessagesSquare, Repeat2, Send, Users } from "lucide-react";
-import { CtaBand, IosComingSoon, MarketingShell, SITE_URL, marketingHead } from "@/components/marketing-shell";
+import { CtaBand, IosComingSoon, MarketingShell, SITE_URL, marketingHead, CtaArrow, PopLabel } from "@/components/marketing-shell";
 import { Button } from "@/components/ui/button";
 import { StadiumHeroBg } from "@/components/stadium-hero-bg";
 import { DeviceDuo } from "@/components/app-screens";
@@ -69,9 +69,7 @@ function Landing() {
       <section className="relative isolate">
         <StadiumHeroBg />
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 md:pt-20">
-        <p className="mb-5 inline-flex items-center rounded-full bg-primary/10 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-primary">
-          Season ticket sharing for MLB, NBA &amp; NHL and more to come...
-        </p>
+        <PopLabel dot className="mb-5">Season ticket sharing for MLB, NBA &amp; NHL and more to come...</PopLabel>
         <h1 className="max-w-4xl font-display text-5xl font-extrabold leading-[0.95] md:text-7xl">
           The season, run by the people who share the seats.
         </h1>
@@ -82,7 +80,7 @@ function Landing() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg" className="h-12 px-6 text-base">
-            <Link to="/waitlist">Join the waitlist <ArrowRight /></Link>
+            <Link to="/waitlist">Join the waitlist <CtaArrow /></Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="h-12 px-6 text-base">
             <Link to="/features">See all features</Link>
@@ -97,7 +95,7 @@ function Landing() {
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, t, d }) => (
             <div key={t}>
-              <Icon className="mb-3 size-7 text-primary" />
+              <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-brand-pop-tint"><Icon className="size-6 text-brand-pop" aria-hidden /></span>
               <h3 className="font-display text-xl font-bold">{t}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">{d}</p>
             </div>
@@ -108,10 +106,10 @@ function Landing() {
       <section className="relative overflow-hidden border-y bg-card/40">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="min-w-0">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">See it in action</p>
+            <PopLabel>See it in action</PopLabel>
             <h2 className="mt-3 font-display text-3xl font-extrabold md:text-4xl">Your whole season, on any screen.</h2>
             <p className="mt-4 text-muted-foreground">Your next games, what everyone can make, and a live draft that keeps the clock honest — on your laptop or your phone.</p>
-            <Link to="/features" className="mt-6 inline-flex items-center gap-2 font-semibold text-primary hover:underline">See all features <ArrowRight className="size-4" /></Link>
+            <Link to="/features" className="team-link mt-6 inline-flex items-center gap-2 font-semibold">See all features <ArrowRight className="size-4" /></Link>
           </div>
           <DeviceDuo screen="groupHome" />
         </div>
@@ -135,10 +133,10 @@ function Landing() {
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <div className="border-t pt-10">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">From the Rowbird guidebook</p>
+          <PopLabel>From the Rowbird guidebook</PopLabel>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
             <h2 className="font-display text-3xl font-extrabold">Guides for organizers</h2>
-            <Link to="/guides" className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">View all guides <ArrowRight className="size-4" /></Link>
+            <Link to="/guides" className="team-link inline-flex items-center gap-2 font-semibold">View all guides <ArrowRight className="size-4" /></Link>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {guides.map((guide) => (

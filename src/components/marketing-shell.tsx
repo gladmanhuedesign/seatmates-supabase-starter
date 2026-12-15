@@ -1,4 +1,4 @@
-import { Smartphone } from "lucide-react";
+import { ArrowRight, Smartphone } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app-shell";
@@ -10,9 +10,28 @@ const LINKS = [
   { to: "/business", label: "For business" },
 ] as const;
 
-export function MarketingShell({ children }: { children: ReactNode }) {
+/** Small mono label in the brand yellow. `dot` adds the leading dot used on hero eyebrows. Dark surfaces only. */
+export function PopLabel({ children, dot = false, className = "" }: { children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <p className={`inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-brand-pop ${className}`}>
+      {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-brand-pop" />}
+      {children}
+    </p>
+  );
+}
+
+/** Yellow arrow for the main call to action. The button is white, so the arrow sits on a charcoal chip to stay readable. */
+export function CtaArrow() {
+  return (
+    <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-foreground">
+      <ArrowRight className="size-3.5 text-brand-pop" />
+    </span>
+  );
+}
+
+export function MarketingShell({ children, plain = false }: { children: ReactNode; plain?: boolean }) {
+  return (
+    <div className={`${plain ? "" : "marketing "}flex min-h-screen flex-col bg-background`}>
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
           <Link to="/" aria-label="Rowbird home"><Logo /></Link>
@@ -57,9 +76,10 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 export function IosComingSoon({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 rounded-xl border border-border bg-background/70 px-3.5 py-2 backdrop-blur-sm ${className}`}>
-      <Smartphone className="size-5 text-primary" aria-hidden />
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-pop shadow-[0_0_10px_2px_color-mix(in_oklab,var(--brand-pop)_60%,transparent)]" />
+      <Smartphone className="size-5 text-muted-foreground" aria-hidden />
       <span className="leading-tight">
-        <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-primary">Coming soon</span>
+        <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Coming soon</span>
         <span className="block text-sm font-semibold text-foreground">iOS app</span>
       </span>
     </span>
@@ -68,14 +88,14 @@ export function IosComingSoon({ className = "" }: { className?: string }) {
 
 export function CtaBand() {
   return (
-    <section className="bg-field text-field-foreground">
+    <section className="border-t border-border/60 bg-card">
       <div className="mx-auto flex max-w-6xl flex-col items-start gap-5 px-5 py-14 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-3xl font-extrabold md:text-4xl">Save your group a seat.</h2>
-          <p className="mt-2 opacity-80">We're letting groups in a few at a time.</p>
+          <p className="mt-2 text-muted-foreground">We're letting groups in a few at a time.</p>
           <IosComingSoon className="mt-4" />
         </div>
-        <Button asChild size="lg" className="h-12 px-6 text-base"><Link to="/waitlist">Join the waitlist</Link></Button>
+        <Button asChild size="lg" className="h-12 px-6 text-base"><Link to="/waitlist">Join the waitlist <CtaArrow /></Link></Button>
       </div>
     </section>
   );

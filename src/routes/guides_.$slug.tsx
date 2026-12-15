@@ -81,7 +81,7 @@ function GuidePage() {
   return (
     <MarketingShell>
       <div className="mx-auto max-w-[720px] px-5 py-12 md:py-16">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link to="/guides" className="font-semibold text-primary hover:underline">Guides</Link><span aria-hidden="true">›</span><span aria-current="page">{guide.h1}</span>{guide.audience === "business" && <Link to="/business" className="ml-auto font-semibold text-primary hover:underline">For business</Link>}</nav>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><Link to="/guides" className="team-link font-semibold">Guides</Link><span aria-hidden="true">›</span><span aria-current="page">{guide.h1}</span>{guide.audience === "business" && <Link to="/business" className="team-link ml-auto font-semibold">For business</Link>}</nav>
         <header className="mt-8 border-b pb-8">
           <h1 className="font-display text-4xl font-extrabold leading-tight md:text-5xl">{guide.h1}</h1>
           <div className="mt-5 flex items-center gap-3">
@@ -89,7 +89,7 @@ function GuidePage() {
             <div><p className="text-sm text-muted-foreground">By {GUIDE_AUTHOR.name} · {guideUpdatedLabel(guide.updated)}</p>{GUIDE_AUTHOR.bio !== "[bio]" && <p className="mt-1 text-sm text-muted-foreground">{GUIDE_AUTHOR.bio}</p>}</div>
           </div>
           <section aria-labelledby="quick-answer" className="mt-6 border-l-2 border-primary/50 bg-primary/5 px-5 py-4">
-            <h2 id="quick-answer" className="font-mono text-xs font-bold uppercase tracking-wider text-primary">Quick answer</h2>
+            <h2 id="quick-answer" className="font-mono text-xs font-bold uppercase tracking-wider text-brand-pop">Quick answer</h2>
             <p className="mt-2 leading-7">{guide.answer}</p>
           </section>
           <section aria-labelledby="key-takeaways" className="mt-6">
@@ -104,7 +104,7 @@ function GuidePage() {
           <GuideMarkdown>{content.main}</GuideMarkdown>
 
           <section className="mt-12 rounded-2xl border border-primary/40 bg-primary/10 p-6 sm:p-8">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Run it with Rowbird</p>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-brand-pop">Run it with Rowbird</p>
             <h2 id={headings.at(-1)?.id} className="mt-3 font-display text-3xl font-extrabold">{content.pitchHeading}</h2>
             <GuideMarkdown>{content.pitchBody}</GuideMarkdown>
             <Button asChild size="lg" className="mt-2 h-12 px-6">
@@ -114,7 +114,7 @@ function GuidePage() {
         </article>
 
         <section aria-labelledby="guide-faq" className="mt-14 border-t pt-10">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Common questions</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-brand-pop">Common questions</p>
           <h2 id="guide-faq" className="mt-2 font-display text-3xl font-extrabold">Frequently asked questions</h2>
           <div className="mt-6 divide-y rounded-xl border bg-card px-5">
             {guide.faq.map((item) => (
@@ -133,7 +133,7 @@ function GuidePage() {
               <li key={item.slug}>
                 <Link to="/guides/$slug" params={{ slug: item.slug }} className="block h-full rounded-xl border bg-card p-4 transition-colors hover:border-primary/50">
                   <span className="block font-semibold leading-6">{item.h1}</span>
-                  <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">Read the guide <ArrowRight className="size-3.5" /></span>
+                  <span className="team-link mt-2 inline-flex items-center gap-1.5 text-sm font-semibold">Read the guide <ArrowRight className="size-3.5" /></span>
                 </Link>
               </li>
             ))}

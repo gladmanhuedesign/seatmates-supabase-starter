@@ -7,7 +7,7 @@ export function BusinessEarlyAccess() {
   const { eyebrow, heading, body, cards, more } = BUSINESS_EARLY_ACCESS;
   return (
     <section className="border-t py-16 sm:py-20" aria-labelledby="business-early-access-title">
-      <p className="font-mono text-xs uppercase tracking-widest text-primary">{eyebrow}</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-brand-pop">{eyebrow}</p>
       <h2 id="business-early-access-title" className="mt-3 max-w-2xl font-display text-3xl font-bold sm:text-4xl">{heading}</h2>
       <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">{body}</p>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">

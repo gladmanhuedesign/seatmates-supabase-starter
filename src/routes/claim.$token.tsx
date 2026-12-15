@@ -56,7 +56,7 @@ function ClaimPage() {
   }
 
   return (
-    <MarketingShell>
+    <MarketingShell plain>
       <section className="mx-auto max-w-lg px-5 py-14">
         {isPending ? (
           <p className="text-muted-foreground">Loading…</p>

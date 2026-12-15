@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Bell, CalendarDays, CalendarSync, Camera, HandCoins, Heart, Home, Layers, MessagesSquare, Repeat2, Send, Smartphone, Trophy, Users, type LucideIcon } from "lucide-react";
 import { DeviceDuo, type ScreenKey } from "@/components/app-screens";
-import { CtaBand, MarketingShell, marketingHead } from "@/components/marketing-shell";
+import { CtaBand, MarketingShell, marketingHead, PopLabel } from "@/components/marketing-shell";
 
 export const Route = createFileRoute("/features")({
   staticData: { sitemap: true },
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/features")({
 });
 
 const STEPS: { t: string; d: string; screen: ScreenKey; tag: string; icon: LucideIcon }[] = [
-  { t: "One home for your group", d: "Your group's home shows your next games, what you owe, how the season is going and what's happening — with one Offer or trade button on every game: let someone have it, open it to trades, or swap it for a specific game.", screen: "groupHome", tag: "Home", icon: Home },
+  { t: "One home for your group", d: "Your group's home shows your next games, what you owe, how the season is going and what's happening — with one Manage link on every game you hold: let someone have it, open it to trades, or swap it for a specific game.", screen: "groupHome", tag: "Home", icon: Home },
   { t: "Set your preferences", d: "Mark each game \"can't go\", \"really want\" or leave it neutral. Everyone in the group can see the answers, so the split, trades and offers go to the right people.", screen: "preferences", tag: "Preferences", icon: Heart },
   { t: "Draft or hand out the season", d: "Run a live draft together with a pick clock, or let the organizer hand-pick, split fairly or deal at random. Can't-go games are respected first.", screen: "liveDraft", tag: "Draft", icon: Trophy },
   { t: "Build your circle", d: "Add the friends and family who'd happily take a game off your hands — a name plus an email or phone. Everyone in the group sees their names; only you see how to reach them.", screen: "circles", tag: "Circles", icon: Users },
@@ -49,7 +49,7 @@ function Features() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_18%,transparent),transparent_70%)]" />
         <div className="mx-auto max-w-6xl px-5 pb-6 pt-14 md:pt-20">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Everything your group needs</p>
+          <PopLabel dot>Everything your group needs</PopLabel>
           <h1 className="mt-3 font-display text-5xl font-extrabold leading-none md:text-7xl">Features</h1>
           <div className="stitch mt-6 max-w-xs" />
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">Everything you need to split season tickets with friends, from the first pick to the last ticket handed off.</p>
@@ -70,7 +70,7 @@ function Features() {
               className="grid scroll-mt-24 items-center gap-8 overflow-hidden rounded-3xl border bg-card/50 p-6 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-12 md:p-10"
             >
               <div className={i % 2 ? "min-w-0 md:order-2" : "min-w-0"}>
-                <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-primary">
+                <p className="inline-flex items-center gap-2 rounded-full bg-brand-pop-tint px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-brand-pop">
                   <f.icon className="size-3.5" />
                   {f.tag}
                 </p>
@@ -88,7 +88,7 @@ function Features() {
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {MORE.map((m) => (
               <div key={m.t} className="rounded-2xl border bg-card p-5">
-                <m.icon className="size-6 text-primary" />
+                <span className="flex size-11 items-center justify-center rounded-xl bg-brand-pop-tint"><m.icon className="size-6 text-brand-pop" aria-hidden /></span>
                 <h3 className="mt-3 font-display text-lg font-bold">{m.t}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{m.d}</p>
               </div>

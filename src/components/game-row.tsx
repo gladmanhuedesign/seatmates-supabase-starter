@@ -22,6 +22,9 @@ export function RowStatusLabel({ status, className = "inline-flex" }: { status: 
   );
 }
 
+/** One piece of a row's second line, with its leading separator dot. */
+const SEG = "relative pl-3.5 before:absolute before:left-[0.3rem] before:content-['·']";
+
 export type RowHolder = { id: string | null; name: string | null; avatar?: string | null | undefined; color?: number | undefined; me: boolean };
 
 /**
@@ -64,22 +67,22 @@ export function GameRow({
         <DateStub iso={startsAt} neutral={!mine} />
         <span className="block min-w-0 flex-1">
           <span className="block truncate font-semibold">{title}</span>
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted-foreground">
-            <span className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5">
-              <span className="shrink-0">{gameTime(startsAt)}</span>
-              {note && <span className="shrink-0 capitalize">· {note}</span>}
-              <span aria-hidden>·</span>
-              {holders.length === 0 && <span>Unassigned</span>}
-              {mine && <span className="shrink-0 font-medium text-foreground">Your game</span>}
+          {/* Separators are drawn before each piece and clipped at the start of a line, so a wrap never leaves a stray dot. */}
+          <span className="block overflow-hidden text-sm text-muted-foreground">
+            <span className="-ml-3.5 flex flex-wrap items-center gap-y-0.5">
+              <span className={`${SEG} shrink-0`}>{gameTime(startsAt)}</span>
+              {note && <span className={`${SEG} shrink-0 capitalize`}>{note}</span>}
+              {holders.length === 0 && <span className={`${SEG} shrink-0`}>Unassigned</span>}
+              {mine && <span className={`${SEG} shrink-0 font-medium text-foreground before:font-normal before:text-muted-foreground`}>Your game</span>}
               {others.map((h) => (
-                <span key={h.id ?? "none"} className="flex min-w-0 items-center gap-1">
+                <span key={h.id ?? "none"} className={`${SEG} flex min-w-0 max-w-full items-center gap-1`}>
                   {h.id && <MemberAvatar name={h.name} avatar={h.avatar} color={h.color} size={16} />}
                   <span className="truncate">{h.name ?? "Unassigned"}</span>
                 </span>
               ))}
+              {preference === "want" && <span className={`${SEG} flex shrink-0 items-center gap-1`}><Heart className="size-3 text-accent fill-accent" aria-hidden />You really want this</span>}
+              {preference === "cant" && <span className={`${SEG} flex shrink-0 items-center gap-1`}><Ban className="size-3" aria-hidden />You can't go</span>}
             </span>
-            {preference === "want" && <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><Heart className="size-3 text-accent fill-accent" aria-hidden />You really want this</span>}
-            {preference === "cant" && <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><Ban className="size-3" aria-hidden />You can't go</span>}
           </span>
           {moved && <span className="block text-xs font-bold text-accent">{moved}</span>}
         </span>

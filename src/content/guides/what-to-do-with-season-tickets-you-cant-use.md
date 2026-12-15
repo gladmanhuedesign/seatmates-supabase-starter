@@ -72,4 +72,4 @@ Some teams offer ways for season-ticket holders to get credit for unused games, 
 
 ## Find a home for every seat with Rowbird
 
-Rowbird is a free app for groups that share season tickets. When you can't go, tap **Offer or trade** to swap with your group, offer it to friends and family with the exact seats and your price, and track who's paid. Seats go to people you know, not strangers.
+Rowbird is a free app for groups that share season tickets. When you can't go, tap **Manage** on your game to swap with your group, offer it to friends and family with the exact seats and your price, and track who's paid. Seats go to people you know, not strangers.

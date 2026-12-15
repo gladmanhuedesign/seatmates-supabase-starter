@@ -56,7 +56,7 @@ export function GuideTemplateRequest() {
 
   return (
     <section aria-labelledby="template-form-title" className="my-10 rounded-2xl border border-primary/30 bg-card p-5 sm:p-7">
-      <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Free spreadsheet</p>
+      <p className="font-mono text-xs font-bold uppercase tracking-widest text-brand-pop">Free spreadsheet</p>
       <h2 id="template-form-title" className="mt-2 font-display text-2xl font-extrabold">Get the draft template</h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">We’ll email you the links. You can also use the direct downloads below without entering your email.</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
