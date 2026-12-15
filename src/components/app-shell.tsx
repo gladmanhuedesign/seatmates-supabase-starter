@@ -76,7 +76,7 @@ function useUnreadNotifications() {
 }
 
 const iconBtn = (onHero: boolean) =>
-  `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk ring-1 ring-white/30 backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
+  `relative grid size-9 shrink-0 place-items-center rounded-full transition ${onHero ? "bg-black/45 text-chalk backdrop-blur-sm hover:bg-black/60" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`;
 
 /** Chat, bell and the avatar menu: global across groups, set apart from the group nav. */
 function HeaderIcons({ onHero = false, friend = false }: { onHero?: boolean; friend?: boolean }) {

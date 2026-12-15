@@ -47,7 +47,7 @@ export function ProfileMenu({ onHero = false }: { onHero?: boolean }) {
 
   const trigger = `flex h-9 shrink-0 items-center gap-0.5 rounded-full pl-1 pr-1.5 text-sm font-semibold transition ${
     onHero
-      ? "bg-black/35 text-chalk ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/55"
+      ? "bg-black/35 text-chalk backdrop-blur-sm hover:bg-black/55"
       : "text-muted-foreground hover:bg-secondary hover:text-foreground"
   }`;
 
