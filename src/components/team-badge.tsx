@@ -59,7 +59,6 @@ export function TeamBadge({
         <rect x="0" y="0" width="48" height="48" fill={colors.primary} />
         <rect x="24" y="0" width="24" height="48" fill={colors.secondary} />
       </g>
-      <circle cx="24" cy="24" r="22.25" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
       <SportGlyph sport={sport} ink={badgeInk(colors)} />
     </svg>
   );
