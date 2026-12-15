@@ -222,6 +222,15 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* The gutter above already holds the scrollbar's space, so an open menu, sheet or dialog must not
+   pad the page a second time or hide the scrollbar (that shifted the page and left an empty strip).
+   The overlay still blocks wheel and touch scrolling behind it. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+  overflow: visible !important;
+}
+
 .team-color-example {
   border-left-color: var(--team-primary);
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--team-primary) 20%, transparent), transparent 85%);
