@@ -17,7 +17,7 @@ export function groupGameStatus(data: GroupLike, gameId: string): GameStatus | n
   holders.sort((a, b) => (a === data.me ? -1 : b === data.me ? 1 : 0));
   for (const holderId of holders) {
     const given = data.offers.find((o) => o.team_game_id === gameId && o.holder_id === holderId && o.friendOutcome);
-    if (given) return { kind: "offer", holderId, withName: null, mine: holderId === data.me, friendName: given.friendOutcome };
+    if (given) return { kind: "offer", holderId, withName: null, mine: holderId === data.me, friendName: given.friendOutcome ?? null };
     const kind = gameActionState({ gameId, holderId, offers: data.offers, posts: data.posts, swaps: data.swaps });
     if (!kind) continue;
     const swap = kind === "swap" ? data.swaps.find((s) => s.gameId === gameId && s.holderId === holderId && s.withUserId) : undefined;

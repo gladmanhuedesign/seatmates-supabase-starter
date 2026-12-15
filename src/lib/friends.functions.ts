@@ -150,10 +150,10 @@ export type FriendHandoff = { id: string; status: string; amount_cents: number; 
 export const FRIEND_PAYMENT_APPS = ["Venmo", "Cash App", "Zelle", "PayPal", "Apple Cash", "Other"] as const;
 export const markFriendPaid = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
   .inputValidator((d) => z.object({ handoffId: z.string().uuid(), app: z.enum(FRIEND_PAYMENT_APPS) }).parse(d))
-  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_mark_paid", { p_handoff_id: data.handoffId, p_app: data.app }); if (r.error) throw rpcError(r.error); return r.data as { status: string }; });
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_mark_paid", { p_handoff_id: data.handoffId, p_app: data.app }); if (r.error) throw rpcError(r.error); const { deliverFriendHandoff } = await import("./friend-delivery.server"); await deliverFriendHandoff(data.handoffId); return r.data as { status: string }; });
 export const confirmFriendReceived = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
   .inputValidator((d) => z.object({ handoffId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_confirm_received", { p_handoff_id: data.handoffId }); if (r.error) throw rpcError(r.error); return r.data as { status: string }; });
+  .handler(async ({ data, context }) => { const r = await friendRpc(context, "friend_confirm_received", { p_handoff_id: data.handoffId }); if (r.error) throw rpcError(r.error); const { deliverFriendHandoff } = await import("./friend-delivery.server"); await deliverFriendHandoff(data.handoffId); return r.data as { status: string }; });
 export const awardFriend = createServerFn({ method: "POST" }).middleware([requireEmulationAuth])
   .inputValidator((d) => z.object({ offerId: z.string().uuid(), contactId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => { const r = await friendRpc(context, "holder_award_friend", { p_offer_id: data.offerId, p_contact_id: data.contactId }); if (r.error) throw rpcError(r.error); const { deliverFriendHandoff } = await import("./friend-delivery.server"); const result = r.data as { handoff_id: string; status: string }; await deliverFriendHandoff(result.handoff_id); return result; });

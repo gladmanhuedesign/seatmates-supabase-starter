@@ -197,8 +197,11 @@ export const sendChatMessage = createServerFn({ method: "POST" })
     const { otherUserId } = await requireThreadAccess(conversation, context.userId);
     if (conversation.kind === "friend") {
       const { data: offer } = await db.from("offers").select("holder_id").eq("id", conversation.offer_id!).single();
-      const { error } = await db.rpc("circle_send_message_for", { p_user: context.userId, p_offer_id: conversation.offer_id!, p_friend: conversation.friend_user_id!, p_body: data.body });
+      const { data: sent, error } = await db.rpc("circle_send_message_for", { p_user: context.userId, p_offer_id: conversation.offer_id!, p_friend: conversation.friend_user_id!, p_body: data.body });
       if (error) throw new Error(error.message);
+      const messageId = (sent as { message_id: string }).message_id;
+      const { data: n } = await db.from("notifications").select("id").eq("event_key", `circle-chat:${messageId}`).maybeSingle();
+      const { emailNotificationCopy } = await import("./notifications.server"); await emailNotificationCopy(n?.id);
       return { ok: true };
     }
     if (conversation.kind === "direct") {

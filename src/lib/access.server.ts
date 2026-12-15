@@ -180,6 +180,7 @@ export async function inviteOfferContacts(offerId: string, contactIds: string[],
       rows.map(async (row) => {
         const c = (contacts ?? []).find((x) => x.id === row.contact_id);
         if (!c) return;
+        if (c.user_id) { const { data: p } = await db.from("profiles").select("notify_offers").eq("id", c.user_id).maybeSingle(); if (p?.notify_offers === false) return; }
         // Linked Friends sign in to answer; everyone else keeps the account-free claim link.
         const path = c.user_id ? friendOfferPath(offerId) : `/claim/${row.token}`;
         const link = `${origin}${path}`;

@@ -14,7 +14,12 @@ export async function notifyFriendsOfferSent(offerId: string, groupId: string, f
 
 /** Tells linked Friends who haven't passed that an offer is no longer available. Never throws. */
 export async function notifyFriendsOfferClosed(offerId: string, reason: "withdrawn" | "taken", exclude: string[] = []) {
-  if (reason === "withdrawn") return; // SQL circle_offer_events handles every app and scheduler.
+  if (reason === "withdrawn") {
+    const { data: notices } = await db.from("notifications").select("id").like("event_key", `circle-closed:${offerId}:%`);
+    const { emailNotificationCopy } = await import("./notifications.server");
+    await Promise.all((notices ?? []).map((n) => emailNotificationCopy(n.id)));
+    return; // SQL circle_offer_events is the single notification writer.
+  }
   try {
     const [{ data: invites }, { data: offer }] = await Promise.all([
       db.from("offer_contact_invites").select("friend_user_id").eq("offer_id", offerId).not("friend_user_id", "is", null).not("contact_id", "is", null).is("passed_at", null),
@@ -29,7 +34,6 @@ export async function notifyFriendsOfferClosed(offerId: string, reason: "withdra
       title: `The ${opponent} game is no longer available`,
       body: "Someone else got this one.",
       link: friendOfferPath(offerId),
-      inAppOnly: true,
     });
   } catch (e) {
     console.error("[friends] closed notice failed", e);
