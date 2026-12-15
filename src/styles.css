@@ -196,6 +196,13 @@
 
 [data-sonner-toast][data-type="success"] [data-icon] { color: var(--success); }
 
+/* Row actions that only show on hover or keyboard focus; hidden on touch (they live in the row menu). Space stays reserved. */
+.row-hover-action { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .row-hover-action { display: inline-flex; opacity: 0; pointer-events: none; transition: opacity 120ms; }
+  .group:hover .row-hover-action, .group:focus-within .row-hover-action { opacity: 1; pointer-events: auto; }
+}
+
 @utility font-display {
   font-family: var(--font-display);
   font-variation-settings: "wdth" 85;

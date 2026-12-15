@@ -564,7 +564,7 @@ export const getGroup = createServerFn({ method: "POST" })
       db.from("group_roles").select("user_id, role").eq("group_id", data.groupId),
       planGamesP,
       db.from("seat_holdings").select("team_game_id, seat, holder_id").eq("group_id", data.groupId),
-      db.from("offers").select("id, team_game_id, holder_id, seats, status, handoffs(friend_name, given_to_friend, status)").eq("group_id", data.groupId).in("status", ["open", "awarded", "completed"]),
+      db.from("offers").select("id, team_game_id, holder_id, seats, status, handoffs(friend_name, given_to_friend, status), claims(id), offer_contact_invites(claimed_at, passed_at)").eq("group_id", data.groupId).in("status", ["open", "awarded", "completed"]),
       db.from("game_preferences").select("user_id, team_game_id, preference").eq("group_id", data.groupId),
       isAdmin
         ? db.from("group_invites").select("id, name, email, accepted_at").eq("group_id", data.groupId).order("created_at")
@@ -638,7 +638,9 @@ export const getGroup = createServerFn({ method: "POST" })
       invitations: invitations ?? [],
       reservations: reservations ?? [],
       holdings: visibleHoldings,
-      offers: (offers ?? []).filter((o) => (isMember || o.holder_id === context.userId) && (o.status !== "completed" || o.handoffs.some((h) => h.given_to_friend))).map((o) => ({ id: o.id, team_game_id: o.team_game_id, holder_id: o.holder_id, seats: o.seats, status: o.status, friendOutcome: o.handoffs.find((h) => h.given_to_friend && h.status !== "lapsed")?.friend_name ?? null })),
+      offers: (offers ?? []).filter((o) => (isMember || o.holder_id === context.userId) && (o.status !== "completed" || o.handoffs.some((h) => h.given_to_friend))).map((o) => ({ id: o.id, team_game_id: o.team_game_id, holder_id: o.holder_id, seats: o.seats, status: o.status, friendOutcome: o.handoffs.find((h) => h.given_to_friend && h.status !== "lapsed")?.friend_name ?? null,
+        /** How many people asked for it; only the holder sees the count. */
+        wantCount: o.holder_id === context.userId ? o.claims.length + o.offer_contact_invites.filter((c) => c.claimed_at && !c.passed_at).length : null })),
       /** Live draft is in play: the group uses drafting and its draft is set up but not finished. */
       myDuesOwedCents: isMember ? (await duesOwedForUser(context.userId, [data.groupId]))[0]?.owedCents ?? 0 : 0,
       draftOpen: group.assign_method === "draft" && (draftRow?.status === "open" || (!!group.draft_scheduled_at && draftRow?.status !== "complete")),
@@ -651,7 +653,7 @@ export const getGroup = createServerFn({ method: "POST" })
         const t = r.trades as unknown as { id: string; proposer_id: string; recipient_id: string };
         const involved = isAdmin || t.proposer_id === context.userId || t.recipient_id === context.userId;
         const other = r.holder_id === t.proposer_id ? t.recipient_id : t.proposer_id;
-        return { gameId: r.team_game_id, holderId: r.holder_id, tradeId: involved ? t.id : null, withUserId: involved ? other : null };
+        return { gameId: r.team_game_id, holderId: r.holder_id, tradeId: involved ? t.id : null, withUserId: involved ? other : null, fromMe: t.proposer_id === context.userId ? true : t.recipient_id === context.userId ? false : null };
       }),
       memberPrefs: isMember ? Object.fromEntries(memberList.map((m) => [m.userId, prefOf(m.userId)])) : null,
       opponentColors,

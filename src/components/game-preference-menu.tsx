@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Ban, Check, EllipsisVertical, Heart, Minus } from "lucide-react";
@@ -26,11 +26,17 @@ export function GamePreferenceMenu({
   gameId,
   gameLabel,
   value,
+  showAnswer = true,
+  actions = [],
 }: {
   groupId: string;
   gameId: string;
   gameLabel: string;
   value: Preference | undefined;
+  /** False once answers are locked: the menu then only holds the row's actions. */
+  showAnswer?: boolean;
+  /** Row actions that also live here, so they stay reachable on touch screens. */
+  actions?: { label: string; icon: ReactNode; onSelect: () => void }[];
 }) {
   const answer = useServerFn(setPreference);
   const qc = useQueryClient();
@@ -67,12 +73,20 @@ export function GamePreferenceMenu({
           variant="ghost"
           className="shrink-0 px-2"
           disabled={busy}
-          aria-label={status ? `Your answer for ${gameLabel}: ${status}` : `Your answer for ${gameLabel}: no preference`}
+          aria-label={!showAnswer ? `More for ${gameLabel}` : status ? `Your answer for ${gameLabel}: ${status}` : `Your answer for ${gameLabel}: no preference`}
         >
           <EllipsisVertical className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        {actions.map((a) => (
+          <DropdownMenuItem key={a.label} onSelect={a.onSelect}>
+            {a.icon}
+            {a.label}
+          </DropdownMenuItem>
+        ))}
+        {actions.length > 0 && showAnswer && <DropdownMenuSeparator />}
+        {showAnswer && <>
         <DropdownMenuLabel>Your answer</DropdownMenuLabel>
         <DropdownMenuItem disabled={busy} onSelect={() => void choose("cant")}>
           <Ban className="size-4 text-destructive" />
@@ -80,7 +94,7 @@ export function GamePreferenceMenu({
           {current === "cant" && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={busy} onSelect={() => void choose("want")}>
-          <Heart className="size-4 text-primary" />
+          <Heart className="size-4" />
           Really want
           {current === "want" && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
@@ -90,6 +104,7 @@ export function GamePreferenceMenu({
           Neutral
           {current === null && <Check className="ml-auto size-4" />}
         </DropdownMenuItem>
+        </>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

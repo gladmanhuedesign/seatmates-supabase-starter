@@ -285,13 +285,13 @@ export function Card({ children, className = "", style }: { children: ReactNode;
 }
 
 /** Ticket-stub date block. */
-export function DateStub({ iso }: { iso: string }) {
+export function DateStub({ iso, neutral = false }: { iso: string; neutral?: boolean }) {
   const d = new Date(iso);
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center rounded-lg date-tile py-1.5">
+    <span className={`flex w-14 shrink-0 flex-col items-center rounded-lg py-1.5 ${neutral ? "bg-secondary text-muted-foreground" : "date-tile"}`}>
       <span className="text-[10px] font-bold uppercase tracking-widest">{d.toLocaleDateString("en-US", { month: "short" })}</span>
       <span className="font-display text-2xl font-extrabold leading-none text-chalk">{d.getDate()}</span>
       <span className="text-[10px] uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
-    </div>
+    </span>
   );
 }

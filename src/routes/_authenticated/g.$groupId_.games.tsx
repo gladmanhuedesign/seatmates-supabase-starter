@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Ban, CalendarDays, Heart, List, TriangleAlert } from "lucide-react";
-import { AppShell, Card, DateStub, Empty } from "@/components/app-shell";
+import { ArrowLeftRight, Ban, CalendarDays, Heart, List } from "lucide-react";
+import { AppShell, DateStub, Empty } from "@/components/app-shell";
 import { GroupTabs } from "@/components/group-nav";
 import { MonthCalendar } from "@/components/month-calendar";
 import { GroupOverview } from "@/components/group-overview";
@@ -15,10 +15,11 @@ import { formatMoneySafe, gameDate, gameTime, memberBg } from "@/lib/format";
 import { calendarDayChoice, canEditPreferences } from "@/lib/rules";
 import { GameDetailSheet } from "@/components/game-detail-sheet";
 import { colorsFromRow } from "@/lib/team-colors";
-import { GamePreferenceMenu, GamePreferenceStatus } from "@/components/game-preference-menu";
+import { GamePreferenceMenu } from "@/components/game-preference-menu";
+import { GameRow } from "@/components/game-row";
+import { firstName, gameRowStatus, gameRowTitle } from "@/lib/game-row";
 import { GameStatusPill, groupGameStatus } from "@/components/game-status-pill";
-import { OfferOrTradeSheet, offerOrTradeLabel } from "@/components/offer-or-trade-sheet";
-import { gameActionState } from "@/lib/game-status";
+import { OfferOrTradeSheet } from "@/components/offer-or-trade-sheet";
 
 type Search = { game?: string; holder?: string; view?: "list" | "calendar"; switch?: "offer" };
 
@@ -98,14 +99,14 @@ function GamesPage() {
             <button
               type="button"
               onClick={() => navigate({ search: ({ holder: _omit, ...p }) => p })}
-              className={`rounded-full border px-3 py-1 text-sm font-semibold ${!search.holder ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+              className={`rounded-full border px-3 py-1 text-sm font-semibold ${!search.holder ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
             >
               Everyone
             </button>
             <button
               type="button"
               onClick={() => navigate({ search: (p) => ({ ...p, holder: data.me }) })}
-              className={`rounded-full border px-3 py-1 text-sm font-semibold ${search.holder === data.me ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+              className={`rounded-full border px-3 py-1 text-sm font-semibold ${search.holder === data.me ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
             >
               Mine
             </button>
@@ -114,10 +115,10 @@ function GamesPage() {
                 key={m.userId}
                 type="button"
                 onClick={() => navigate({ search: (p) => ({ ...p, holder: m.userId }) })}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${search.holder === m.userId ? "border-foreground bg-foreground text-background" : "bg-card"}`}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${search.holder === m.userId ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
               >
-                <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={18} />
-                {m.userId === data.me ? "Me" : m.name || "Member"}
+                <MemberAvatar name={m.name} avatar={m.avatar} color={m.color} size={16} />
+                {firstName(m.name)}
               </button>
             ))}
           </div>
@@ -187,73 +188,46 @@ function GamesPage() {
           {upcoming.map((g) => {
             const hs = holdingsByGame.get(g.id) ?? [];
             const holders = [...new Set(hs.map((h) => h.holder_id))];
-            const mine = hs.filter((h) => h.holder_id === data.me).length;
-            const offered = data.offers.some((o) => o.team_game_id === g.id);
+            const mine = hs.some((h) => h.holder_id === data.me);
             const reserved = data.reservations.some((r) => r.team_game_id === g.id);
+            const future = new Date(g.starts_at).getTime() > Date.now();
+            const other = holders.find((id) => id && id !== data.me);
+            const canOffer = data.isMember && future && mine;
+            const canRequest = data.isMember && future && !mine && !!other && !reserved;
+            const askSwap = canRequest && other ? () => void navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } }) : undefined;
+            const state = groupGameStatus(data, g.id);
+            const title = gameRowTitle(data.group.team?.name, g.opponent_name);
             return (
-              <Card
+              <GameRow
                 key={g.id}
-                className={`flex flex-col gap-2 border-l-4 p-3 sm:flex-row sm:items-center sm:gap-3 ${mine ? "" : "border-l-border opacity-90"}`}
-                style={mine && teamColors ? { borderLeftColor: teamColors.primary, backgroundImage: `linear-gradient(90deg, ${teamColors.primary}33, transparent 60%)` } : undefined}
-              >
-                <button type="button" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" onClick={() => navigate({ search: (p) => ({ ...p, game: g.id }) })}>
-                  <DateStub iso={g.starts_at} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{data.group.team?.name ? `${data.group.team.name} vs ` : "vs "}{g.opponent_name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {gameTime(g.starts_at)}
-                      {g.status !== "scheduled" ? ` · ${g.status}` : ""}
-                    </p>
-                    {(() => { const st = groupGameStatus(data, g.id); const pill = st ? <GameStatusPill status={st} /> : offered ? <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase text-accent-foreground">Offered</span> : null; return pill || reserved ? <div className="mt-1.5 flex flex-wrap items-center gap-2">{pill}{reserved && <span className="text-xs font-semibold text-accent">Trade reserved</span>}</div> : null; })()}
-                    {g.moved_at && <p className="text-xs font-bold text-accent">Moved{g.previous_starts_at ? ` from ${gameDate(g.previous_starts_at)}` : ""}</p>}
-                  </div>
-                </button>
-                  <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:order-2 sm:flex-col sm:items-end">
-                    {holders.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">Unassigned</span>
-                    ) : (
-                      holders.map((id) => {
-                        const m = id ? memberById.get(id) : undefined;
-                        return (
-                          <span key={id ?? "none"} className={`flex max-w-44 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-xs font-bold text-background ${id ? memberBg(m?.color) : "bg-muted text-muted-foreground"}`}>
-                            {id && <MemberAvatar name={m?.name} avatar={m?.avatar} color={m?.color} size={18} />}
-                            <span className="truncate">{id === data.me ? "You" : m?.name ?? "Unassigned"}</span>
-                          </span>
-                        );
-                      })
-                    )}
-                  </div>
-                {data.isMember && (canEditPrefs || new Date(g.starts_at).getTime() > Date.now()) && (() => {
-                  const offeredSeats = new Set([...data.offers.filter((o) => o.team_game_id === g.id).flatMap((o) => o.seats), ...data.reservations.filter((r) => r.team_game_id === g.id).map((r) => r.seat)]);
-                  const myFree = hs.filter((h) => h.holder_id === data.me && !offeredSeats.has(h.seat)).map((h) => h.seat);
-                  const other = holders.find((id) => id && id !== data.me);
-                  const future = new Date(g.starts_at).getTime() > Date.now();
-                  const canOffer = future && (myFree.length > 0 || mine > 0);
-                  const canRequest = future && !canOffer && !!other && !reserved;
-                  if (!canOffer && !canRequest && !canEditPrefs) return null;
-                  return (
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:contents">
-                      {canOffer && (
-                        <Button size="sm" onClick={() => setActionGame(g)}>{offerOrTradeLabel(gameActionState({ gameId: g.id, holderId: data.me, offers: data.offers, posts: data.posts, swaps: data.swaps }))}</Button>
-                      )}
-                      {canRequest && other && (
-                        <Button size="sm" variant="outline" onClick={() => navigate({ to: "/g/$groupId/trades/new", params: { groupId }, search: { to: other, game: g.id } })}>Ask to swap</Button>
-                      )}
-                      {canEditPrefs && (
-                        <div className="ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
-                          <GamePreferenceStatus value={data.myPrefs[g.id]} />
-                          <GamePreferenceMenu
-                            groupId={groupId}
-                            gameId={g.id}
-                            gameLabel={`${g.opponent_name} on ${gameDate(g.starts_at)}`}
-                            value={data.myPrefs[g.id]}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </Card>
+                title={title.short}
+                fullTitle={title.full}
+                startsAt={g.starts_at}
+                note={g.status !== "scheduled" ? g.status : null}
+                moved={g.moved_at ? `Moved${g.previous_starts_at ? ` from ${gameDate(g.previous_starts_at)}` : ""}` : null}
+                holders={holders.map((id) => { const m = id ? memberById.get(id) : undefined; return { id, name: m?.name ?? null, avatar: m?.avatar, color: m?.color, me: id === data.me }; })}
+                preference={canEditPrefs ? data.myPrefs[g.id] : undefined}
+                status={gameRowStatus({
+                  state,
+                  wantCount: state?.mine ? data.offers.find((o) => o.team_game_id === g.id && o.holder_id === data.me && o.status === "open")?.wantCount ?? null : null,
+                  swapFromMe: state?.kind === "swap" ? data.swaps.find((s) => s.gameId === g.id && s.holderId === state.holderId)?.fromMe ?? null : null,
+                  offered: data.offers.some((o) => o.team_game_id === g.id),
+                  reserved,
+                })}
+                onOpen={() => void navigate({ search: (p) => ({ ...p, game: g.id }) })}
+                onManage={canOffer ? () => setActionGame(g) : undefined}
+                onAskSwap={askSwap}
+                menu={data.isMember && (canEditPrefs || askSwap) ? (
+                  <GamePreferenceMenu
+                    groupId={groupId}
+                    gameId={g.id}
+                    gameLabel={`${g.opponent_name} on ${gameDate(g.starts_at)}`}
+                    value={data.myPrefs[g.id]}
+                    showAnswer={canEditPrefs}
+                    actions={askSwap ? [{ label: "Ask to swap", icon: <ArrowLeftRight className="size-4" />, onSelect: askSwap }] : []}
+                  />
+                ) : undefined}
+              />
             );
           })}
         </div>
