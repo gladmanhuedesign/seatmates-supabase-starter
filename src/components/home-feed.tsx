@@ -220,8 +220,8 @@ export function HomeFeed({ groupId, aside, hero, lead }: { groupId?: string; asi
                       {g.homeName && (
                         <TeamNamePill name={g.homeName} colors={g.homeColors} />
                       )}
-                      <p className="truncate font-semibold">{g.homeName ? `${g.homeName} vs ` : "vs "}{g.opponent}</p>
-                      <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")} · {g.groupName}</p>
+                      <p className="truncate font-semibold">vs {g.opponent}</p>
+                      <p className="truncate text-sm text-muted-foreground">{gameTime(g.startsAt)} · Seat{g.seats.length > 1 ? "s" : ""} {g.seats.join(", ")}{!groupId && ` · ${g.groupName}`}</p>
                       {g.givenToFriend && <p className="text-xs font-semibold text-primary">Given to {g.givenToFriend} (friend)</p>}
                       {g.moved && <p className="text-xs font-bold text-accent">Game moved</p>}
                     </div>
