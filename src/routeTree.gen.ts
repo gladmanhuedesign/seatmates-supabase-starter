@@ -49,6 +49,7 @@ import { Route as AuthenticatedProfileHelpRouteImport } from './routes/_authenti
 import { Route as AuthenticatedProfileSettingsRouteImport } from './routes/_authenticated/profile_.settings'
 import { Route as ApiPublicCircleEventsRouteImport } from './routes/api/public/circle-events'
 import { Route as ApiPublicFriendAvatarRouteImport } from './routes/api/public/friend-avatar'
+import { Route as ApiPublicHomeStadiumPhotosRouteImport } from './routes/api/public/home-stadium-photos'
 import { Route as ApiPublicSmsHookRouteImport } from './routes/api/public/sms-hook'
 import { Route as ApiPublicStadiumFileRouteImport } from './routes/api/public/stadium-file'
 import { Route as ApiPublicStadiumImageRouteImport } from './routes/api/public/stadium-image'
@@ -277,6 +278,12 @@ const ApiPublicFriendAvatarRoute = ApiPublicFriendAvatarRouteImport.update({
   path: '/api/public/friend-avatar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHomeStadiumPhotosRoute =
+  ApiPublicHomeStadiumPhotosRouteImport.update({
+    id: '/api/public/home-stadium-photos',
+    path: '/api/public/home-stadium-photos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicSmsHookRoute = ApiPublicSmsHookRouteImport.update({
   id: '/api/public/sms-hook',
   path: '/api/public/sms-hook',
@@ -429,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/friend-avatar': typeof ApiPublicFriendAvatarRoute
+  '/api/public/home-stadium-photos': typeof ApiPublicHomeStadiumPhotosRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -489,6 +497,7 @@ export interface FileRoutesByTo {
   '/profile/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/friend-avatar': typeof ApiPublicFriendAvatarRoute
+  '/api/public/home-stadium-photos': typeof ApiPublicHomeStadiumPhotosRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -551,6 +560,7 @@ export interface FileRoutesById {
   '/_authenticated/profile_/settings': typeof AuthenticatedProfileSettingsRoute
   '/api/public/circle-events': typeof ApiPublicCircleEventsRoute
   '/api/public/friend-avatar': typeof ApiPublicFriendAvatarRoute
+  '/api/public/home-stadium-photos': typeof ApiPublicHomeStadiumPhotosRoute
   '/api/public/sms-hook': typeof ApiPublicSmsHookRoute
   '/api/public/stadium-file': typeof ApiPublicStadiumFileRoute
   '/api/public/stadium-image': typeof ApiPublicStadiumImageRoute
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/profile/settings'
     | '/api/public/circle-events'
     | '/api/public/friend-avatar'
+    | '/api/public/home-stadium-photos'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -673,6 +684,7 @@ export interface FileRouteTypes {
     | '/profile/settings'
     | '/api/public/circle-events'
     | '/api/public/friend-avatar'
+    | '/api/public/home-stadium-photos'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -734,6 +746,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile_/settings'
     | '/api/public/circle-events'
     | '/api/public/friend-avatar'
+    | '/api/public/home-stadium-photos'
     | '/api/public/sms-hook'
     | '/api/public/stadium-file'
     | '/api/public/stadium-image'
@@ -774,6 +787,7 @@ export interface RootRouteChildren {
   JoinCodeRoute: typeof JoinCodeRoute
   ApiPublicCircleEventsRoute: typeof ApiPublicCircleEventsRoute
   ApiPublicFriendAvatarRoute: typeof ApiPublicFriendAvatarRoute
+  ApiPublicHomeStadiumPhotosRoute: typeof ApiPublicHomeStadiumPhotosRoute
   ApiPublicSmsHookRoute: typeof ApiPublicSmsHookRoute
   ApiPublicStadiumFileRoute: typeof ApiPublicStadiumFileRoute
   ApiPublicStadiumImageRoute: typeof ApiPublicStadiumImageRoute
@@ -1063,6 +1077,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFriendAvatarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/home-stadium-photos': {
+      id: '/api/public/home-stadium-photos'
+      path: '/api/public/home-stadium-photos'
+      fullPath: '/api/public/home-stadium-photos'
+      preLoaderRoute: typeof ApiPublicHomeStadiumPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/sms-hook': {
       id: '/api/public/sms-hook'
       path: '/api/public/sms-hook'
@@ -1301,6 +1322,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinCodeRoute: JoinCodeRoute,
   ApiPublicCircleEventsRoute: ApiPublicCircleEventsRoute,
   ApiPublicFriendAvatarRoute: ApiPublicFriendAvatarRoute,
+  ApiPublicHomeStadiumPhotosRoute: ApiPublicHomeStadiumPhotosRoute,
   ApiPublicSmsHookRoute: ApiPublicSmsHookRoute,
   ApiPublicStadiumFileRoute: ApiPublicStadiumFileRoute,
   ApiPublicStadiumImageRoute: ApiPublicStadiumImageRoute,
